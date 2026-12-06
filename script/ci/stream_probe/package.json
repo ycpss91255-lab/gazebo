@@ -1,0 +1,12 @@
+{
+  "name": "gazebo-stream-probe",
+  "private": true,
+  "dependencies": {
+    "protobufjs": "7.6.6",
+    "ws": "8.23.1"
+  },
+  "devDependencies": {
+    "playwright": "1.55.1",
+    "pngjs": "7.0.0"
+  }
+}
