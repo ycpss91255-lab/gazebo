@@ -1,0 +1,76 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.."
+
+probe_dir=script/ci/stream_probe
+container="gazebo-stream-smoke-$$-$RANDOM"
+image="${GZ_SMOKE_IMAGE:-gazebo:${container}}"
+ros_domain_id=${GZ_CI_ROS_DOMAIN_ID:-$((RANDOM % 102))}
+started=false
+cleanup() {
+  local status=$?
+  if [[ "${started}" == true ]]; then
+    if (( status != 0 )); then docker logs --tail 100 "${container}" >&2 || true; fi
+    docker rm -f "${container}" >/dev/null || true
+  fi
+}
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
+npm ci --prefix "${probe_dir}" --omit=dev --ignore-scripts
+if [[ -z "${GZ_SMOKE_IMAGE:-}" ]]; then
+  docker build --label owner=gazebo-ci --target stream --build-arg TEST_TOOLS_IMAGE=scratch \
+    --build-arg APT_MIRROR_UBUNTU=archive.ubuntu.com -t "${image}" .
+fi
+
+port=$(node -e 'const server = require("node:net").createServer();
+  server.listen(0, "127.0.0.1", () => {
+    console.log(server.address().port);
+    server.close();
+  });')
+if [[ "${port}" == 9002 ]]; then
+  echo "The operating system selected the default WebSocket port. Retry the smoke test." >&2
+  exit 1
+fi
+printf 'Testing WebSocket on port %s with GZ_PARTITION=%s\n' "${port}" "${container}"
+started=true
+docker run -d --label owner=gazebo-ci --name "${container}" --network host \
+  -e "ROS_DOMAIN_ID=${ros_domain_id}" -e "GZ_PARTITION=${container}" -e "GZ_WS_PORT=${port}" \
+  -e GZ_WORLD=example/worlds/pendulum.sdf -e GZ_RUN=1 \
+  -e GZ_SIM_RESOURCE_PATH=/smoke/models \
+  -v "$PWD/example:/smoke/example:ro" -v "$PWD/models:/smoke/models:ro" \
+  -w /smoke "${image}"
+
+ready=false
+for ((attempt = 0; attempt < 60; attempt++)); do
+  if docker exec "${container}" bash -c '
+    source "/opt/ros/${ROS_DISTRO}/setup.bash"
+    gz service -l | grep -Fx /world/pendulum/create
+  '; then
+    ready=true
+    break
+  fi
+  if [[ $(docker inspect -f '{{.State.Running}}' "${container}") != true ]]; then
+    exit 1
+  fi
+  sleep 1
+done
+if [[ "${ready}" != true ]]; then
+  echo "Gazebo did not advertise /world/pendulum/create" >&2
+  exit 1
+fi
+
+spawn=$(docker exec "${container}" bash -c '
+  source "/opt/ros/${ROS_DISTRO}/setup.bash"
+  gz service -s /world/pendulum/create --reqtype gz.msgs.EntityFactory \
+    --reptype gz.msgs.Boolean --timeout 5000 --req "$1"
+' bash 'sdf_filename: "/smoke/models/gz_smoke_mesh/smoke.urdf", name: "gz_smoke_mesh"')
+printf '%s\n' "${spawn}"
+if [[ "${spawn}" != 'data: true' ]]; then
+  echo "Gazebo did not accept the smoke test URDF" >&2
+  exit 1
+fi
+
+node "${probe_dir}/probe.mjs" "ws://127.0.0.1:${port}" \
+  models/gz_smoke_mesh/meshes/tetrahedron.obj

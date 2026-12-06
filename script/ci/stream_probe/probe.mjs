@@ -1,0 +1,91 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { setTimeout as delay } from 'node:timers/promises';
+import protobuf from 'protobufjs';
+import WebSocket from 'ws';
+import { armDisplacement, decodeFrame, pendulumArmId, poseTopic } from './pendulum.mjs';
+
+const [url, meshPath] = process.argv.slice(2);
+const expectedMesh = readFileSync(meshPath);
+const world = 'pendulum';
+const meshUri = 'model://gz_smoke_mesh/meshes/tetrahedron.obj';
+
+async function connect() {
+  for (let attempt = 0; ; attempt++) {
+    const socket = new WebSocket(url, { handshakeTimeout: 1000 });
+    try {
+      await new Promise((resolve, reject) => {
+        socket.once('open', resolve);
+        socket.on('error', reject);
+      });
+      return socket;
+    } catch (error) {
+      if (attempt === 29) throw error;
+      await delay(500);
+    }
+  }
+}
+
+const socket = await connect();
+let root;
+let armId;
+let initialPosition;
+let movement = 0;
+let assetBytes = 0;
+let sceneReceived = false;
+const send = (...fields) => socket.send(fields.join(','));
+
+try {
+  await new Promise((resolve, reject) => {
+    const timeout = setTimeout(() => reject(new Error(
+      `Timed out: scene=${sceneReceived}, arm=${armId}, movement=${movement}, assetBytes=${assetBytes}`,
+    )), 15000);
+    const finish = (error) => {
+      clearTimeout(timeout);
+      if (error) reject(error);
+      else resolve();
+    };
+    socket.once('error', finish);
+    socket.once('close', () => finish(new Error('WebSocket closed before probe completed')));
+    socket.on('message', (frame) => {
+      try {
+        if (!root) {
+          root = protobuf.parse(frame.toString('utf8'), { keepCase: true }).root;
+          send('worlds', '', '', '');
+          return;
+        }
+        const { op, topic, type, message } = decodeFrame(root, frame);
+        if (op === 'pub' && topic === 'worlds') {
+          assert.deepEqual(message.data, [world]);
+          send('scene', world, '', '');
+        } else if (op === 'pub' && topic === 'scene') {
+          armId = pendulumArmId(message);
+          const mesh = message.model.find((model) => model.name === 'gz_smoke_mesh');
+          const uris = mesh?.link.flatMap((link) =>
+            link.visual.map((visual) => visual.geometry?.mesh?.filename));
+          assert(uris?.includes(meshUri), `missing spawned URDF mesh URI: ${uris}`);
+          sceneReceived = true;
+          send('sub', poseTopic, '', '');
+          send('asset', '', '', meshUri);
+        } else if (op === 'pub' && topic === poseTopic) {
+          const position = message.pose.find((pose) => pose.id === armId)?.position;
+          if (position) {
+            initialPosition ??= position;
+            movement = Math.max(movement, armDisplacement(initialPosition, position));
+          }
+        } else if (op === 'asset') {
+          assert.equal(type, 'gz.msgs.Bytes');
+          assert.deepEqual(Buffer.from(message.data), expectedMesh);
+          assetBytes = message.data.length;
+        }
+        if (movement > 0.001 && assetBytes > 0) finish();
+      } catch (error) {
+        finish(error);
+      }
+    });
+    send('protos', '', '', '');
+  });
+  console.log(`World ${world}, pendulum arm moved ${movement.toFixed(4)} m, fetched ${assetBytes} mesh bytes`);
+} finally {
+  socket.terminate();
+}
