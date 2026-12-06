@@ -1,0 +1,67 @@
+# gazebo
+
+**[English](../README.md)** | **[繁體中文](README.zh-TW.md)** | **[简体中文](README.zh-CN.md)** | **[日本語](README.ja.md)**
+
+以 `osrf/ros:jazzy-desktop-full` 為基礎的 ROS 2 Jazzy 與 Gazebo Harmonic 開發容器。統一的資產轉換層提供 Gazebo 使用的 SDF、URDF 與網格。本儲存庫使用放在 `models/` 的轉換結果，並透過 `GZ_SIM_RESOURCE_PATH` 解析路徑。
+
+系統分成模擬與檢視兩層。本儲存庫執行模擬，由 `stream` 階段提供 WebSocket 通訊協定。靜態的 `gazebo_web_viewer` 在瀏覽器中繪製場景，檢視器容器不需要 GPU。
+
+## 系統需求
+
+- Linux、Docker Engine、Compose 外掛與 `just`。
+- `gui` 需要 X11 顯示環境。無頭物理模擬和 WebSocket 伺服器可在 CPU 上執行。
+
+## 快速開始
+
+| 用途 | 建置 | 執行 |
+|---|---|---|
+| 啟動無頭模擬 | `just docker build -t headless` | `just docker run -t headless -d` |
+| 開啟開發終端機 | `just docker build` | `just docker run` |
+| 開啟 Gazebo 桌面介面 | `just docker build -t gui` | `just docker run -t gui` |
+| 提供 WebSocket 模擬資料 | `just docker build -t stream` | `just docker run -t stream -d` |
+
+Compose 將 ROS 工作區掛載至 `~/work`，並將儲存庫範例掛載至 `/opt/gazebo/example`。要執行鐘擺範例，請在啟動前將下列設定加入本機的 `.env.local`。
+
+```dotenv
+GZ_WORLD=/opt/gazebo/example/worlds/pendulum.sdf
+```
+
+使用 `just docker stop` 停止專案。
+
+## 本機模型與網格
+
+若 URDF 使用 `package://my_robot/meshes/body.dae`，請把檔案放在 `models/my_robot/meshes/body.dae`。Gazebo 會將 URI 改寫為 `model://my_robot/meshes/body.dae`。Gazebo 與 WebSocket 伺服器的 `GZ_SIM_RESOURCE_PATH` 都須包含 `my_robot` 的**上層目錄**，多個目錄以冒號分隔。Compose 預設包含 `/opt/gazebo/models` 與 `/opt/gazebo/example/worlds`。
+
+## 瀏覽器檢視器
+
+啟動 `stream`，將 [gazebo_web_viewer](https://github.com/ycpss91255-lab/gazebo_web_viewer) 連到 `ws://<模擬主機>:9002`。使用瀏覽器可存取的位址，並讓模擬容器使用 host 網路以利 Gazebo Transport 探索服務。檢視器透過 gzweb 與 WebGL 在瀏覽器繪製場景、姿態與網格。
+
+## 啟動設定
+
+在 `.env.local` 中設定變數。WebSocket 設定適用於 `stream`。
+
+| 變數 | 預設值 | 用途 |
+|---|---|---|
+| `GZ_WORLD` | `empty.sdf` | 世界 SDF 路徑、已安裝的名稱或 Fuel URL |
+| `GZ_RUN` | `1` | `1` 啟動即執行，`0` 啟動時暫停 |
+| `GZ_VERBOSE` | `3` | Gazebo 日誌詳細程度，0 至 4 |
+| `GZ_SIM_EXTRA_ARGS` | 未設定 | 以空白分隔的 `gz sim` 額外參數 |
+| `GZ_BRIDGE_CONFIG` | 未設定 | 容器內的橋接 YAML 路徑 |
+| `GZ_WS_PORT` | `9002` | WebSocket 連接埠，1–65535，開頭不可為零 |
+| `GZ_WS_PUBLICATION_HZ` | `60` | WebSocket 發布頻率上限 |
+| `GZ_WS_MAX_CONNECTIONS` | `-1` | 連線上限，`-1` 表示無上限 |
+| `GZ_WS_AUTH_KEY` | 未設定 | 用戶端驗證金鑰 |
+| `GZ_WS_ADMIN_AUTH_KEY` | 未設定 | 管理員驗證金鑰 |
+| `GZ_WS_WAIT_TIMEOUT` | `120` | 啟動 WebSocket 伺服器前等待世界就緒的秒數 |
+
+### ROS 橋接
+
+在 `.env.local` 加入 `GZ_BRIDGE_CONFIG=/opt/gazebo/example/ros_gz_bridge/clock.yaml`，可隨 Gazebo 啟動 `ros_gz_bridge parameter_bridge`，將模擬時間傳給 ROS。世界執行時，在已載入 ROS 環境的終端機確認。
+
+```bash
+ros2 topic echo /clock --once
+```
+
+## 冒煙測試
+
+執行 `just docker build -t test` 進行建置檢查，執行 `bash script/ci/stream_smoke.sh` 進行 WebSocket 整合測試。請參閱 [TEST.md](test/TEST.md) 與[組織設定](ORG_SETUP.md)。
