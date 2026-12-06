@@ -5,10 +5,8 @@ capture="${1:?Pass the absolute capture directory}"
 suffix="$$-$RANDOM"
 ros_domain_id=${GZ_CI_ROS_DOMAIN_ID:-$((RANDOM % 102))}
 
-# Replace this placeholder with the first published viewer runtime version.
-viewer_pin='ghcr.io/ycpss91255-lab/gazebo_web_viewer:FIRST_RELEASE_VERSION'
-viewer_image="${VIEWER_IMAGE:-$viewer_pin}"
-if [[ -z "${VIEWER_IMAGE:-}" && "${GITHUB_ACTIONS:-}" != true ]]; then
+viewer_image="${VIEWER_IMAGE:-}"
+if [[ -z "$viewer_image" ]]; then
   viewer_src="${VIEWER_SRC:-../gazebo_web_viewer}"
   if [[ ! -f "$viewer_src/Dockerfile" ]]; then
     echo 'Set VIEWER_SRC to the gazebo_web_viewer checkout or VIEWER_IMAGE to a built runtime image.' >&2
@@ -16,12 +14,6 @@ if [[ -z "${VIEWER_IMAGE:-}" && "${GITHUB_ACTIONS:-}" != true ]]; then
   fi
   viewer_image="gazebo-web-viewer:gazebo-demo-$suffix"
   docker build --label owner=gazebo-ci --target runtime -t "$viewer_image" "$viewer_src"
-elif [[ "$viewer_image" == *:FIRST_RELEASE_VERSION ]]; then
-  echo 'demo-video needs a published gazebo_web_viewer runtime. Publish the first viewer release and replace FIRST_RELEASE_VERSION or set VIEWER_IMAGE to its pinned image.' >&2
-  exit 1
-elif [[ "${GITHUB_ACTIONS:-}" == true ]] && ! docker pull "$viewer_image"; then
-  echo "Could not pull viewer runtime $viewer_image. Check the published version and package access." >&2
-  exit 1
 fi
 
 sim_image="${GZ_DEMO_IMAGE:-gazebo:demo-stream-$suffix}"
