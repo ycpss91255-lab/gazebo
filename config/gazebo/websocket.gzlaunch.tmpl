@@ -1,0 +1,14 @@
+<?xml version='1.0'?>
+<!--
+  gz-launch WebsocketServer, rendered by `gz-up stream` (see script/gz-up.sh).
+  The double-at placeholders are substituted at container start from GZ_WS_* env vars; the
+  rendered file lives in ${XDG_RUNTIME_DIR:-/tmp}/gz-up/websocket.gzlaunch.
+  Protocol consumers: gzweb (npm `gzweb`) and ycpss91255-lab/gazebo_web_viewer.
+-->
+<gz version='1.0'>
+  <plugin name='gz::launch::WebsocketServer' filename='gz-launch-websocket-server'>
+    <port>@@PORT@@</port>
+    <publication_hz>@@PUBLICATION_HZ@@</publication_hz>
+    <max_connections>@@MAX_CONNECTIONS@@</max_connections>
+@@AUTH@@  </plugin>
+</gz>

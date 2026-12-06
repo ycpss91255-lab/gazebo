@@ -1,0 +1,13 @@
+<?xml version="1.0"?>
+<robot name="gz_smoke_mesh">
+  <link name="body">
+    <inertial>
+      <mass value="1"/>
+      <inertia ixx="0.01" ixy="0" ixz="0" iyy="0.01" iyz="0" izz="0.01"/>
+    </inertial>
+    <visual>
+      <geometry><mesh filename="package://gz_smoke_mesh/meshes/tetrahedron.obj"/></geometry>
+    </visual>
+  </link>
+  <gazebo><static>true</static></gazebo>
+</robot>

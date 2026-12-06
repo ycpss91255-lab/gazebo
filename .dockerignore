@@ -17,3 +17,7 @@ coverage/
 .docker.xauth
 log/
 /deploy/
+
+script/ci/stream_probe/node_modules/
+
+.demo-artifacts/
