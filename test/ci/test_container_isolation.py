@@ -34,10 +34,11 @@ class ContainerIsolationTests(unittest.TestCase):
                     os.environ, PATH=f'{scratch}:{os.environ["PATH"]}',
                     LAUNCH_ARGS=str(output), GZ_SMOKE_IMAGE='stub-sim',
                     GZ_DEMO_IMAGE='stub-sim', VIEWER_IMAGE='stub-viewer',
-                    GITHUB_ACTIONS='false',
+                    GITHUB_ACTIONS='true',
                 )
                 run = subprocess.run(['bash', *command], env=env, capture_output=True, text=True)
                 self.assertEqual(run.returncode, 97, run.stdout + run.stderr)
+                self.assertTrue(output.exists(), 'an explicit image should go straight to container launch')
                 args = json.loads(output.read_text())
                 self.assertIn('owner=gazebo-ci', args)
                 name = args[args.index('--name') + 1]

@@ -27,23 +27,27 @@ class WorkflowTests(unittest.TestCase):
         self.assertEqual(self.jobs['ci-rollup']['if'], 'always()')
         self.assertEqual(
             set(self.jobs['ci-rollup']['needs']),
-            {'call-docker-build', 'commit-attribution', 'stream-smoke', 'demo-video'},
+            {'call-docker-build', 'commit-attribution', 'stream-smoke'},
         )
 
-    def test_rollup_accepts_only_success_and_a_non_pr_demo_skip(self):
+    def test_pr_recording_is_local_and_release_depends_on_rollup(self):
+        self.assertNotIn('demo-video', self.jobs, 'record the PR video locally')
+        self.assertEqual(self.jobs['call-release']['needs'], 'ci-rollup')
+
+    def test_rollup_requires_all_three_jobs_to_succeed(self):
         self.assertIn('ci-rollup', self.jobs)
         command = self.jobs['ci-rollup']['steps'][0]['run']
         cases = ('success', 'failure', 'skipped', 'cancelled')
-        all_success = dict.fromkeys(('ATTRIBUTION', 'DOCKER_BUILD', 'STREAM', 'DEMO'), 'success')
+        all_success = dict.fromkeys(('ATTRIBUTION', 'DOCKER_BUILD', 'STREAM'), 'success')
         for event, (job, result) in itertools.product(
             ('pull_request', 'merge_group', 'push', 'workflow_dispatch'),
             itertools.product(all_success, cases),
         ):
             with self.subTest(event=event, job=job, result=result):
-                env = dict(os.environ, **all_success, EVENT_NAME=event)
+                env = dict(os.environ, **all_success, EVENT_NAME=event, DEMO='failure')
                 env[job] = result
                 run = subprocess.run(['bash', '-e', '-c', command], env=env, capture_output=True, text=True)
-                expected = result == 'success' or (job == 'DEMO' and result == 'skipped' and event != 'pull_request')
+                expected = result == 'success'
                 self.assertEqual(run.returncode == 0, expected, run.stdout + run.stderr)
 
 
