@@ -1,0 +1,129 @@
+name: Main CI/CD
+
+on:
+  push:
+    branches: [main, master]
+    tags: ['v*']
+  pull_request:
+  merge_group:
+    types: [checks_requested]
+  workflow_dispatch:
+
+jobs:
+  call-docker-build:
+    permissions:
+      contents: read
+    uses: ycpss91255-lab/base/.github/workflows/build-worker.yaml@v0.43.0-rc9
+    with:
+      image_name: gazebo
+      extra_stages: gui,headless,stream
+      merge_group_same_repo: 'true'
+
+  commit-attribution:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check commit attribution
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha }}
+        run: bash .base/script/ci/check_commit_attribution.sh
+
+  stream-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - name: Check Gazebo WebSocket scene, motion, and assets
+        run: bash script/ci/stream_smoke.sh
+
+  demo-video:
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    concurrency:
+      group: gazebo-demo-pr-${{ github.event.pull_request.number }}
+      cancel-in-progress: false
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - name: Record and validate the live demo
+        env:
+          VIEWER_IMAGE: ${{ vars.DEMO_VIEWER_IMAGE }}
+        run: bash script/ci/record_demo.sh
+      - name: Upload MP4 and GIF
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: gazebo-demo
+          path: |
+            .demo-artifacts/demo.mp4
+            .demo-artifacts/demo.gif
+          include-hidden-files: true
+          if-no-files-found: error
+      - name: Ensure media-capable GitHub CLI
+        shell: bash
+        run: |
+          if command -v gh >/dev/null; then
+            version="$(gh --version | awk 'NR == 1 {print $3}')"
+            if [[ "$(printf '%s\n' 2.99.0 "$version" | sort -V | head -n1)" == 2.99.0 ]]; then
+              exit 0
+            fi
+          fi
+          version=2.106.0
+          cd "$RUNNER_TEMP"
+          asset="gh_${version}_linux_amd64.tar.gz"
+          base="https://github.com/cli/cli/releases/download/v$version"
+          curl --fail --silent --show-error --location --remote-name "$base/$asset"
+          printf '%s  %s\n' a476449fa9625413c54a3734eded62e9e480e49f421ff08e7f3b3879c059a033 "$asset" | sha256sum --check
+          tar -xzf "$asset"
+          echo "$RUNNER_TEMP/gh_${version}_linux_amd64/bin" >> "$GITHUB_PATH"
+      - name: Attach video to pull request
+        env:
+          GH_TOKEN: ${{ secrets.DEMO_VIDEO_TOKEN || github.token }}
+          DEMO_CUSTOM_TOKEN: ${{ secrets.DEMO_VIDEO_TOKEN != '' }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: bash script/ci/post_demo.sh
+
+  ci-rollup:
+    name: ci-rollup
+    if: always()
+    needs: [commit-attribution, call-docker-build, stream-smoke, demo-video]
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Require all checks and a PR video
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          ATTRIBUTION: ${{ needs.commit-attribution.result }}
+          DOCKER_BUILD: ${{ needs.call-docker-build.result }}
+          STREAM: ${{ needs.stream-smoke.result }}
+          DEMO: ${{ needs.demo-video.result }}
+        run: |
+          printf 'commit-attribution=%s\ncall-docker-build=%s\nstream-smoke=%s\ndemo-video=%s\n' "$ATTRIBUTION" "$DOCKER_BUILD" "$STREAM" "$DEMO"
+          test "$ATTRIBUTION" = success && test "$DOCKER_BUILD" = success && test "$STREAM" = success || exit 1
+          [[ "$DEMO" == success || ( "$EVENT_NAME" != pull_request && "$DEMO" == skipped ) ]]
+
+  call-release:
+    needs: ci-rollup
+    if: startsWith(github.ref, 'refs/tags/')
+    permissions:
+      contents: write
+    uses: ycpss91255-lab/base/.github/workflows/release-worker.yaml@v0.43.0-rc9
+    with:
+      archive_name_prefix: gazebo
