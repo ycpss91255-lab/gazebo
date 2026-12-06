@@ -92,19 +92,6 @@ JSON
 
 ## PR demo video
 
-Publish the viewer runtime before enabling the required PR check. Replace
-`FIRST_RELEASE_VERSION` in `script/ci/record_pendulum.sh` with the published
-version of `ghcr.io/ycpss91255-lab/gazebo_web_viewer`, or set the repository
-variable `DEMO_VIEWER_IMAGE` to the version-pinned image. The package must
-allow pulls from the runner. The job fails with a setup message while the pin
-is a placeholder and reports Docker’s error if the image cannot be pulled.
-
-The `demo-video` job uses GitHub CLI 2.99.0 or newer and
-`gh pr comment --attach` to maintain one marked comment with the inline MP4.
-It uses the workflow token by default and selects `DEMO_VIDEO_TOKEN` when
-that secret is configured. Workflow-token compatibility with attachments
-must be confirmed on GitHub. If GitHub rejects the workflow token, configure
-a classic personal access token with write access to this repository as
-`DEMO_VIDEO_TOKEN`. Use the same token identity for subsequent updates to
-its marked comment. Attachment errors fail the job and the PR rollup.
-See the [GitHub CLI comment options](https://cli.github.com/manual/gh_pr_comment).
+Follow the [local PR recording checklist](test/TEST.md#pr-demo-recording).
+Automatic PR video attachment is deferred to
+[issue #2](https://github.com/ycpss91255-lab/gazebo/issues/2).

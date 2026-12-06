@@ -84,3 +84,9 @@ ros2 topic echo /clock --once
 Run `just docker build -t test` for build-time checks and
 `bash script/ci/stream_smoke.sh` for the WebSocket integration test.
 See [TEST.md](doc/test/TEST.md) and [organization setup](doc/ORG_SETUP.md).
+
+## PR checklist
+
+- Record the pendulum demo locally with `bash script/ci/record_demo.sh`.
+- Attach `.demo-artifacts/demo.mp4` with `gh pr create --attach` or
+  `gh pr edit --attach`. See the [recording and attachment commands](doc/test/TEST.md#pr-demo-recording).

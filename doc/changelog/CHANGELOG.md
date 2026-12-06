@@ -12,6 +12,6 @@
 - Merge-queue CI with commit attribution, a required `ci-rollup` check, and
   release gating.
 - Four-language setup guides and repository ruleset configuration.
-- Required same-repository PR demo recording with verified live pendulum motion,
-  MP4 attachment, and MP4 and GIF artifacts.
+- Local PR demo recording with verified live pendulum motion, an MP4 to
+  attach to the PR, and a GIF fallback.
 - Documented the unified asset conversion layer and the simulator/viewer boundary.

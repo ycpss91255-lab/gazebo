@@ -31,15 +31,17 @@ The `stream-smoke` CI job runs the same CPU-only integration test.
 
 ## PR demo recording
 
-Run the recorder from this repository with Docker and Node.js available on the
+Record and attach the demo locally as part of the PR checklist. Run the
+recorder from this repository with Docker and Node.js available on the
 host. It can use the pinned FFmpeg container when FFmpeg or FFprobe is absent.
 
 ```bash
-VIEWER_SRC=../gazebo_web_viewer bash script/ci/record_demo.sh
+bash script/ci/record_demo.sh
 ```
 
-Set `VIEWER_IMAGE` to reuse a built viewer runtime and `GZ_DEMO_IMAGE` to reuse
-a built Gazebo stream image. The recorder runs the pendulum world through the
+The recorder builds the viewer from `../gazebo_web_viewer` by default. Set
+`VIEWER_SRC` to use a different viewer checkout, or `VIEWER_IMAGE` to use a
+built viewer runtime. Set `GZ_DEMO_IMAGE` to reuse a built Gazebo stream image. The recorder runs the pendulum world through the
 WebSocket stream stage and captures the viewer in Playwright Chromium with
 software WebGL. The viewer must reach scene-ready and render a nonblank canvas.
 The camera stays fixed while the probe checks the arm poses received by the
@@ -50,8 +52,14 @@ Both outputs must contain distinct frames and run for 9–11 seconds. The MP4
 is 640 pixels wide and limited to 9.5 MB. The GIF is encoded at 10 fps and
 limited to 5 MB.
 
-CI uploads both files and attaches the MP4 to one marked comment on each
-same-repository PR. The blocking `ci-rollup` requires a successful recording
-and attachment on PRs. Fork PRs skip the write-capable job and therefore
-cannot pass the PR rollup without a same-repository branch. See
-[organization setup](../ORG_SETUP.md#pr-demo-video) for viewer and token setup.
+Attach the MP4 with GitHub CLI 2.99.0 or later. Use the command for the PR
+you are opening or updating.
+
+```bash
+gh pr create --attach .demo-artifacts/demo.mp4
+gh pr edit <pr-number> --attach .demo-artifacts/demo.mp4
+```
+
+To place the player in a particular section, save the PR body as
+`.demo-artifacts/pr-body.md`, put `![Gazebo demo](./demo.mp4)` alone in a
+paragraph, and pass `--body-file .demo-artifacts/pr-body.md` with the attachment.

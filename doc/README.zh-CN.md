@@ -65,3 +65,8 @@ ros2 topic echo /clock --once
 ## 冒烟测试
 
 运行 `just docker build -t test` 进行构建检查，运行 `bash script/ci/stream_smoke.sh` 进行 WebSocket 集成测试。参见 [TEST.md](test/TEST.md) 和[组织设置](ORG_SETUP.md)。
+
+## PR 检查清单
+
+- 运行 `bash script/ci/record_demo.sh`，在本地录制摆锤演示视频。
+- 使用 `gh pr create --attach` 或 `gh pr edit --attach` 附上 `.demo-artifacts/demo.mp4`。参见[录制与附件命令](test/TEST.md#pr-demo-recording)。

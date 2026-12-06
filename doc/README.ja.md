@@ -65,3 +65,8 @@ ros2 topic echo /clock --once
 ## スモークテスト
 
 ビルド時の検査は `just docker build -t test`、WebSocket の統合テストは `bash script/ci/stream_smoke.sh` で実行します。[TEST.md](test/TEST.md) と[組織設定](ORG_SETUP.md)を参照してください。
+
+## PR チェックリスト
+
+- `bash script/ci/record_demo.sh` を実行し、振り子のデモをローカルで録画します。
+- `gh pr create --attach` または `gh pr edit --attach` で `.demo-artifacts/demo.mp4` を添付します。[録画と添付のコマンド](test/TEST.md#pr-demo-recording)を参照してください。
