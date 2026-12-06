@@ -4,7 +4,8 @@ cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.."
 
 probe_dir=script/ci/stream_probe
 container="gazebo-stream-smoke-$$-$RANDOM"
-image="${GZ_SMOKE_IMAGE:-gazebo:stream-smoke}"
+image="${GZ_SMOKE_IMAGE:-gazebo:${container}}"
+ros_domain_id=${GZ_CI_ROS_DOMAIN_ID:-$((RANDOM % 102))}
 started=false
 cleanup() {
   local status=$?
@@ -19,7 +20,7 @@ trap 'exit 143' TERM
 
 npm ci --prefix "${probe_dir}" --omit=dev --ignore-scripts
 if [[ -z "${GZ_SMOKE_IMAGE:-}" ]]; then
-  docker build --target stream --build-arg TEST_TOOLS_IMAGE=scratch \
+  docker build --label owner=gazebo-ci --target stream --build-arg TEST_TOOLS_IMAGE=scratch \
     --build-arg APT_MIRROR_UBUNTU=archive.ubuntu.com -t "${image}" .
 fi
 
@@ -34,8 +35,8 @@ if [[ "${port}" == 9002 ]]; then
 fi
 printf 'Testing WebSocket on port %s with GZ_PARTITION=%s\n' "${port}" "${container}"
 started=true
-docker run -d --name "${container}" --network host \
-  -e "GZ_PARTITION=${container}" -e "GZ_WS_PORT=${port}" \
+docker run -d --label owner=gazebo-ci --name "${container}" --network host \
+  -e "ROS_DOMAIN_ID=${ros_domain_id}" -e "GZ_PARTITION=${container}" -e "GZ_WS_PORT=${port}" \
   -e GZ_WORLD=example/worlds/pendulum.sdf -e GZ_RUN=1 \
   -e GZ_SIM_RESOURCE_PATH=/smoke/models \
   -v "$PWD/example:/smoke/example:ro" -v "$PWD/models:/smoke/models:ro" \

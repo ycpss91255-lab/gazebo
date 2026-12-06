@@ -2,6 +2,8 @@
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
 capture="${1:?Pass the absolute capture directory}"
+suffix="$$-$RANDOM"
+ros_domain_id=${GZ_CI_ROS_DOMAIN_ID:-$((RANDOM % 102))}
 
 # Replace this placeholder with the first published viewer runtime version.
 viewer_pin='ghcr.io/ycpss91255-lab/gazebo_web_viewer:FIRST_RELEASE_VERSION'
@@ -12,8 +14,8 @@ if [[ -z "${VIEWER_IMAGE:-}" && "${GITHUB_ACTIONS:-}" != true ]]; then
     echo 'Set VIEWER_SRC to the gazebo_web_viewer checkout or VIEWER_IMAGE to a built runtime image.' >&2
     exit 1
   fi
-  viewer_image=gazebo-web-viewer:gazebo-demo
-  docker build --target runtime -t "$viewer_image" "$viewer_src"
+  viewer_image="gazebo-web-viewer:gazebo-demo-$suffix"
+  docker build --label owner=gazebo-ci --target runtime -t "$viewer_image" "$viewer_src"
 elif [[ "$viewer_image" == *:FIRST_RELEASE_VERSION ]]; then
   echo 'demo-video needs a published gazebo_web_viewer runtime. Publish the first viewer release and replace FIRST_RELEASE_VERSION or set VIEWER_IMAGE to its pinned image.' >&2
   exit 1
@@ -22,13 +24,12 @@ elif [[ "${GITHUB_ACTIONS:-}" == true ]] && ! docker pull "$viewer_image"; then
   exit 1
 fi
 
-sim_image="${GZ_DEMO_IMAGE:-gazebo:stream-smoke}"
+sim_image="${GZ_DEMO_IMAGE:-gazebo:demo-stream-$suffix}"
 if [[ -z "${GZ_DEMO_IMAGE:-}" ]]; then
-  docker build --target stream --build-arg TEST_TOOLS_IMAGE=scratch \
+  docker build --label owner=gazebo-ci --target stream --build-arg TEST_TOOLS_IMAGE=scratch \
     --build-arg APT_MIRROR_UBUNTU=archive.ubuntu.com -t "$sim_image" .
 fi
 
-suffix="$$-$RANDOM"
 sim="gazebo-demo-sim-$suffix"
 viewer="gazebo-demo-viewer-$suffix"
 browser="gazebo-demo-browser-$suffix"
@@ -54,15 +55,15 @@ trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 
-docker run -d --init --network host --name "$sim" \
-  -e "GZ_PARTITION=$sim" -e "GZ_WS_PORT=$ws_port" \
+docker run -d --label owner=gazebo-ci --init --network host --name "$sim" \
+  -e "ROS_DOMAIN_ID=$ros_domain_id" -e "GZ_PARTITION=$sim" -e "GZ_WS_PORT=$ws_port" \
   -e GZ_WORLD=example/worlds/pendulum.sdf -e GZ_RUN=1 \
   --mount "type=bind,source=$PWD/example,target=/demo/example,readonly" \
   --workdir /demo "$sim_image"
-docker run -d --init --network host --name "$viewer" \
+docker run -d --label owner=gazebo-ci --init --network host --name "$viewer" \
   -e "SERVE_PORT=$serve_port" -e "GZ_WS_PORT=$ws_port" "$viewer_image"
 
-docker run --rm --init --network host --ipc host --name "$browser" \
+docker run --rm --label owner=gazebo-ci --init --network host --ipc host --name "$browser" \
   --mount "type=bind,source=$capture,target=/capture" \
   --mount "type=bind,source=$PWD/script/ci/stream_probe,target=/probe,readonly" \
   --mount "type=bind,source=$PWD/test/e2e/record_scene.mjs,target=/record_scene.mjs,readonly" \
