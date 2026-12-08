@@ -2,7 +2,18 @@
 set -euo pipefail
 
 # Normalize the equals form before delegating to the pinned base wrapper.
-repo_root=$(cd -- "$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")/.." && pwd -P)
+script_dir=$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")
+base_wrapper="$script_dir/../.base/dist/script/docker/wrapper/run.sh"
+if [[ ! -x "$base_wrapper" ]]; then
+  # The tooling image installs the base wrapper beside the linted scripts.
+  base_wrapper="$script_dir/wrapper/run.sh"
+fi
+
+# Like base, use the invocation path to locate the checkout through symlinks.
+repo_root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
+if [[ ! -d "$repo_root/.base" && -d "$repo_root/../.base" ]]; then
+  repo_root=$(dirname -- "$repo_root")
+fi
 args=()
 while (( $# )); do
   case "$1" in
@@ -20,4 +31,4 @@ while (( $# )); do
     *) break ;; # Preserve the workload command and its arguments.
   esac
 done
-exec "$repo_root/.base/dist/script/docker/wrapper/run.sh" -C "$repo_root" "${args[@]}" "$@"
+exec "$base_wrapper" -C "$repo_root" "${args[@]}" "$@"

@@ -657,7 +657,7 @@ COPY script/*.sh /lint/
 COPY .base/dist/script/docker/lib /lint/lib
 COPY .base/dist/script/docker/wrapper /lint/wrapper
 COPY script/hooks/ /lint/hooks/
-RUN shellcheck -S warning /lint/wrapper/*.sh /lint/lib/*.sh /lint/gz-up.sh \
+RUN shellcheck -S warning /lint/wrapper/*.sh /lint/lib/*.sh /lint/run.sh /lint/gz-up.sh \
       /lint/checkout_identity.sh /lint/host_yaml.sh /lint/init_gazebo_dirs.sh \
       /lint/viewer_lifecycle.sh /lint/hooks/pre/*.sh /lint/hooks/post/*.sh
 WORKDIR /lint
