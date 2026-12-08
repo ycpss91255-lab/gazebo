@@ -264,8 +264,12 @@ _shutdown() {
 _start_bridge() {
   [[ -n "${GZ_BRIDGE_CONFIG:-}" ]] || return 0
   [[ -r "${GZ_BRIDGE_CONFIG}" ]] || _die "GZ_BRIDGE_CONFIG not readable: ${GZ_BRIDGE_CONFIG}"
+  local bridge_prefix bridge
+  bridge_prefix=$(ros2 pkg prefix ros_gz_bridge) || _die "could not locate ros_gz_bridge"
+  bridge="$bridge_prefix/lib/ros_gz_bridge/parameter_bridge"
+  [[ -x "$bridge" ]] || _die "parameter_bridge not executable: $bridge"
   _log "ros_gz_bridge: ${GZ_BRIDGE_CONFIG}"
-  ros2 run ros_gz_bridge parameter_bridge --ros-args -p "config_file:=${GZ_BRIDGE_CONFIG}" &
+  "$bridge" --ros-args -p "config_file:=${GZ_BRIDGE_CONFIG}" &
   PIDS+=("$!")
 }
 

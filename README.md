@@ -57,6 +57,7 @@ checkouts. Rebuild the stage image and recreate containers created before this c
 | Serve the simulation over WebSocket | `just docker build -t stream` | `just docker run -t stream -d` | `just docker exec -t stream gz-up stream` |
 
 `gz-up stream` forwards SIGINT and SIGTERM to its children and returns a non-zero exit status if a child fails during shutdown.
+When `GZ_BRIDGE_CONFIG` is set, the launcher sends the stop signal directly to `parameter_bridge` so it can shut down cleanly.
 
 Compose mounts the ROS workspace at `~/work` and the repository’s examples at
 `/opt/gazebo/example`. To run the pendulum,
