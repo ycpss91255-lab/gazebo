@@ -1,0 +1,21 @@
+#1 DONE 0.0s
+#2 DONE 6.0s
+#3 DONE 0.0s
+#4 DONE 0.0s
+#5 [1/7] FROM docker.io/library/ubuntu:24.04@sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391
+#6 24.05 Need to get 5249 kB of archives.
+#6 24.05 After this operation, 8268 kB of additional disk space will be used.
+#6 39.23 Need to get 442 MB of archives.
+#6 39.23 After this operation, 1957 MB of additional disk space will be used.
+#6 DONE 1373.9s
+#7 DONE 0.5s
+#8 DONE 0.8s
+#9 DONE 0.1s
+#10 DONE 0.1s
+#11 DONE 0.1s
+#12 exporting manifest sha256:f24d93cb39bdd171645b8bc50707f4d8e15602bf7ca2a4f6f3f636bd61dc23d2 0.0s done
+#12 exporting manifest list sha256:26f2aa82eecb94072a540c77203f15c1bc7cd60cc42cbe81e952e7180aae2f29 0.0s done
+#12 naming to docker.io/library/r19-eval-codex:ros-free
+#12 naming to docker.io/library/r19-eval-codex:ros-free done
+#12 DONE 95.0s
+real	24m36.948s

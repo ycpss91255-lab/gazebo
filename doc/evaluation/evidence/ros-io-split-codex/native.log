@@ -1,0 +1,45 @@
+ROS package prefix, /opt/ros and ros2: absent
+gz-harmonic	1.0.0-1~noble
+gz-launch7-cli	7.1.2-1~noble
+gz-sim8-cli	8.16.0-1~noble
+libgz-transport13:amd64	13.7.1-1~noble
+153 passed, 2 warnings in 3.36s
+CHECK units exit=0
+script/run_scene.sh: line 4: /opt/ros/jazzy/setup.bash: No such file or directory
+Unmodified shell wrapper requires the Jazzy setup file
+launcher rejected the missing engine
+driver rejected the missing engine
+[gz-up] Verified physics engine 'gz-physics-dartsim-plugin' (/usr/lib/x86_64-linux-gnu/gz-physics-7/engine-plugins/libgz-physics-dartsim-plugin.so)
+Scene recipe booted pendulum
+CHECK physics exit=0
+[gz-up] gz sim -s -v 2 /tmp/gz-scene-<generated>/scene.sdf
+Gazebo included both models and only the visible instance has a visual
+CHECK visibility exit=0
+[gz-up] gz sim -s -v 2 --headless-rendering /tmp/gz-scene-<generated>/scene.sdf
+[Wrn] [Ogre2Camera.cc:423] Ogre2Camera::SetVisibilityMask: Mask bits c0000000 are set but will be ignored as they conflict with the reserved bits used internally by the ogre2 backend.
+Python RGB 640x480 uint8, nonconstant, without ROS
+CHECK camera exit=0
+[gz-up] gz sim -s -v 2 --headless-rendering /repo/test/integration/planar_lidar.sdf
+Native planar and tilted GPU lidars each returned 32 XYZ points on the wall
+CHECK lidar exit=0
+[gz-up] gz sim -s -v 2 /repo/example/worlds/pendulum.sdf
+CHECK headless-clock exit=0
+Native pendulum clock advanced 1000000 ns
+CHECK headless-clock-assert exit=0
+CHECK headless-shutdown exit=0
+[gz-up] gz sim -s -v 2 /repo/example/worlds/pendulum.sdf
+[gz-up] websocket server on port 9002
+[Wrn] [WebsocketServer.cc:566] Partial SSL configuration specified. Please specify: 	<ssl>
+WebSocket protobuf schema: 50038 bytes
+WebSocket pendulum scene: 874 protobuf bytes
+WebSocket /clock: 3 distinct protobuf messages
+WebSocket dynamic poses: 3 distinct protobuf messages
+CHECK stream exit=0
+CHECK stream-shutdown exit=0
+[gz-up] gz sim -s -v 2 --headless-rendering /tmp/gz-scene-<generated>/scene.sdf
+[Wrn] [Ogre2Camera.cc:423] Ogre2Camera::SetVisibilityMask: Mask bits c0000000 are set but will be ignored as they conflict with the reserved bits used internally by the ogre2 backend.
+orientation {
+angular_velocity {
+linear_acceleration {
+CHECK imu exit=0
+CHECK imu-shutdown exit=0
