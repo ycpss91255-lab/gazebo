@@ -77,8 +77,12 @@ render_launch() {
 
   _valid_port "${port}" || _die "GZ_WS_PORT='${port}' is not an integer 1..65535 without a leading zero"
   _valid_posint "${hz}" || _die "GZ_WS_PUBLICATION_HZ='${hz}' is not a positive integer"
-  [[ "${maxc}" == "-1" ]] || _valid_posint "${maxc}" \
-    || _die "GZ_WS_MAX_CONNECTIONS='${maxc}' is not -1 or a positive integer"
+  if [[ "$maxc" != -1 ]]; then
+    _valid_posint "$maxc" || _die "GZ_WS_MAX_CONNECTIONS='$maxc' is not -1 or a positive integer"
+    # Harmonic adds one to its connection count when receiving a message,
+    # even though the sending socket was already counted at establishment.
+    maxc=$((maxc + 1))
+  fi
   if [[ -n "${GZ_WS_AUTH_KEY:-}" ]]; then
     _valid_key "${GZ_WS_AUTH_KEY}" || _die "GZ_WS_AUTH_KEY must match [A-Za-z0-9._~-]{1,256}"
     auth+="    <authorization_key>${GZ_WS_AUTH_KEY}</authorization_key>"$'\n'
