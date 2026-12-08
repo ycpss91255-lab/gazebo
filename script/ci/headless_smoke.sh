@@ -4,11 +4,11 @@ cd "$(dirname "${BASH_SOURCE[0]}")/../.."
 name="gazebo-r2-headless-$$-$RANDOM"
 image="${GZ_HEADLESS_IMAGE:-gazebo:$name}"
 log=$(mktemp)
-before=$(mktemp)
+frames=$(mktemp)
 cleanup() {
-  if (( $? != 0 )); then cat "$log" >&2; fi
+  if (( $? != 0 )); then tail -45 "$log" >&2; cat "$frames" >&2; fi
   docker rm -f "$name" >/dev/null 2>&1 || true
-  rm -f "$log" "$before"
+  rm -f "$log" "$frames"
 }
 trap cleanup EXIT
 if [[ ! -v GZ_HEADLESS_IMAGE ]]; then
@@ -60,18 +60,27 @@ models=$(gz timeout 40 bash -ec '
 ')
 grep -q 'marker_0' <<<"$models"
 grep -q 'marker_1' <<<"$models"
-gz timeout 30 ros2 topic echo /joint_states --once
-gz timeout 15 gz topic -e --json-output -t /model/camera_bot/odometry -n 1 >"$before"
+gz timeout 45 bash -ec '
+  until ros2 topic list --no-daemon | grep -Fxq /joint_states; do sleep 1; done
+  exec ros2 topic echo /joint_states --once --qos-reliability best_effort
+'
+gz timeout 18 bash -ec '
+  export PYTHONPATH="/repo/example/ros2/src/example_app_py${PYTHONPATH:+:$PYTHONPATH}"
+  exec python3 -B -m example_app_py.camera_subscriber
+'  >"$frames" 2>&1 &
+subscriber=$!
+before=$(gz timeout 15 gz model -m camera_bot --pose)
 gz timeout 7 ros2 topic pub /cmd_vel geometry_msgs/msg/Twist '{linear: {x: 0.5}}' -r 10 --times 22
-after=$(gz timeout 15 gz topic -e --json-output -t /model/camera_bot/odometry -n 1)
+after=$(gz timeout 15 gz model -m camera_bot --pose)
 python3 -c '
-import json, math, sys
-a = json.load(sys.stdin)["pose"]["position"]
-b = json.loads(sys.argv[1])["pose"]["position"]
-distance = math.hypot(b.get("x", 0)-a.get("x", 0), b.get("y", 0)-a.get("y", 0))
+import math, re, sys
+def position(text):
+    return list(map(float, re.search(r"Pose .*:\s*\[([^]]+)\]", text)[1].split()))
+distance = math.dist(position(sys.argv[1])[:2], position(sys.argv[2])[:2])
 assert distance > 0.05, distance
 print(f"camera_bot moved {distance:.3f} m")
-' "$after" <"$before"
-rm -f "$before"
+' "$before" "$after"
+wait "$subscriber" || [[ $? == 124 ]]
+grep -m 1 -E '\[FRAME OK\].*640.*480' "$frames"
 docker exec "$name" bash -ec 'kill -INT "$(cat /tmp/driver.pid)"'
 wait "$driver"

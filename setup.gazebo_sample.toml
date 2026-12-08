@@ -2,8 +2,9 @@
 # Keep all repository mounts because the local list replaces the base list.
 
 [environment]
-env_1 = "GZ_SIM_RESOURCE_PATH=/opt/gazebo/models:/opt/gazebo/example/worlds:/home/${USER_NAME}/models/sim_asset"
-env_2 = "MODEL_PATH=/home/${USER_NAME}/models/sim_asset"
+env_1 = "GZ_SIM_RESOURCE_PATH=/opt/gazebo/models:/opt/gazebo/example/worlds:/opt/gazebo/example/models:/home/${USER_NAME}/models/sim_asset"
+env_8 = "PYTHONPATH=/home/${USER_NAME}/work/framework"
+env_9 = "MODEL_PATH=/opt/gazebo/models:/opt/gazebo/example/models:/home/${USER_NAME}/models/sim_asset"
 
 [[volumes]]
 source = "${WS_PATH}"

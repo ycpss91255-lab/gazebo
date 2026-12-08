@@ -12,6 +12,9 @@ docker run --rm --label owner=gazebo-ci \
     mkdir /ws
     cd /ws
     colcon build --base-paths /src --packages-select example_app_cpp example_app_py
-    colcon test --packages-select example_app_cpp example_app_py --return-code-on-test-failure
-    colcon test-result --all
+    status=0
+    colcon test --event-handlers console_direct+ --base-paths /src --packages-select example_app_cpp example_app_py --return-code-on-test-failure || status=$?
+    colcon test-result --all --verbose
+    test "$status" = 0
+    test -n "$(find build -name "*.xml" -path "*test_results*" -print -quit)"
   '

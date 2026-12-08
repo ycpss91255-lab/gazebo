@@ -61,7 +61,7 @@ class GzDriver:
 
     def _prepare(self, stack):
         path = Path(self.WORLD).resolve()
-        roots = (*model_roots(), path.parent, Path.cwd() / 'models')
+        roots = (*model_roots(), path.parent, path.parent.parent / 'models', Path.cwd() / 'models')
         self.env = dict(os.environ)
         self.env['GZ_SIM_RESOURCE_PATH'] = ':'.join(map(str, roots))
         directory = Path(stack.enter_context(tempfile.TemporaryDirectory(
