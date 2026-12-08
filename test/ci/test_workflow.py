@@ -25,7 +25,7 @@ def test_merge_queue_runs_the_same_required_checks(workflow):
     assert jobs['unit']['runs-on'] == 'ubuntu-latest'
     assert jobs['ci-rollup']['if'] == 'always()'
     assert set(jobs['ci-rollup']['needs']) == {
-        'call-docker-build', 'commit-attribution', 'stream-smoke', 'unit',
+        'call-docker-build', 'commit-attribution', 'stream-smoke', 'unit', 'headless-smoke', 'stream-visual-e2e', 'ros-example',
     }
 
 
@@ -36,12 +36,20 @@ def test_pr_recording_is_local_and_release_depends_on_rollup(workflow):
 
 
 @pytest.mark.parametrize('event', ['pull_request', 'merge_group', 'push', 'workflow_dispatch'])
-@pytest.mark.parametrize('job', ['ATTRIBUTION', 'DOCKER_BUILD', 'STREAM', 'UNIT'])
+@pytest.mark.parametrize('job', ['ATTRIBUTION', 'DOCKER_BUILD', 'STREAM', 'UNIT', 'HEADLESS', 'VISUAL', 'ROS_EXAMPLE'])
 @pytest.mark.parametrize('result', ['success', 'failure', 'skipped', 'cancelled'])
 def test_rollup_requires_all_jobs_to_succeed(workflow, event, job, result):
     command = workflow['jobs']['ci-rollup']['steps'][0]['run']
-    env = dict(os.environ, **dict.fromkeys(('ATTRIBUTION', 'DOCKER_BUILD', 'STREAM', 'UNIT'), 'success'))
+    env = dict(os.environ, **dict.fromkeys(('ATTRIBUTION', 'DOCKER_BUILD', 'STREAM', 'UNIT', 'HEADLESS', 'VISUAL', 'ROS_EXAMPLE'), 'success'))
     env.update(EVENT_NAME=event, DEMO='failure')
     env[job] = result
     run = subprocess.run(['bash', '-e', '-c', command], env=env, capture_output=True, text=True)
     assert (run.returncode == 0) == (result == 'success'), run.stdout + run.stderr
+
+
+def test_visual_gate_has_no_recording(workflow):
+    run = workflow['jobs']['stream-visual-e2e']['steps'][-1]['run']
+    assert 'stream_visual_e2e.sh' in run
+    capture = Path('test/e2e/record_scene.mjs').read_text()
+    assert 'assertCanvasChanges' in capture
+    assert 'GZ_VISUAL_ONLY' in Path('script/ci/record_pendulum.sh').read_text()
