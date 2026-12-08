@@ -13,6 +13,7 @@
 ## 系統需求
 
 - Linux、Docker Engine、Compose 外掛與 `just`。
+- 下載與啟動指令需要 Git 與 Bash。WebSocket 整合測試也需要在主機安裝 Python 3、Node.js 與 npm。
 - `gui` 需要 X11 顯示環境。無頭物理模擬和 WebSocket 伺服器可在 CPU 上執行。
 
 <a name="quick-start"></a>
@@ -49,6 +50,7 @@ GZ_WORLD=/opt/gazebo/example/worlds/pendulum.sdf
 背景啟動 stream 階段也會啟動檢視器，預設網址為 `http://127.0.0.1:5173/`。使用 `GZ_VIEWER_IMAGE` 指定本機映像，或設定 `GZ_SKIP_STREAM_POST_RUN=1` 自行管理檢視器。
 
 啟動 `stream`，將 [gazebo_web_viewer](https://github.com/ycpss91255-lab/gazebo_web_viewer) 連到 `ws://<模擬主機>:9002`。使用瀏覽器可存取的位址，並讓模擬容器使用 host 網路以利 Gazebo Transport 探索服務。檢視器透過 gzweb 與 WebGL 在瀏覽器繪製場景、姿態與網格。
+若要達到 60 fps，請使用具備 GPU 硬體加速 WebGL 的瀏覽器。軟體 WebGL 的畫面更新率可能較低。
 
 <a name="launcher"></a>
 
