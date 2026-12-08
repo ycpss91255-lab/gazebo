@@ -28,6 +28,19 @@ async function connect() {
 }
 
 const socket = await connect();
+async function expectExistingClientProtected() {
+  const newcomer = await connect();
+  const timeout = setTimeout(() => socket.terminate(), 5000);
+  try {
+    const closed = once(socket, 'close');
+    socket.send('worlds,,,');
+    const [code, reason] = await closed;
+    assert.notEqual(code, 1008, `Active client rejected after idle newcomer connected: ${code} ${reason}`);
+  } finally {
+    clearTimeout(timeout);
+    newcomer.terminate();
+  }
+}
 async function expectConnectionLimit() {
   const extra = await connect();
   const timeout = setTimeout(() => extra.terminate(), 5000);
@@ -106,7 +119,10 @@ try {
     send('protos', '', '', '');
   });
   console.log(`World ${world}, pendulum arm moved ${movement.toFixed(4)} m, fetched ${assetBytes} mesh bytes`);
-  if (connectionLimitCheck === '--check-connection-limit') await expectConnectionLimit();
+  if (connectionLimitCheck === '--check-connection-limit') {
+    await expectConnectionLimit();
+    await expectExistingClientProtected();
+  }
 } finally {
   socket.terminate();
 }
