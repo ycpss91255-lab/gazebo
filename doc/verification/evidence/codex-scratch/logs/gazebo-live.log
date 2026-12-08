@@ -1,0 +1,308 @@
++ r=gazebo
+++ id -u
++ export DOCKER_CONFIG=[local path not retained] DOCKER_HOST=unix:///run/user/1000/docker.sock
++ DOCKER_CONFIG=[local path not retained]
++ DOCKER_HOST=unix:///run/user/1000/docker.sock
++ root=[local path not retained]
++ cd gazebo
++ export DOCKER_HUB_USER=parity-codex-679669
++ DOCKER_HUB_USER=parity-codex-679669
++ bash script/checkout_identity.sh isolate
+[checkout_identity] [local path not retained] already defines image; leaving it as is.
++ read -r ws serve
+++ python3 -c 'import socket; a,b=(socket.socket() for _ in range(2)); a.bind(("127.0.0.1",0)); b.bind(("127.0.0.1",0)); print(a.getsockname()[1],b.getsockname()[1])'
++ printf 'network:\n  public_ip: 127.0.0.1\nstream:\n  ports:\n    ws: %s\n    serve: %s\n' 58905 47809
++ [[ gazebo == gazebo ]]
++ up=gz-up
++ export GZ_VIEWER_IMAGE=parity-codex-679669/gazebo_web_viewer:runtime
++ GZ_VIEWER_IMAGE=parity-codex-679669/gazebo_web_viewer:runtime
++ printf 'GZ_PARTITION=parity-codex-679669\nROS_DOMAIN_ID=97\n'
++ just docker setup apply
+[redacted line]
+{"timestamp":"2026-12-08T01:07:12.696244Z","severity_text":"WARN","severity_number":13,"body":"lifecycle_restart_invalid","attributes":{"service.name":"setup","service.lang":"bash","code.filepath":"[local path not retained]","code.lineno":151,"thread.id":"28","display":"setup.toml:[lifecycle] restart is invalid (not one of no/always/unless-stopped/on-failure/on-failure:N), so the restart field is omitted (restart=)","restart":""}}
+{"timestamp":"2026-12-08T01:07:13.655692Z","severity_text":"INFO","severity_number":9,"body":"config_components_provisioned","attributes":{"service.name":"setup","service.lang":"bash","code.filepath":"[local path not retained]","code.lineno":1018,"thread.id":"28","display":"[setup] config components provisioned (dev bind-mount / deploy bake): gazebo shell","count":"2"}}
+{"timestamp":"2026-12-08T01:07:13.676155Z","severity_text":"WARN","severity_number":13,"body":"config_files_unprovisioned","attributes":{"service.name":"setup","service.lang":"bash","code.filepath":"[local path not retained]","code.lineno":1033,"thread.id":"28","display":"[setup] these files sit directly under [local path not retained] and are provisioned by NEITHER half of the config channel (it works per component directory): host.yaml host.yaml.example. Move them under config/<component>/ to have them bind-mounted in development and baked at deploy.","count":"2"}}
+{"timestamp":"2026-12-08T01:07:13.711852Z","severity_text":"INFO","severity_number":9,"body":"env_regenerated","attributes":{"service.name":"setup","service.lang":"bash","code.filepath":"[local path not retained]","code.lineno":2516,"thread.id":"28","display":".env / .env.generated / compose.yaml updated"}}
+[setup] USER=cyc (1000:1000)  GPU=false/auto  GUI=false/off  IMAGE=gazebo-9165f0b2  WS=[local path not retained]
+++ sed -n 's/^PROJECT_NAME=//p' .env.generated
++ project=gazebo-9165f0b2
++ project=gazebo-9165f0b2
++ grep -E '^(PROJECT_NAME|COMPOSE_PROJECT_NAME|DOCKER_HUB_USER|IMAGE_NAME)=' .env.generated
+DOCKER_HUB_USER=cyc
+IMAGE_NAME=gazebo-9165f0b2
+PROJECT_NAME=gazebo-9165f0b2
+++ sed -n 's/^DOCKER_HUB_USER=//p' .env.generated
++ hub=cyc
+++ sed -n 's/^IMAGE_NAME=//p' .env.generated
++ image=gazebo-9165f0b2
++ for stage in stream headless
++ docker tag parity-codex-679669/gazebo:stream cyc/gazebo-9165f0b2:stream
++ for stage in stream headless
++ docker tag parity-codex-679669/gazebo:headless cyc/gazebo-9165f0b2:headless
++ trap 'just docker stop; docker ps -a --filter "label=com.docker.compose.project=$project" --format "{{.Names}}"; docker ps -a --filter "name=$project" --format "{{.Names}}"' EXIT
++ just docker run -t stream -d
+[redacted line]
+[run] ────────────────────────────────────────────────────────────
+[run] Files
+[run]   setup.toml   : [local path not retained]
+[run]   local override: [local path not retained] (overrides in: image, project)
+[run]   .env         : [local path not retained]
+[run]   compose.yaml : [local path not retained]
+[run] Identity
+[run]   user         : cyc (uid=1000)  group=cyc (gid=1000)
+[run]   hardware     : x86_64
+[run]   image / tag  : cyc/gazebo-9165f0b2
+[run]   project      : gazebo-9165f0b2
+[run]   workspace    : [local path not retained]
+[run] Variables
+[run]   ${USER_NAME} = cyc
+[run]   ${USER_UID}  = 1000
+[run]   ${USER_GROUP} = cyc
+[run]   ${USER_GID}  = 1000
+[run]   ${WS_PATH}   = [local path not retained]
+[run] setup.toml
+[run]   [[image.rules]]
+[run]     rule = prefix:docker_
+[run]   [[image.rules]]
+[run]     rule = suffix:_ws
+[run]   [[image.rules]]
+[redacted line]
+[run]   [build]
+[run]     network = auto
+[run]   [[build.args]]
+[run]     key = APT_MIRROR_UBUNTU
+[run]     value = tw.archive.ubuntu.com
+[run]   [[build.args]]
+[run]     key = APT_MIRROR_DEBIAN
+[run]     value = mirror.twds.com.tw
+[run]   [[build.args]]
+[run]     key = TZ
+[run]     value = Asia/Taipei
+[run]   [deploy]
+[run]     gpu_mode = auto
+[run]     gpu_count = all
+[run]     gpu_capabilities = gpu compute utility graphics
+[run]     gpu_runtime = auto
+[run]     dri_groups = auto
+[run]   [gui]
+[run]     mode = off
+[run]   [network]
+[run]     mode = host
+[run]     ipc = host
+[run]     pid = private
+[run]   [security]
+[run]     privileged = false
+[run]   [environment]
+[run]     env_1 = GZ_SIM_RESOURCE_PATH=/opt/gazebo/models:/opt/gazebo/example/worlds:/opt/gazebo/example/models
+[run]     env_8 = PYTHONPATH=[local path not retained]
+[run]     env_9 = MODEL_PATH=/opt/gazebo/models:/opt/gazebo/example/models
+[run]   [[volumes]]
+[run]     source = ${WS_PATH}
+[run]     target = [local path not retained]
+[run]   [[volumes]]
+[run]     source = ./example
+[run]     target = /opt/gazebo/example
+[run]     mode = ro
+[run]   [[volumes]]
+[run]     source = ./models
+[run]     target = /opt/gazebo/models
+[run]     mode = ro
+[run]   [[volumes]]
+[run]     source = ${WS_PATH}/gz-sim/fuel
+[run]     target = [local path not retained]
+[run]   [[volumes]]
+[run]     source = ${WS_PATH}/gz-sim/gui
+[run]     target = [local path not retained]
+[run]   [[volumes]]
+[run]     source = ${WS_PATH}/gz-sim/log
+[run]     target = [local path not retained]
+[run]   [[volumes]]
+[run]     source = ${WS_PATH}/ros/log
+[run]     target = [local path not retained]
+[run] Resolved
+[run]   GPU enabled : false  count=all  caps=gpu compute utility graphics
+[run]   GUI enabled : true
+[run]   network     : host  ipc=host  pid=private  privileged=false
+[run]   TZ=Asia/Taipei  apt_ubuntu=tw.archive.ubuntu.com  apt_debian=mirror.twds.com.tw
+[run] Customize: just docker setup-tui  |  just docker run --setup  |  edit setup.toml
+[run] ────────────────────────────────────────────────────────────
+ Container gazebo-9165f0b2-stream-1 Creating
+ Container gazebo-9165f0b2-stream-1 Created
+ Container gazebo-9165f0b2-stream-1 Starting
+ Container gazebo-9165f0b2-stream-1 Started
+ebd73ce97b70915a0d6b7917ae2c68daf3e0a8be3866e40b5e8faf3cd9718162
+++ docker ps -q --filter label=com.docker.compose.project=gazebo-9165f0b2 --filter label=com.docker.compose.service=stream
++ sim=d80d929895e1
++ docker top d80d929895e1
+UID                 PID                 PPID                C                   STIME               TTY                 TIME                CMD
+cyc                 510574              510499              5                   09:07               ?                   00:00:00            /sbin/docker-init -- /usr/local/lib/base/entrypoint.sh sleep infinity
+cyc                 510652              510574              0                   09:07               ?                   00:00:00            sleep infinity
++ docker exec d80d929895e1 id
+uid=1000(cyc) gid=1000(cyc) groups=1000(cyc),4(adm),20(dialout),24(cdrom),25(floppy),27(sudo),29(audio),30(dip),44(video),46(plugdev)
++ job=2673
++ curl --retry 12 --retry-connrefused --retry-delay 1 -fsS -o /dev/null -w 'HTTP %{http_code}\n' http://127.0.0.1:47809/
++ timeout 80 just docker exec -t stream -T gz-up stream
+curl: (7) Failed to connect to 127.0.0.1 port 47809 after 0 ms: Could not connect to server
+HTTP 200
++ [[ gazebo == gazebo ]]
++ cd script/ci/stream_probe
++ npm ci --cache [local path not retained]
+
+added 17 packages, and audited 18 packages in 1s
+
+found 0 vulnerabilities
+npm warn install-scripts 1 package has install scripts not yet covered by allowScripts:
+[redacted line]
+npm warn install-scripts
+npm warn install-scripts Run `npm install-scripts ls` to review, or `npm install-scripts approve <pkg>` to allow.
++ ls
+node_modules
+package-lock.json
+package.json
+pendulum.mjs
+probe.mjs
++ cd ../../..
++ docker exec d80d929895e1 bash -ec 'source /opt/ros/jazzy/setup.bash; timeout 20 gz topic -e --json-output -t /clock -n 2'
+{"system":{"sec":"1796692044","nsec":294634767},"real":{"sec":"1","nsec":700124851},"sim":{"nsec":2000000}}
+{"system":{"sec":"1796692044","nsec":295635809},"real":{"sec":"1","nsec":701125893},"sim":{"nsec":3000000}}
+{"system":{"sec":"1796692044","nsec":296636172},"real":{"sec":"1","nsec":702125946},"sim":{"nsec":4000000}}
+{"system":{"sec":"1796692044","nsec":297634424},"real":{"sec":"1","nsec":703125588},"sim":{"nsec":5000000}}
+{"system":{"sec":"1796692044","nsec":298634568},"real":{"sec":"1","nsec":704125542},"sim":{"nsec":6000000}}
+{"system":{"sec":"1796692044","nsec":299634160},"real":{"sec":"1","nsec":705125524},"sim":{"nsec":7000000}}
+{"system":{"sec":"1796692044","nsec":300643572},"real":{"sec":"1","nsec":706128926},"sim":{"nsec":8000000}}
+{"system":{"sec":"1796692044","nsec":301634465},"real":{"sec":"1","nsec":707125679},"sim":{"nsec":9000000}}
+{"system":{"sec":"1796692044","nsec":302634108},"real":{"sec":"1","nsec":708125472},"sim":{"nsec":10000000}}
++ kill 2673
++ just docker stop
+[redacted line]
+ Container gazebo-9165f0b2-stream-1 Stopping
+ Container gazebo-9165f0b2-stream-1 Stopped
+ Container gazebo-9165f0b2-stream-1 Removing
+ Container gazebo-9165f0b2-stream-1 Removed
+{"timestamp":"2026-12-08T01:07:25.980156Z","severity_text":"INFO","severity_number":9,"body":"reclaim_scan","attributes":{"service.name":"reclaim","service.lang":"bash","code.filepath":"[local path not retained]","code.lineno":791,"thread.id":"2898","display":"scoped reclaim: 11 labelled network(s); keeping 11 whose checkout still exists, 0 with a container attached, 0 inside the 6h grace window; left alone 0 that record no readable checkout path and 0 whose age could not be read.","scanned":"11","live":"11","attached":"0","young":"0","unattributable":"0","age_unreadable":"0"}}
+{"timestamp":"2026-12-08T01:07:26.604033Z","severity_text":"INFO","severity_number":9,"body":"reclaim_image_scan","attributes":{"service.name":"reclaim","service.lang":"bash","code.filepath":"[local path not retained]","code.lineno":959,"thread.id":"2898","display":"scoped reclaim: 0 labelled build image(s); keeping 0 whose checkout still exists and 0 inside the grace window; left alone 0 that record no readable checkout path.","scanned":"0","live":"0","young":"0","unattributable":"0"}}
++ just docker run -t headless -d
+[redacted line]
+[run] ────────────────────────────────────────────────────────────
+[run] Files
+[run]   setup.toml   : [local path not retained]
+[run]   local override: [local path not retained] (overrides in: image, project)
+[run]   .env         : [local path not retained]
+[run]   compose.yaml : [local path not retained]
+[run] Identity
+[run]   user         : cyc (uid=1000)  group=cyc (gid=1000)
+[run]   hardware     : x86_64
+[run]   image / tag  : cyc/gazebo-9165f0b2
+[run]   project      : gazebo-9165f0b2
+[run]   workspace    : [local path not retained]
+[run] Variables
+[run]   ${USER_NAME} = cyc
+[run]   ${USER_UID}  = 1000
+[run]   ${USER_GROUP} = cyc
+[run]   ${USER_GID}  = 1000
+[run]   ${WS_PATH}   = [local path not retained]
+[run] setup.toml
+[run]   [[image.rules]]
+[run]     rule = prefix:docker_
+[run]   [[image.rules]]
+[run]     rule = suffix:_ws
+[run]   [[image.rules]]
+[redacted line]
+[run]   [build]
+[run]     network = auto
+[run]   [[build.args]]
+[run]     key = APT_MIRROR_UBUNTU
+[run]     value = tw.archive.ubuntu.com
+[run]   [[build.args]]
+[run]     key = APT_MIRROR_DEBIAN
+[run]     value = mirror.twds.com.tw
+[run]   [[build.args]]
+[run]     key = TZ
+[run]     value = Asia/Taipei
+[run]   [deploy]
+[run]     gpu_mode = auto
+[run]     gpu_count = all
+[run]     gpu_capabilities = gpu compute utility graphics
+[run]     gpu_runtime = auto
+[run]     dri_groups = auto
+[run]   [gui]
+[run]     mode = off
+[run]   [network]
+[run]     mode = host
+[run]     ipc = host
+[run]     pid = private
+[run]   [security]
+[run]     privileged = false
+[run]   [environment]
+[run]     env_1 = GZ_SIM_RESOURCE_PATH=/opt/gazebo/models:/opt/gazebo/example/worlds:/opt/gazebo/example/models
+[run]     env_8 = PYTHONPATH=[local path not retained]
+[run]     env_9 = MODEL_PATH=/opt/gazebo/models:/opt/gazebo/example/models
+[run]   [[volumes]]
+[run]     source = ${WS_PATH}
+[run]     target = [local path not retained]
+[run]   [[volumes]]
+[run]     source = ./example
+[run]     target = /opt/gazebo/example
+[run]     mode = ro
+[run]   [[volumes]]
+[run]     source = ./models
+[run]     target = /opt/gazebo/models
+[run]     mode = ro
+[run]   [[volumes]]
+[run]     source = ${WS_PATH}/gz-sim/fuel
+[run]     target = [local path not retained]
+[run]   [[volumes]]
+[run]     source = ${WS_PATH}/gz-sim/gui
+[run]     target = [local path not retained]
+[run]   [[volumes]]
+[run]     source = ${WS_PATH}/gz-sim/log
+[run]     target = [local path not retained]
+[run]   [[volumes]]
+[run]     source = ${WS_PATH}/ros/log
+[run]     target = [local path not retained]
+[run] Resolved
+[run]   GPU enabled : false  count=all  caps=gpu compute utility graphics
+[run]   GUI enabled : true
+[run]   network     : host  ipc=host  pid=private  privileged=false
+[run]   TZ=Asia/Taipei  apt_ubuntu=tw.archive.ubuntu.com  apt_debian=mirror.twds.com.tw
+[run] Customize: just docker setup-tui  |  just docker run --setup  |  edit setup.toml
+[run] ────────────────────────────────────────────────────────────
+ Container gazebo-9165f0b2-headless-1 Creating
+ Container gazebo-9165f0b2-headless-1 Created
+ Container gazebo-9165f0b2-headless-1 Starting
+ Container gazebo-9165f0b2-headless-1 Started
+++ docker ps -q --filter label=com.docker.compose.project=gazebo-9165f0b2 --filter label=com.docker.compose.service=headless
++ sim=1a51b4f0d973
++ job=3924
++ sleep 8
++ timeout 65 just run scene example/camera_bot.yaml
++ docker top 1a51b4f0d973
+UID                 PID                 PPID                C                   STIME               TTY                 TIME                CMD
+cyc                 519795              519748              0                   09:07               ?                   00:00:00            /sbin/docker-init -- /usr/local/lib/base/entrypoint.sh sleep infinity
+cyc                 519864              519795              0                   09:07               ?                   00:00:00            sleep infinity
+cyc                 520410              519748              1                   09:07               ?                   00:00:00            python3 -B -m gz_devkit.run_scene --stage headless example/camera_bot.yaml
+cyc                 520680              520410              0                   09:07               ?                   00:00:00            bash /usr/local/bin/gz-up headless
+cyc                 520934              520680              59                  09:07               ?                   00:00:03            gz sim -s -v 3 --headless-rendering [local path not retained]
++ [[ gazebo == gazebo ]]
++ docker exec 1a51b4f0d973 bash -ec 'source /opt/ros/jazzy/setup.bash; timeout 20 gz model --list; timeout 20 gz topic -e --json-output -t /clock -n 2'
+
+Requesting state for world [camera_demo]...
+
+Available models:
+    - ground_plane
+    - camera_bot
+    - marker_0
+    - marker_1
+{"system":{"sec":"1796692063","nsec":419192695},"real":{"sec":"2","nsec":995390427},"sim":{"sec":"2","nsec":891000000}}
+{"system":{"sec":"1796692063","nsec":420192979},"real":{"sec":"2","nsec":996390611},"sim":{"sec":"2","nsec":892000000}}
++ kill 3924
++ just docker stop
+[redacted line]
+ Container gazebo-9165f0b2-headless-1 Stopping
+ Container gazebo-9165f0b2-headless-1 Stopped
+ Container gazebo-9165f0b2-headless-1 Removing
+ Container gazebo-9165f0b2-headless-1 Removed
+{"timestamp":"2026-12-08T01:07:44.671383Z","severity_text":"INFO","severity_number":9,"body":"reclaim_scan","attributes":{"service.name":"reclaim","service.lang":"bash","code.filepath":"[local path not retained]","code.lineno":791,"thread.id":"4141","display":"scoped reclaim: 11 labelled network(s); keeping 11 whose checkout still exists, 0 with a container attached, 0 inside the 6h grace window; left alone 0 that record no readable checkout path and 0 whose age could not be read.","scanned":"11","live":"11","attached":"0","young":"0","unattributable":"0","age_unreadable":"0"}}
+{"timestamp":"2026-12-08T01:07:45.243945Z","severity_text":"INFO","severity_number":9,"body":"reclaim_image_scan","attributes":{"service.name":"reclaim","service.lang":"bash","code.filepath":"[local path not retained]","code.lineno":959,"thread.id":"4141","display":"scoped reclaim: 0 labelled build image(s); keeping 0 whose checkout still exists and 0 inside the grace window; left alone 0 that record no readable checkout path.","scanned":"0","live":"0","young":"0","unattributable":"0"}}
++ docker ps -a --filter label=com.docker.compose.project=gazebo-9165f0b2 --format '{{.Names}}'
++ docker ps -a --filter name=gazebo-9165f0b2 --format '{{.Names}}'

@@ -1,0 +1,27 @@
+4e31fb531211553c815cac74b01646296d794b3dce49e444d4246ddb8df3e7c3
+local-client authorized
+local-admin authorized
+wrong-key invalid
+b86db2d6c5755b2f12ba3a967ceaa800f51cffc7b04717129d6ef9a35b7462e2
+local-client closed:1008
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
++ actual - expected
+
++ 'closed:1008'
+- 'authorized'
+
+    at file://[local path not retained] {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: 'closed:1008',
+  expected: 'authorized',
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.22.3
+exit=1

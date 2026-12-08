@@ -1,0 +1,217 @@
+[checkout_identity] this checkout now builds and runs as "gazebo-954090ef"
+[checkout_identity] (written to [local path not retained])
+[redacted line]
+{"timestamp":"2026-12-08T01:11:09.444362Z","severity_text":"WARN","severity_number":13,"body":"lifecycle_restart_invalid","attributes":{"service.name":"setup","service.lang":"bash","code.filepath":"[local path not retained]","code.lineno":151,"thread.id":"31","display":"setup.toml:[lifecycle] restart is invalid (not one of no/always/unless-stopped/on-failure/on-failure:N), so the restart field is omitted (restart=)","restart":""}}
+{"timestamp":"2026-12-08T01:11:09.994502Z","severity_text":"INFO","severity_number":9,"body":"config_components_provisioned","attributes":{"service.name":"setup","service.lang":"bash","code.filepath":"[local path not retained]","code.lineno":1018,"thread.id":"31","display":"[setup] config components provisioned (dev bind-mount / deploy bake): gazebo shell","count":"2"}}
+{"timestamp":"2026-12-08T01:11:09.117437Z","severity_text":"WARN","severity_number":13,"body":"config_files_unprovisioned","attributes":{"service.name":"setup","service.lang":"bash","code.filepath":"[local path not retained]","code.lineno":1033,"thread.id":"31","display":"[setup] these files sit directly under [local path not retained] and are provisioned by NEITHER half of the config channel (it works per component directory): host.yaml host.yaml.example. Move them under config/<component>/ to have them bind-mounted in development and baked at deploy.","count":"2"}}
+{"timestamp":"2026-12-08T01:11:09.145631Z","severity_text":"INFO","severity_number":9,"body":"env_regenerated","attributes":{"service.name":"setup","service.lang":"bash","code.filepath":"[local path not retained]","code.lineno":2516,"thread.id":"31","display":".env / .env.generated / compose.yaml updated"}}
+[setup] USER=cyc (1000:1000)  GPU=false/auto  GUI=false/off  IMAGE=gazebo-954090ef  WS=[local path not retained]
+[redacted line]
+[run] ────────────────────────────────────────────────────────────
+[run] Files
+[run]   setup.toml   : [local path not retained]
+[run]   local override: [local path not retained] (overrides in: image, project)
+[run]   .env         : [local path not retained]
+[run]   compose.yaml : [local path not retained]
+[run] Identity
+[run]   user         : cyc (uid=1000)  group=cyc (gid=1000)
+[run]   hardware     : x86_64
+[run]   image / tag  : cyc/gazebo-954090ef
+[run]   project      : gazebo-954090ef
+[run]   workspace    : [local path not retained]
+[run] Variables
+[run]   ${USER_NAME} = cyc
+[run]   ${USER_UID}  = 1000
+[run]   ${USER_GROUP} = cyc
+[run]   ${USER_GID}  = 1000
+[run]   ${WS_PATH}   = [local path not retained]
+[run] setup.toml
+[run]   [[image.rules]]
+[run]     rule = prefix:docker_
+[run]   [[image.rules]]
+[run]     rule = suffix:_ws
+[run]   [[image.rules]]
+[redacted line]
+[run]   [build]
+[run]     network = auto
+[run]   [[build.args]]
+[run]     key = APT_MIRROR_UBUNTU
+[run]     value = tw.archive.ubuntu.com
+[run]   [[build.args]]
+[run]     key = APT_MIRROR_DEBIAN
+[run]     value = mirror.twds.com.tw
+[run]   [[build.args]]
+[run]     key = TZ
+[run]     value = Asia/Taipei
+[run]   [deploy]
+[run]     gpu_mode = auto
+[run]     gpu_count = all
+[run]     gpu_capabilities = gpu compute utility graphics
+[run]     gpu_runtime = auto
+[run]     dri_groups = auto
+[run]   [gui]
+[run]     mode = off
+[run]   [network]
+[run]     mode = host
+[run]     ipc = host
+[run]     pid = private
+[run]   [security]
+[run]     privileged = false
+[run]   [environment]
+[run]     env_1 = GZ_SIM_RESOURCE_PATH=/opt/gazebo/models:/opt/gazebo/example/worlds:/opt/gazebo/example/models
+[run]     env_8 = PYTHONPATH=[local path not retained]
+[run]     env_9 = MODEL_PATH=/opt/gazebo/models:/opt/gazebo/example/models
+[run]   [[volumes]]
+[run]     source = ${WS_PATH}
+[run]     target = [local path not retained]
+[run]   [[volumes]]
+[run]     source = ./example
+[run]     target = /opt/gazebo/example
+[run]     mode = ro
+[run]   [[volumes]]
+[run]     source = ./models
+[run]     target = /opt/gazebo/models
+[run]     mode = ro
+[run]   [[volumes]]
+[run]     source = ${WS_PATH}/gz-sim/fuel
+[run]     target = [local path not retained]
+[run]   [[volumes]]
+[run]     source = ${WS_PATH}/gz-sim/gui
+[run]     target = [local path not retained]
+[run]   [[volumes]]
+[run]     source = ${WS_PATH}/gz-sim/log
+[run]     target = [local path not retained]
+[run]   [[volumes]]
+[run]     source = ${WS_PATH}/ros/log
+[run]     target = [local path not retained]
+[run] Resolved
+[run]   GPU enabled : false  count=all  caps=gpu compute utility graphics
+[run]   GUI enabled : true
+[run]   network     : host  ipc=host  pid=private  privileged=false
+[run]   TZ=Asia/Taipei  apt_ubuntu=tw.archive.ubuntu.com  apt_debian=mirror.twds.com.tw
+[run] Customize: just docker setup-tui  |  just docker run --setup  |  edit setup.toml
+[run] ────────────────────────────────────────────────────────────
+ Container gazebo-954090ef-stream-1 Creating
+ Container gazebo-954090ef-stream-1 Created
+ Container gazebo-954090ef-stream-1 Starting
+ Container gazebo-954090ef-stream-1 Started
+4b07b83f8d747b1e9dfdc21caf6218248459a51c8fc57ad082b439d9ad945d91
+[checkout_identity] this checkout now builds and runs as "gazebo-510e3d5a"
+[checkout_identity] (written to [local path not retained])
+[redacted line]
+{"timestamp":"2026-12-08T01:11:28.633262Z","severity_text":"WARN","severity_number":13,"body":"lifecycle_restart_invalid","attributes":{"service.name":"setup","service.lang":"bash","code.filepath":"[local path not retained]","code.lineno":151,"thread.id":"2472","display":"setup.toml:[lifecycle] restart is invalid (not one of no/always/unless-stopped/on-failure/on-failure:N), so the restart field is omitted (restart=)","restart":""}}
+{"timestamp":"2026-12-08T01:11:28.685307Z","severity_text":"INFO","severity_number":9,"body":"config_components_provisioned","attributes":{"service.name":"setup","service.lang":"bash","code.filepath":"[local path not retained]","code.lineno":1018,"thread.id":"2472","display":"[setup] config components provisioned (dev bind-mount / deploy bake): gazebo shell","count":"2"}}
+{"timestamp":"2026-12-08T01:11:28.700757Z","severity_text":"WARN","severity_number":13,"body":"config_files_unprovisioned","attributes":{"service.name":"setup","service.lang":"bash","code.filepath":"[local path not retained]","code.lineno":1033,"thread.id":"2472","display":"[setup] these files sit directly under [local path not retained] and are provisioned by NEITHER half of the config channel (it works per component directory): host.yaml host.yaml.example. Move them under config/<component>/ to have them bind-mounted in development and baked at deploy.","count":"2"}}
+{"timestamp":"2026-12-08T01:11:28.727667Z","severity_text":"INFO","severity_number":9,"body":"env_regenerated","attributes":{"service.name":"setup","service.lang":"bash","code.filepath":"[local path not retained]","code.lineno":2516,"thread.id":"2472","display":".env / .env.generated / compose.yaml updated"}}
+[setup] USER=cyc (1000:1000)  GPU=false/auto  GUI=false/off  IMAGE=gazebo-510e3d5a  WS=[local path not retained]
+[redacted line]
+[run] ────────────────────────────────────────────────────────────
+[run] Files
+[run]   setup.toml   : [local path not retained]
+[run]   local override: [local path not retained] (overrides in: image, project)
+[run]   .env         : [local path not retained]
+[run]   compose.yaml : [local path not retained]
+[run] Identity
+[run]   user         : cyc (uid=1000)  group=cyc (gid=1000)
+[run]   hardware     : x86_64
+[run]   image / tag  : cyc/gazebo-510e3d5a
+[run]   project      : gazebo-510e3d5a
+[run]   workspace    : [local path not retained]
+[run] Variables
+[run]   ${USER_NAME} = cyc
+[run]   ${USER_UID}  = 1000
+[run]   ${USER_GROUP} = cyc
+[run]   ${USER_GID}  = 1000
+[run]   ${WS_PATH}   = [local path not retained]
+[run] setup.toml
+[run]   [[image.rules]]
+[run]     rule = prefix:docker_
+[run]   [[image.rules]]
+[run]     rule = suffix:_ws
+[run]   [[image.rules]]
+[redacted line]
+[run]   [build]
+[run]     network = auto
+[run]   [[build.args]]
+[run]     key = APT_MIRROR_UBUNTU
+[run]     value = tw.archive.ubuntu.com
+[run]   [[build.args]]
+[run]     key = APT_MIRROR_DEBIAN
+[run]     value = mirror.twds.com.tw
+[run]   [[build.args]]
+[run]     key = TZ
+[run]     value = Asia/Taipei
+[run]   [deploy]
+[run]     gpu_mode = auto
+[run]     gpu_count = all
+[run]     gpu_capabilities = gpu compute utility graphics
+[run]     gpu_runtime = auto
+[run]     dri_groups = auto
+[run]   [gui]
+[run]     mode = off
+[run]   [network]
+[run]     mode = host
+[run]     ipc = host
+[run]     pid = private
+[run]   [security]
+[run]     privileged = false
+[run]   [environment]
+[run]     env_1 = GZ_SIM_RESOURCE_PATH=/opt/gazebo/models:/opt/gazebo/example/worlds:/opt/gazebo/example/models
+[run]     env_8 = PYTHONPATH=[local path not retained]
+[run]     env_9 = MODEL_PATH=/opt/gazebo/models:/opt/gazebo/example/models
+[run]   [[volumes]]
+[run]     source = ${WS_PATH}
+[run]     target = [local path not retained]
+[run]   [[volumes]]
+[run]     source = ./example
+[run]     target = /opt/gazebo/example
+[run]     mode = ro
+[run]   [[volumes]]
+[run]     source = ./models
+[run]     target = /opt/gazebo/models
+[run]     mode = ro
+[run]   [[volumes]]
+[run]     source = ${WS_PATH}/gz-sim/fuel
+[run]     target = [local path not retained]
+[run]   [[volumes]]
+[run]     source = ${WS_PATH}/gz-sim/gui
+[run]     target = [local path not retained]
+[run]   [[volumes]]
+[run]     source = ${WS_PATH}/gz-sim/log
+[run]     target = [local path not retained]
+[run]   [[volumes]]
+[run]     source = ${WS_PATH}/ros/log
+[run]     target = [local path not retained]
+[run] Resolved
+[run]   GPU enabled : false  count=all  caps=gpu compute utility graphics
+[run]   GUI enabled : true
+[run]   network     : host  ipc=host  pid=private  privileged=false
+[run]   TZ=Asia/Taipei  apt_ubuntu=tw.archive.ubuntu.com  apt_debian=mirror.twds.com.tw
+[run] Customize: just docker setup-tui  |  just docker run --setup  |  edit setup.toml
+[run] ────────────────────────────────────────────────────────────
+ Container gazebo-510e3d5a-stream-1 Creating
+ Container gazebo-510e3d5a-stream-1 Created
+ Container gazebo-510e3d5a-stream-1 Starting
+ Container gazebo-510e3d5a-stream-1 Started
+cefb24ca49921a0e11d02a7146f868e0ba655650a65e6b61b064cd30c31e40a2
+curl: (7) Failed to connect to 127.0.0.1 port 39387 after 0 ms: Could not connect to server
+[redacted line]
+ Container gazebo-954090ef-stream-1 Stopping
+ Container gazebo-954090ef-stream-1 Stopped
+ Container gazebo-954090ef-stream-1 Removing
+ Container gazebo-954090ef-stream-1 Removed
+{"timestamp":"2026-12-08T01:11:37.166813Z","severity_text":"INFO","severity_number":9,"body":"reclaim_scan","attributes":{"service.name":"reclaim","service.lang":"bash","code.filepath":"[local path not retained]","code.lineno":791,"thread.id":"4904","display":"scoped reclaim: 11 labelled network(s); keeping 11 whose checkout still exists, 0 with a container attached, 0 inside the 6h grace window; left alone 0 that record no readable checkout path and 0 whose age could not be read.","scanned":"11","live":"11","attached":"0","young":"0","unattributable":"0","age_unreadable":"0"}}
+{"timestamp":"2026-12-08T01:11:37.594674Z","severity_text":"INFO","severity_number":9,"body":"reclaim_image_scan","attributes":{"service.name":"reclaim","service.lang":"bash","code.filepath":"[local path not retained]","code.lineno":959,"thread.id":"4904","display":"scoped reclaim: 0 labelled build image(s); keeping 0 whose checkout still exists and 0 inside the grace window; left alone 0 that record no readable checkout path.","scanned":"0","live":"0","young":"0","unattributable":"0"}}
+curl: (7) Failed to connect to 127.0.0.1 port 43835 after 0 ms: Could not connect to server
+Stopping first Gazebo checkout removed its viewer and left second stream service and viewer running
+[redacted line]
+time="2026-12-08T09:11:38+08:00" level=warning msg="Warning: No resource found to remove for project \"gazebo-954090ef\"."
+{"timestamp":"2026-12-08T01:11:38.683622Z","severity_text":"INFO","severity_number":9,"body":"reclaim_scan","attributes":{"service.name":"reclaim","service.lang":"bash","code.filepath":"[local path not retained]","code.lineno":791,"thread.id":"5349","display":"scoped reclaim: 11 labelled network(s); keeping 11 whose checkout still exists, 0 with a container attached, 0 inside the 6h grace window; left alone 0 that record no readable checkout path and 0 whose age could not be read.","scanned":"11","live":"11","attached":"0","young":"0","unattributable":"0","age_unreadable":"0"}}
+{"timestamp":"2026-12-08T01:11:39.242916Z","severity_text":"INFO","severity_number":9,"body":"reclaim_image_scan","attributes":{"service.name":"reclaim","service.lang":"bash","code.filepath":"[local path not retained]","code.lineno":959,"thread.id":"5349","display":"scoped reclaim: 0 labelled build image(s); keeping 0 whose checkout still exists and 0 inside the grace window; left alone 0 that record no readable checkout path.","scanned":"0","live":"0","young":"0","unattributable":"0"}}
+[redacted line]
+ Container gazebo-510e3d5a-stream-1 Stopping
+ Container gazebo-510e3d5a-stream-1 Stopped
+ Container gazebo-510e3d5a-stream-1 Removing
+ Container gazebo-510e3d5a-stream-1 Removed
+{"timestamp":"2026-12-08T01:11:40.260525Z","severity_text":"INFO","severity_number":9,"body":"reclaim_scan","attributes":{"service.name":"reclaim","service.lang":"bash","code.filepath":"[local path not retained]","code.lineno":791,"thread.id":"5759","display":"scoped reclaim: 11 labelled network(s); keeping 11 whose checkout still exists, 0 with a container attached, 0 inside the 6h grace window; left alone 0 that record no readable checkout path and 0 whose age could not be read.","scanned":"11","live":"11","attached":"0","young":"0","unattributable":"0","age_unreadable":"0"}}
+{"timestamp":"2026-12-08T01:11:41.180609Z","severity_text":"INFO","severity_number":9,"body":"reclaim_image_scan","attributes":{"service.name":"reclaim","service.lang":"bash","code.filepath":"[local path not retained]","code.lineno":959,"thread.id":"5759","display":"scoped reclaim: 0 labelled build image(s); keeping 0 whose checkout still exists and 0 inside the grace window; left alone 0 that record no readable checkout path.","scanned":"0","live":"0","young":"0","unattributable":"0"}}

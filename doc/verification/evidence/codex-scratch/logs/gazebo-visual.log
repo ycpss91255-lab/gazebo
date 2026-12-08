@@ -1,0 +1,10 @@
+cf7a3c3adc2d4211ac4cfe488c0ebcce7619e1073dc3e105e4918a080c501f70
+de372b4c0872d9fe38648ad7a7815c0fec002fd50452e9bdf03467d33fcfbfea
+
+added 17 packages in 1s
+npm notice
+npm notice New major version of npm available! 10.9.3 -> 12.2.3
+npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+[redacted line]
+npm notice
+scene-ready; canvas variance 118.38; 5 changed canvas samples; pendulum moved 0.9711 m across 579 captured poses

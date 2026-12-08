@@ -1,0 +1,19 @@
+driver_exit=1
+--- repo fixture
+    driver = load_driver_class(driver_path)()
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/repo/framework/gz_devkit/run_scene.py", line 19, in load_driver_class
+    spec.loader.exec_module(module)
+  File "<frozen importlib._bootstrap_external>", line 991, in exec_module
+  File "<frozen importlib._bootstrap_external>", line 1128, in get_code
+  File "<frozen importlib._bootstrap_external>", line 1186, in get_data
+FileNotFoundError: [Errno 2] No such file or directory: '/repo/test/integration/planar_lidar_driver.py'
+fixture_exit=1
+--- raw tilted msg header
+planar {'count': 16, 'verticalCount': 1, 'verticalAngleMin': None, 'verticalAngleMax': None, 'verticalAngleStep': 'NaN'}
+tilted {'count': 16, 'verticalCount': 1, 'verticalAngleMin': 0.3, 'verticalAngleMax': 0.3, 'verticalAngleStep': 'NaN'}
+multi {'count': 16, 'verticalCount': 4, 'verticalAngleMin': -0.2, 'verticalAngleMax': 0.2, 'verticalAngleStep': 0.13333333333333333}
+Traceback (most recent call last):
+  File "/repo/framework/gz_devkit/transport.py", line 121, in read
+  File "/repo/framework/gz_devkit/transport.py", line 55, in decode
+numpy.core._exceptions._UFuncNoLoopError: ufunc 'multiply' did not contain a loop with signature matching types (dtype('int64'), dtype('<U3')) -> None

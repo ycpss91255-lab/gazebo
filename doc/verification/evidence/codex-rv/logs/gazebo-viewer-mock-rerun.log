@@ -1,0 +1,41 @@
+ INFO  Accepting connections at http://127.0.0.1:37077
+ HTTP  12/8/2026 2:26:22 AM 127.0.0.1 GET /
+ HTTP  12/8/2026 2:26:22 AM 127.0.0.1 Returned 200 in 22 ms
+ HTTP  12/8/2026 2:26:23 AM 127.0.0.1 GET /?host=invalid.example&port=1
+ HTTP  12/8/2026 2:26:23 AM 127.0.0.1 Returned 200 in 1 ms
+ HTTP  12/8/2026 2:26:23 AM 127.0.0.1 GET /assets/index-BKzCI7_L.js
+ HTTP  12/8/2026 2:26:23 AM 127.0.0.1 Returned 200 in 6 ms
+Mock Gazebo browser test passed (scene)
+
+ INFO  Gracefully shutting down. Please wait...
+ INFO  Accepting connections at http://127.0.0.1:38217
+ HTTP  12/8/2026 2:26:45 AM 127.0.0.1 GET /
+ HTTP  12/8/2026 2:26:45 AM 127.0.0.1 Returned 200 in 20 ms
+ HTTP  12/8/2026 2:26:46 AM 127.0.0.1 GET /?host=invalid.example&port=1
+ HTTP  12/8/2026 2:26:46 AM 127.0.0.1 Returned 200 in 1 ms
+ HTTP  12/8/2026 2:26:46 AM 127.0.0.1 GET /assets/index-BKzCI7_L.js
+ HTTP  12/8/2026 2:26:46 AM 127.0.0.1 Returned 200 in 7 ms
+Mock Gazebo browser test passed (timeout)
+
+ INFO  Gracefully shutting down. Please wait...
+ INFO  Accepting connections at http://127.0.0.1:45733
+ HTTP  12/8/2026 2:26:47 AM 127.0.0.1 GET /
+ HTTP  12/8/2026 2:26:47 AM 127.0.0.1 Returned 200 in 18 ms
+ HTTP  12/8/2026 2:26:47 AM 127.0.0.1 GET /?host=invalid.example&port=1
+ HTTP  12/8/2026 2:26:47 AM 127.0.0.1 Returned 200 in 1 ms
+ HTTP  12/8/2026 2:26:47 AM 127.0.0.1 GET /assets/index-BKzCI7_L.js
+ HTTP  12/8/2026 2:26:47 AM 127.0.0.1 Returned 200 in 6 ms
+Mock Gazebo browser test passed (auth)
+
+ INFO  Gracefully shutting down. Please wait...
+ INFO  Accepting connections at http://127.0.0.1:37401
+ HTTP  12/8/2026 2:27:09 AM 127.0.0.1 GET /
+ HTTP  12/8/2026 2:27:09 AM 127.0.0.1 Returned 200 in 19 ms
+ HTTP  12/8/2026 2:27:09 AM 127.0.0.1 GET /?host=invalid.example&port=1
+ HTTP  12/8/2026 2:27:09 AM 127.0.0.1 Returned 200 in 1 ms
+ HTTP  12/8/2026 2:27:09 AM 127.0.0.1 GET /assets/index-BKzCI7_L.js
+ HTTP  12/8/2026 2:27:09 AM 127.0.0.1 Returned 200 in 5 ms
+Mock Gazebo browser test passed (example)
+
+ INFO  Gracefully shutting down. Please wait...
+exit=0

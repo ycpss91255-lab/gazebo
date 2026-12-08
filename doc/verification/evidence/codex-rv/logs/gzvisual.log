@@ -1,0 +1,39 @@
+de590671815facac4f368d3f76d0d84aa7648d67f778da5efb6ab7941a407828
+f678990f3dfbb259fc2a50b818cbb3c2eb0e63ed31b6fb4e04ac2d9653e7d272
+
+added 17 packages in 3s
+npm notice
+npm notice New major version of npm available! 10.9.3 -> 12.2.3
+npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+[redacted line]
+npm notice
+scene-ready; canvas variance 120.28; 5 changed canvas samples; pendulum moved 0.9935 m across 620 captured poses
+a439b7735ea18e874a61d1126e2a76a661f55991cbfda245dd11d760287a7564
+d47e0fb7423b4de678024fcd2a32150c264083cedef60525c611ded933dded2f
+
+added 17 packages in 1s
+npm notice
+npm notice New major version of npm available! 10.9.3 -> 12.2.3
+npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+[redacted line]
+npm notice
+AssertionError [ERR_ASSERTION]: Canvas changed in only 0 of 5 samples
+    at assertCanvasChanges (file:///work/record_scene.mjs:45:3)
+    at async file:///work/record_scene.mjs:121:34 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+Browser diagnostics { errors: [], sockets: [ 'ws://127.0.0.1:38131/' ] }
+ INFO  Accepting connections at http://localhost:40073
+ HTTP  12/8/2026 2:22:30 AM 127.0.0.1 GET /
+ HTTP  12/8/2026 2:22:30 AM 127.0.0.1 Returned 200 in 23 ms
+ HTTP  12/8/2026 2:22:30 AM 127.0.0.1 GET /assets/index-BKzCI7_L.js
+ HTTP  12/8/2026 2:22:30 AM 127.0.0.1 Returned 200 in 7 ms
+script/ci/stream_visual_e2e.sh rejected the frozen simulation
+exit=0
+
+exit=0

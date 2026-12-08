@@ -1,0 +1,11 @@
+
+added 14 packages, and audited 15 packages in 423ms
+
+found 0 vulnerabilities
+Testing WebSocket on port 58179 with GZ_PARTITION=gazebo-stream-smoke-3978471-31189
+fa51d58f09401ba3a1a275df419d863b94f1e19c63e635fd813099c0e3cb3ad0
+3978617             sleep infinity
+/world/pendulum/create
+data: true
+World pendulum, pendulum arm moved 0.0463 m, fetched 70 mesh bytes
+One client exchanged messages, and the next received 1008 max_connections

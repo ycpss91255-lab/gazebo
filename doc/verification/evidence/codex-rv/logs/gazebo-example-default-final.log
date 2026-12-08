@@ -1,0 +1,7 @@
+7bfdc29cc61cda6736059886087fedff0a59fe64ab9c3ae0722a72085e4b219f
+curl: (52) Empty reply from server
+    <section id="scene-panel" aria-label="Live Gazebo scene">
+ INFO  Accepting connections at http://localhost:8080
+ HTTP  12/8/2026 2:30:21 AM 172.17.0.1 GET /
+ HTTP  12/8/2026 2:30:21 AM 172.17.0.1 Returned 200 in 18 ms
+exit=0

@@ -1,0 +1,42 @@
+======== gazebo main
+### no setup.local.toml
+rc=0
+### local without volumes (inherits)
+rc=0
+dropped: {'source': '${WS_PATH}/ros/log', 'target': '[local path not retained]
+### local drops last repo mount, changes mode of first
+[run] WARNING: setup.local.toml is missing these mounts from setup.toml:
+  ${WS_PATH}/ros/log:[local path not retained]
+rc=0
+### local clears volumes
+[run] WARNING: setup.local.toml is missing these mounts from setup.toml:
+  ${WS_PATH}:[local path not retained]
+  ./example:/opt/gazebo/example:ro
+  ./models:/opt/gazebo/models:ro
+  ${WS_PATH}/gz-sim/fuel:[local path not retained]
+  ${WS_PATH}/gz-sim/gui:[local path not retained]
+  ${WS_PATH}/gz-sim/log:[local path not retained]
+  ${WS_PATH}/ros/log:[local path not retained]
+rc=0
+### malformed local toml
+[run] WARNING: could not check setup.local.toml volume coverage.
+[run] ERROR: could not check bind-mount sources.
+rc=1
+======== mujoco main
+### no setup.local.toml
+rc=0
+### local without volumes (inherits)
+rc=0
+dropped: {'source': '${WS_PATH}/ros/log', 'target': '[local path not retained]
+### local drops last repo mount, changes mode of first
+[run] WARNING: setup.local.toml is missing these mounts from setup.toml:
+  ${WS_PATH}/ros/log:[local path not retained]
+rc=0
+### local clears volumes
+[run] WARNING: setup.local.toml is missing these mounts from setup.toml:
+  ${WS_PATH}:[local path not retained]
+  ${WS_PATH}/ros/log:[local path not retained]
+rc=0
+### malformed local toml
+[run] WARNING: could not check setup.local.toml volume coverage.
+rc=0

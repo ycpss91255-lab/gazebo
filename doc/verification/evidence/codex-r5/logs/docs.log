@@ -1,0 +1,26 @@
+gazebo tracked LICENSE matches Apache-2.0 text
+mujoco tracked LICENSE matches Apache-2.0 text
+gazebo_web_viewer tracked LICENSE matches Apache-2.0 text
+Camera subscriber module docstring names Gazebo and ROS 2 Jazzy
+mujoco/doc/README.ja.md 14 matching variable names
+MJ_MODEL default wording Bundled pendulum => 同梱の振り子
+MODEL_PATH default wording Empty => 空
+MJ_STREAM default wording `1` in the stream stage, otherwise `0` => stream ステージでは `1`、それ以外では `0`
+MJ_WS_AUTH_KEY default wording Empty => 空
+MJ_IO_PLUGIN default wording Empty => 空
+mujoco/doc/README.zh-CN.md 14 matching variable names
+MJ_MODEL default wording Bundled pendulum => 随附的单摆
+MODEL_PATH default wording Empty => 空
+MJ_STREAM default wording `1` in the stream stage, otherwise `0` => stream 阶段为 `1`，其他阶段为 `0`
+MJ_WS_AUTH_KEY default wording Empty => 空
+MJ_IO_PLUGIN default wording Empty => 空
+mujoco/doc/README.zh-TW.md 14 matching variable names
+MJ_MODEL default wording Bundled pendulum => 內附的單擺
+MODEL_PATH default wording Empty => 空白
+MJ_STREAM default wording `1` in the stream stage, otherwise `0` => stream 階段為 `1`，其他階段為 `0`
+MJ_WS_AUTH_KEY default wording Empty => 空白
+MJ_IO_PLUGIN default wording Empty => 空白
+gazebo/README.md | `GZ_WS_MAX_CONNECTIONS` | `-1` | `-1` is unlimited. Harmonic counts established sockets, including idle ones, and checks the limit on message receipt. If over the limit, it closes the sending client with code `1008` and reason `max_connections`. With a limit of `1`, an idle newcomer can connect, cause the existing viewer to be closed on its next message, and then exchange messages itself. |
+gazebo/doc/README.ja.md | `GZ_WS_MAX_CONNECTIONS` | `-1` | `-1` は無制限です。Harmonic はアイドル状態を含む確立済みの接続を数え、メッセージ受信時に上限を確認します。上限を超えると、送信元の接続をコード `1008`、理由 `max_connections` で切断します。上限が `1` の場合でも、新しいクライアントは接続して待機でき、既存のビューアーが次のメッセージを送信した際に切断されると、その後は新しいクライアントがメッセージを送受信できます。 |
+gazebo/doc/README.zh-CN.md | `GZ_WS_MAX_CONNECTIONS` | `-1` | `-1` 表示无限制。Harmonic 会计入所有已建立的连接，包括空闲连接，并在收到消息时检查上限。超过上限时，会关闭发送该消息的连接，关闭代码为 `1008`，原因为 `max_connections`。上限为 `1` 时，新客户端可以先连接并保持空闲，现有查看器下次发送消息时可能被断开，之后新客户端即可收发消息。 |
+gazebo/doc/README.zh-TW.md | `GZ_WS_MAX_CONNECTIONS` | `-1` | `-1` 表示無上限。Harmonic 會計入所有已建立的連線，包含閒置連線，並在收到訊息時檢查上限。超過上限時，會關閉傳送該訊息的連線，關閉代碼為 `1008`，原因為 `max_connections`。上限為 `1` 時，新客戶端可先連線並保持閒置，既有檢視器下次傳送訊息時可能遭斷線，之後新客戶端即可收發訊息。 |

@@ -1,0 +1,29 @@
+[gz-up] gz sim -s -v 3 --headless-rendering /repo/test/integration/planar_lidar.sdf
+lidar: x=[1.894287,1.903958] m z=[0.000000,0.000000] m
+tilted_lidar: x=[1.894310,1.904688] m z=[0.587120,0.667719] m
+[Msg] Gazebo Sim Server v8.11.0
+[Msg] Loading SDF world file[/repo/test/integration/planar_lidar.sdf].
+[Msg] Serving entity system service on [/entity/system/add]
+[Msg] Loaded level [default]
+[Msg] Serving world controls on [/world/planar_lidar/control], [/world/planar_lidar/control/state] and [/world/planar_lidar/playback/control]
+[Msg] Serving GUI information on [/world/planar_lidar/gui/info]
+[Msg] World [planar_lidar] initialized with [default_physics] physics profile.
+[Msg] Serving world SDF generation service on [/world/planar_lidar/generate_world_sdf]
+[Msg] Serving world names on [/gazebo/worlds]
+[Msg] Resource path add service on [/gazebo/resource_paths/add].
+[Msg] Resource path get service on [/gazebo/resource_paths/get].
+[Msg] Resource path resolve service on [/gazebo/resource_paths/resolve].
+[Msg] Resource paths published on [/gazebo/resource_paths].
+[Msg] Server control service on [/server_control].
+[Msg] Found no publishers on /stats, adding root stats topic
+[Msg] Found no publishers on /clock, adding root clock topic
+[Msg] Loading plugin [gz-rendering-ogre2]
+[Msg] Serving scene information on [/world/planar_lidar/scene/info]
+[Msg] Serving graph information on [/world/planar_lidar/scene/graph]
+[Msg] Serving full state on [/world/planar_lidar/state]
+[Msg] Serving full state (async) on [/world/planar_lidar/state_async]
+[Msg] Publishing scene information on [/world/planar_lidar/scene/info]
+[Msg] Publishing entity deletions on [/world/planar_lidar/scene/deletion]
+[Msg] Publishing state changes on [/world/planar_lidar/state]
+[Msg] Publishing pose messages on [/world/planar_lidar/pose/info]
+[Msg] Publishing dynamic pose messages on [/world/planar_lidar/dynamic_pose/info]

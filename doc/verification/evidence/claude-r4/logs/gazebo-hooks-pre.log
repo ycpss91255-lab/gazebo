@@ -1,0 +1,15 @@
+### 3a post hook --target=stream --detach (DRYRUN)
+rc=0
+### 3b post hook -d --target=stream (DRYRUN)
+rc=0
+### 3c post hook --target=headless -d (should be silent)
+rc=0
+### 3d pre hook selected_stage_section with --target=
+### 4a pull failure, no override
+Error response from daemon: manifest unknown
+rc=17
+### 4b pull failure, override
+Error response from daemon: manifest unknown
+rc=17
+### 4c did it run viewer after failed pull?
+0

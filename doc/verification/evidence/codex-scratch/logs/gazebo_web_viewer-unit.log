@@ -1,0 +1,44 @@
+[redacted line]
+
+added 132 packages, and audited 135 packages in 9s
+
+34 packages are looking for funding
+  run `npm fund` for details
+
+6 vulnerabilities (1 low, 3 moderate, 2 high)
+
+To address issues that do not require attention, run:
+  npm audit fix
+
+To address all issues (including breaking changes), run:
+  npm audit fix --force
+
+Run `npm audit` for details.
+npm warn install-scripts 2 packages have install scripts not yet covered by allowScripts:
+[redacted line]
+[redacted line]
+npm warn install-scripts
+npm warn install-scripts Run `npm install-scripts ls` to review, or `npm install-scripts approve <pkg>` to allow.
+
+> test
+> node --test packages/gz-core/test/*.test.js
+
+✔ the patched XML parser preserves attributes and entities used by gzweb SDF parsing (5.269949ms)
+✔ reports a five-second stall, recovers on activity, and ends at fifteen seconds (2.990748ms)
+✔ recognizes only the WebsocketServer rejection token on the auth handshake (2.234303ms)
+✔ builds the default and configured WebSocket targets (1.835466ms)
+✔ rejects invalid ports, hosts and authentication keys (0.864034ms)
+✔ describes exceptions and opaque WebSocket failures (1.351469ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 144.135099
+npm notice
+npm notice New major version of npm available! 11.19.1 -> 12.2.3
+npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+[redacted line]
+npm notice
