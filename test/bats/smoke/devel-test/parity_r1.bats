@@ -193,15 +193,18 @@ DOCKER
   [[ "$output" == *'docker run --rm -d'* ]]
 }
 
-@test "viewer pull errors name the override and pinned image" {
+@test "viewer pull failure removes the stream container and names both images" {
+  export DOCKER_CALLS="$BATS_TEST_TMPDIR/docker-calls"
   mkdir "$FILE_PATH/bin"
   cat > "$FILE_PATH/bin/docker" <<'DOCKER'
 #!/usr/bin/env bash
+printf '%s\n' "$*" >> "$DOCKER_CALLS"
 case "$1 $2" in
   'ps -q') echo stream-id ;;
   'inspect --format') echo GZ_WS_PORT=9002 ;;
   'image inspect') exit 1 ;;
   'pull local-viewer') echo 'registry unavailable' >&2; exit 1 ;;
+  'rm -f') [[ "$3" == stream-id ]] ;;
   *) echo "unexpected docker call: $*" >&2; exit 2 ;;
 esac
 DOCKER
@@ -211,6 +214,7 @@ DOCKER
   [ "$status" -ne 0 ]
   [[ "$output" == *'registry unavailable'* ]]
   [[ "$output" == *GZ_VIEWER_IMAGE* && "$output" == *'ghcr.io/ycpss91255-lab/gazebo_web_viewer:0.1.0-rc1'* ]]
+  grep -Fx 'rm -f stream-id' "$DOCKER_CALLS"
   [[ "$output" != *'unexpected docker call'* ]]
 }
 

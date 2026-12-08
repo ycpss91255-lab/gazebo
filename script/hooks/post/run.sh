@@ -83,6 +83,9 @@ if [[ ${POST_RUN_DRYRUN:-0} == 1 ]] || ! docker image inspect "$image" >/dev/nul
   if ! viewer_docker pull "$image"; then
     printf '[gazebo] Could not pull viewer image %s (pinned image: %s). Set GZ_VIEWER_IMAGE to an available viewer image.\n' \
       "$image" "$pinned_image" >&2
+    if ! viewer_docker rm -f "$sim" >/dev/null; then
+      printf '[gazebo] Could not remove stream container %s after the failed pull.\n' "$sim" >&2
+    fi
     exit 1
   fi
 fi
