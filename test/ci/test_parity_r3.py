@@ -2,6 +2,7 @@ import base64
 import os
 from pathlib import Path
 import shutil
+import signal
 import subprocess
 import sys
 from urllib.parse import unquote, urlparse
@@ -152,3 +153,27 @@ def test_headless_gate_supplies_joint_state_type():
     # A fresh ROS CLI node can start before its DDS graph discovers the bridge.
     script = (ROOT / 'script/ci/headless_smoke.sh').read_text()
     assert 'ros2 topic echo /joint_states sensor_msgs/msg/JointState --once' in script
+
+
+
+def test_engine_rejection_reaps_server_that_ignores_term(tmp_path):
+    gz = tmp_path / 'gz'
+    gz.write_text(
+        '#!/bin/bash\ntrap "" TERM\n'
+        'echo "[Err] [Physics.cc:862] Failed to find plugin [missing]" >&2\n'
+        'while true; do sleep 0.1; done\n'
+    )
+    gz.chmod(0o755)
+    env = dict(os.environ, PATH=f'{tmp_path}:{os.environ["PATH"]}',
+               GZ_PHYSICS_ENGINE='missing', ROS_DISTRO='')
+    process = subprocess.Popen(['bash', 'script/gz-up.sh', 'headless'], cwd=ROOT,
+                               env=env, start_new_session=True,
+                               stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    try:
+        log, _ = process.communicate(timeout=7)
+        assert process.returncode == 1, log
+        assert "Requested physics engine 'missing' could not be loaded" in log
+    finally:
+        if process.poll() is None:
+            os.killpg(process.pid, signal.SIGKILL)
+            process.communicate()
