@@ -238,6 +238,10 @@ See [TEST.md](doc/test/TEST.md) and [organization setup](doc/ORG_SETUP.md).
 
 Run `bash script/ci/gui_runtime.sh` to verify that Gazebo renders the pendulum world under Xvfb with software OpenGL. The script saves the GUI screenshot and logs to `.demo-artifacts/gui-runtime/`. CI uploads them as the `gazebo-gui-runtime` artifact.
 
+CI scans tracked text outside `.base` for names configured in the
+`FORBIDDEN_NAMES` organization secret. Only fork pull requests may pass when
+the secret is unavailable.
+
 <a name="release-tags"></a>
 
 ## Release tags

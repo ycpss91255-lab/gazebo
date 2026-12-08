@@ -143,6 +143,9 @@ path = "/dev/video0:/dev/video0"
 
 运行 `bash script/ci/gui_runtime.sh`，确认 Gazebo 在 Xvfb 下使用软件 OpenGL 渲染摆锤场景。脚本会将 GUI 截图和日志保存到 `.demo-artifacts/gui-runtime/`。CI 会将这些文件上传为 `gazebo-gui-runtime` 构建产物。
 
+CI 会扫描 `.base` 以外由 Git 跟踪的文本文件，检查组织密钥
+`FORBIDDEN_NAMES` 所列的名称。只有来自 fork 的 PR 可以在无法获取密钥时通过。
+
 <a name="release-tags"></a>
 
 ## 发布标签

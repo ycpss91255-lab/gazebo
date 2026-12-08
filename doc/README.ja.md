@@ -150,6 +150,10 @@ path = "/dev/video0:/dev/video0"
 
 `bash script/ci/gui_runtime.sh` を実行すると、Gazebo が Xvfb 上でソフトウェア OpenGL を使って振り子のワールドを描画できることを確認できます。GUI のスクリーンショットとログは `.demo-artifacts/gui-runtime/` に保存され、CI では `gazebo-gui-runtime` アーティファクトとしてアップロードされます。
 
+CI は `.base` の外にある Git 管理下のテキストをスキャンし、組織シークレット
+`FORBIDDEN_NAMES` に登録された名前を検出します。シークレットを取得できない場合に
+通過できるのは、フォークからのプルリクエストだけです。
+
 <a name="release-tags"></a>
 
 ## リリースタグ

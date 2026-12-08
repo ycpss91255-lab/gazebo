@@ -25,7 +25,7 @@ def test_merge_queue_runs_the_same_required_checks(workflow):
     assert jobs['unit']['runs-on'] == 'ubuntu-latest'
     assert jobs['ci-rollup']['if'] == 'always()'
     assert set(jobs['ci-rollup']['needs']) == {
-        'call-docker-build', 'commit-attribution', 'privacy-check', 'stream-smoke', 'unit', 'headless-smoke', 'stream-visual-e2e', 'ros-example', 'gui-runtime', 'release-tag',
+        'call-docker-build', 'commit-attribution', 'privacy-check', 'docs-unit', 'stream-smoke', 'unit', 'headless-smoke', 'stream-visual-e2e', 'ros-example', 'gui-runtime', 'release-tag',
     }
 
 
@@ -35,11 +35,11 @@ def test_pr_recording_is_local(workflow):
 
 
 @pytest.mark.parametrize('event', ['pull_request', 'merge_group', 'push', 'workflow_dispatch'])
-@pytest.mark.parametrize('job', ['ATTRIBUTION', 'PRIVACY', 'DOCKER_BUILD', 'STREAM', 'UNIT', 'HEADLESS', 'VISUAL', 'ROS_EXAMPLE', 'GUI_RUNTIME', 'RELEASE_TAG'])
+@pytest.mark.parametrize('job', ['ATTRIBUTION', 'PRIVACY', 'DOCS_UNIT', 'DOCKER_BUILD', 'STREAM', 'UNIT', 'HEADLESS', 'VISUAL', 'ROS_EXAMPLE', 'GUI_RUNTIME', 'RELEASE_TAG'])
 @pytest.mark.parametrize('result', ['success', 'failure', 'skipped', 'cancelled'])
 def test_rollup_requires_all_jobs_to_succeed(workflow, event, job, result):
     command = workflow['jobs']['ci-rollup']['steps'][0]['run']
-    env = dict(os.environ, **dict.fromkeys(('ATTRIBUTION', 'PRIVACY', 'DOCKER_BUILD', 'STREAM', 'UNIT', 'HEADLESS', 'VISUAL', 'ROS_EXAMPLE', 'GUI_RUNTIME', 'RELEASE_TAG'), 'success'))
+    env = dict(os.environ, **dict.fromkeys(('ATTRIBUTION', 'PRIVACY', 'DOCS_UNIT', 'DOCKER_BUILD', 'STREAM', 'UNIT', 'HEADLESS', 'VISUAL', 'ROS_EXAMPLE', 'GUI_RUNTIME', 'RELEASE_TAG'), 'success'))
     env.update(EVENT_NAME=event, DEMO='failure')
     env[job] = result
     run = subprocess.run(['bash', '-e', '-c', command], env=env, capture_output=True, text=True)
