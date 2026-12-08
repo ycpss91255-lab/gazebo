@@ -180,17 +180,21 @@ _capture_sim_boot() {
         ;;
     esac
   done
-  cat
+  exec cat
 }
 
 _verify_physics_engine() {
   local timeout="${GZ_WS_WAIT_TIMEOUT:-120}" start=$SECONDS
-  local diagnostic library expected verified
+  local diagnostic library expected verified running
   _valid_posint "$timeout" || _die "GZ_WS_WAIT_TIMEOUT='$timeout' is not a positive integer"
   expected=$(_engine_name "$requested_engine")
   while :; do
     # Once the server exits, drain the final native messages before inspecting them.
-    if ! kill -0 "$SIM_PID" 2>/dev/null; then wait "$SIM_LOG_PID" || true; fi
+    running=true
+    if ! kill -0 "$SIM_PID" 2>/dev/null; then
+      running=false
+      wait "$SIM_LOG_PID" || true
+    fi
     diagnostic=$(sed -E 's/\x1b\[[0-9;]*m//g' "$sim_log")
     if grep -Eq '\[Err\] \[Physics.cc:[0-9]+\].*(Failed to find plugin|Unable to load|No physics plugins|Failed to load a valid physics engine)' <<<"$diagnostic"; then
       _die "Requested physics engine '$requested_engine' could not be loaded by Gazebo"
@@ -213,7 +217,7 @@ _verify_physics_engine() {
       fi
       break
     fi
-    if ! kill -0 "$SIM_PID" 2>/dev/null || (( SECONDS - start >= timeout )); then break; fi
+    if [[ "$running" == false ]] || (( SECONDS - start >= timeout )); then break; fi
     sleep 0.1
   done
   _die "Requested physics engine '$requested_engine' was not confirmed by Gazebo"
@@ -222,10 +226,23 @@ _verify_physics_engine() {
 PIDS=()
 sim_log=""
 _cleanup() {
-  local pid
-  for pid in "${PIDS[@]}"; do kill -TERM "${pid}" 2>/dev/null || true; done
-  wait 2>/dev/null || true
-  if [[ -n "${sim_log:-}" ]]; then rm -f -- "$sim_log"; fi
+  local pid deadline=$((SECONDS + 3))
+  for pid in "${PIDS[@]}"; do kill -TERM "$pid" 2>/dev/null || true; done
+  for pid in "${PIDS[@]}"; do
+    while kill -0 "$pid" 2>/dev/null; do
+      if (( SECONDS >= deadline )); then
+        kill -KILL "$pid" 2>/dev/null || true
+        break
+      fi
+      sleep 0.1
+    done
+    wait "$pid" 2>/dev/null || true
+  done
+  if [[ -n "${SIM_LOG_PID:-}" ]]; then
+    kill -TERM "$SIM_LOG_PID" 2>/dev/null || true
+    wait "$SIM_LOG_PID" 2>/dev/null || true
+  fi
+  if [[ -n "$sim_log" ]]; then rm -f -- "$sim_log"; fi
 }
 
 _start_bridge() {
