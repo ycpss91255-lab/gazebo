@@ -1,3 +1,5 @@
+<a name="gazebo"></a>
+
 # gazebo
 
 **[English](../README.md)** | **[繁體中文](README.zh-TW.md)** | **[简体中文](README.zh-CN.md)** | **[日本語](README.ja.md)**
@@ -6,10 +8,14 @@
 
 システムはシミュレーターとビューアーの二層構成です。このリポジトリはシミュレーションを実行し、`stream` ステージが WebSocket プロトコルを提供します。静的な `gazebo_web_viewer` はブラウザー内でシーンを描画し、ビューアーのコンテナに GPU は不要です。
 
+<a name="prerequisites"></a>
+
 ## 前提条件
 
 - Linux、Docker Engine、Compose プラグイン、`just`。
 - `gui` には X11 ディスプレイが必要です。ヘッドレスの物理シミュレーションと WebSocket サーバーは CPU で動作します。
+
+<a name="quick-start"></a>
 
 ## クイックスタート
 
@@ -30,15 +36,21 @@ GZ_WORLD=/opt/gazebo/example/worlds/pendulum.sdf
 
 停止するには `just docker stop` を実行します。
 
+<a name="models"></a>
+
 ## ローカルのモデルとメッシュ
 
 URDF が `package://my_robot/meshes/body.dae` を参照する場合は、ファイルを `models/my_robot/meshes/body.dae` に配置します。Gazebo は URI を `model://my_robot/meshes/body.dae` に書き換えます。Gazebo と WebSocket サーバーの両方の `GZ_SIM_RESOURCE_PATH` に `my_robot` の**親ディレクトリ**を含めてください。複数のディレクトリはコロンで区切ります。Compose の既定値には `/opt/gazebo/models` と `/opt/gazebo/example/worlds` が含まれます。
+
+<a name="browser-viewer"></a>
 
 ## ブラウザービューアー
 
 stream ステージをバックグラウンド起動すると、ビューアーも `http://127.0.0.1:5173/` で起動します。ローカルイメージは `GZ_VIEWER_IMAGE` で指定できます。ビューアーを個別に管理する場合は `GZ_SKIP_STREAM_POST_RUN=1` を設定します。
 
 `stream` を起動し、[gazebo_web_viewer](https://github.com/ycpss91255-lab/gazebo_web_viewer) を `ws://<シミュレーションホスト>:9002` に接続します。ブラウザーから到達できるアドレスを使い、Gazebo Transport のサービス検出のためにコンテナをホストネットワークで実行します。ビューアーは gzweb と WebGL を使い、シーン、姿勢、メッシュをブラウザー内で描画します。
+
+<a name="launcher"></a>
 
 ## 起動設定
 
@@ -60,6 +72,8 @@ stream ステージをバックグラウンド起動すると、ビューアー�
 | `GZ_WS_ADMIN_AUTH_KEY` | 未設定 | 管理者認証キー |
 | `GZ_WS_WAIT_TIMEOUT` | `120` | WebSocket サーバー起動前にワールドの準備を待つ秒数 |
 
+<a name="ros-bridge"></a>
+
 ### ROS ブリッジ
 
 `.env.local` に `GZ_BRIDGE_CONFIG=/opt/gazebo/example/ros_gz_bridge/clock.yaml` を追加すると、Gazebo と一緒に `ros_gz_bridge parameter_bridge` が起動し、シミュレーション時刻を ROS に渡します。ワールドが動いている間に、ROS 環境を読み込んだシェルで確認します。
@@ -68,9 +82,49 @@ stream ステージをバックグラウンド起動すると、ビューアー�
 ros2 topic echo /clock --once
 ```
 
+<a name="driver"></a>
+
+## ドライバーの設定
+
+`just docker run -t headless -d` で待機コンテナを起動し、
+`just run scene example/camera_bot.yaml` を実行します。ストリーム用コンテナを
+使う場合はシーン起動時に `GZ_SCENE_STAGE=stream` を設定します。
+`--driver file.py` で `GzDriver` のサブクラスを一つ読み込みます。
+クラスの `WORLD` がシーン引数に優先します。
+
+シーンは SDF または YAML で指定します。YAML の `robot`、`objects`、
+`environment` を使い、位置はメートル、RPY は度で指定します。
+モデルは `MODEL_PATH` から検索し、センサーは SDF に定義します。
+起動前に `.env.local` の `GZ_IO_PLUGIN=gz_devkit.ros_bridge:setup` を設定すると
+カメラ、速度指令、関節状態をブリッジできます。[ROS 2 Jazzy サンプル](../example/ros2/README.ja.md)
+
+<a name="python-output"></a>
+
+### Python 出力 API
+
+`self.setup_output()` で出力を作り、`out.register(callback, kinds=["rgb"])`
+で購読します。ループ内で `out.step(stamp)` を呼び出します。既定値は
+`GZ_OUTPUT_MODE=python` です。
+
+<a name="container-permissions"></a>
+
+## コンテナの権限
+
+コンテナはホストと同じ UID で実行され、既定では特権モードを無効にします。
+特定のデバイスが必要なら `setup.local.toml` で割り当てます。
+
+```toml
+[[devices.bindings]]
+path = "/dev/video0:/dev/video0"
+```
+
+<a name="smoke-tests"></a>
+
 ## スモークテスト
 
 ビルド時の検査は `just docker build -t test`、WebSocket の統合テストは `bash script/ci/stream_smoke.sh` で実行します。[TEST.md](test/TEST.md) と[組織設定](ORG_SETUP.md)を参照してください。
+
+<a name="pr-checklist"></a>
 
 ## PR チェックリスト
 

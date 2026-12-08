@@ -15,8 +15,8 @@ capture_viewer() {
       cp /probe/package{,-lock}.json /probe/pendulum.mjs /record_scene.mjs /work/
       cd /work
       npm ci --ignore-scripts --no-audit --no-fund
-      node record_scene.mjs "$@" /capture
-    ' bash "$1" "$2"
+      node record_scene.mjs "$3" "$4" /capture "$1" "$2"
+    ' bash "${GZ_VISUAL_ONLY:-}" "${GZ_DEMO_TARGET:-pendulum}" "$1" "$2"
 }
 
 if [[ -n ${GZ_DEMO_SERVE_PORT:-} || -n ${GZ_DEMO_WS_PORT:-} ]]; then
@@ -24,7 +24,7 @@ if [[ -n ${GZ_DEMO_SERVE_PORT:-} || -n ${GZ_DEMO_WS_PORT:-} ]]; then
   exit 0
 fi
 
-viewer_image="${VIEWER_IMAGE:-}"
+viewer_image="${VIEWER_IMAGE:-${GZ_VIEWER_IMAGE:-}}"
 if [[ -z "$viewer_image" ]]; then
   viewer_src="${VIEWER_SRC:-../gazebo_web_viewer}"
   if [[ ! -f "$viewer_src/Dockerfile" ]]; then
@@ -63,7 +63,7 @@ trap 'exit 143' TERM
 
 docker run -d --label owner=gazebo-ci --init --network host --name "$sim" \
   -e "ROS_DOMAIN_ID=$ros_domain_id" -e "GZ_PARTITION=$sim" -e "GZ_WS_PORT=$ws_port" \
-  -e GZ_WORLD=example/worlds/pendulum.sdf -e GZ_RUN=1 \
+  -e GZ_WORLD=example/worlds/pendulum.sdf -e "GZ_RUN=${GZ_RUN:-1}" \
   --mount "type=bind,source=$PWD/example,target=/demo/example,readonly" \
   --workdir /demo "$sim_image"
 docker exec -d "$sim" gz-up stream

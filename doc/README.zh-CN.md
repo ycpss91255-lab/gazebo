@@ -1,3 +1,5 @@
+<a name="gazebo"></a>
+
 # gazebo
 
 **[English](../README.md)** | **[繁體中文](README.zh-TW.md)** | **[简体中文](README.zh-CN.md)** | **[日本語](README.ja.md)**
@@ -6,10 +8,14 @@
 
 系统由仿真和查看器两层组成。本仓库运行仿真，由 `stream` 阶段提供 WebSocket 协议。静态的 `gazebo_web_viewer` 在浏览器中渲染场景，查看器容器无需 GPU。
 
+<a name="prerequisites"></a>
+
 ## 系统要求
 
 - Linux、Docker Engine、Compose 插件和 `just`。
 - `gui` 需要 X11 显示环境。无头物理仿真和 WebSocket 服务器可在 CPU 上运行。
+
+<a name="quick-start"></a>
 
 ## 快速开始
 
@@ -30,15 +36,21 @@ GZ_WORLD=/opt/gazebo/example/worlds/pendulum.sdf
 
 使用 `just docker stop` 停止项目。
 
+<a name="models"></a>
+
 ## 本地模型与网格
 
 如果 URDF 引用 `package://my_robot/meshes/body.dae`，请将文件放在 `models/my_robot/meshes/body.dae`。Gazebo 会将 URI 改写为 `model://my_robot/meshes/body.dae`。Gazebo 和 WebSocket 服务器的 `GZ_SIM_RESOURCE_PATH` 都必须包含 `my_robot` 的**父目录**，多个目录用冒号分隔。Compose 默认包含 `/opt/gazebo/models` 和 `/opt/gazebo/example/worlds`。
+
+<a name="browser-viewer"></a>
 
 ## 浏览器查看器
 
 后台启动 stream 阶段也会启动查看器，默认地址为 `http://127.0.0.1:5173/`。使用 `GZ_VIEWER_IMAGE` 指定本地镜像，或设置 `GZ_SKIP_STREAM_POST_RUN=1` 自行管理查看器。
 
 启动 `stream`，将 [gazebo_web_viewer](https://github.com/ycpss91255-lab/gazebo_web_viewer) 连接到 `ws://<仿真主机>:9002`。使用浏览器能访问的地址，并让仿真容器使用 host 网络，供 Gazebo Transport 发现服务。查看器通过 gzweb 和 WebGL 在浏览器中渲染场景、姿态和网格。
+
+<a name="launcher"></a>
 
 ## 启动配置
 
@@ -60,6 +72,8 @@ GZ_WORLD=/opt/gazebo/example/worlds/pendulum.sdf
 | `GZ_WS_ADMIN_AUTH_KEY` | 未设置 | 管理员认证密钥 |
 | `GZ_WS_WAIT_TIMEOUT` | `120` | 启动 WebSocket 服务器前等待世界就绪的秒数 |
 
+<a name="ros-bridge"></a>
+
 ### ROS 桥接
 
 在 `.env.local` 中加入 `GZ_BRIDGE_CONFIG=/opt/gazebo/example/ros_gz_bridge/clock.yaml`，即可随 Gazebo 启动 `ros_gz_bridge parameter_bridge`，将仿真时间传给 ROS。世界运行时，在已加载 ROS 环境的终端中检查。
@@ -68,9 +82,47 @@ GZ_WORLD=/opt/gazebo/example/worlds/pendulum.sdf
 ros2 topic echo /clock --once
 ```
 
+<a name="driver"></a>
+
+## 驱动程序配置
+
+用 `just docker run -t headless -d` 启动空闲容器，再运行
+`just run scene example/camera_bot.yaml`。使用串流容器时，在运行场景时设置
+`GZ_SCENE_STAGE=stream`。用 `--driver file.py` 加载一个 `GzDriver`
+子类，类的 `WORLD` 可覆盖场景参数。
+
+场景可使用 SDF 或 YAML。YAML 支持 `robot`、`objects` 和
+`environment`。位置使用米，RPY 使用度，物体支持 `count`、
+`spacing` 和 `mobility`。通过 `MODEL_PATH` 查找模型，传感器在 SDF 中定义。
+启动容器前在 `.env.local` 设置 `GZ_IO_PLUGIN=gz_devkit.ros_bridge:setup`
+可桥接相机、速度指令和关节状态。[ROS 2 Jazzy 示例](../example/ros2/README.zh-CN.md)
+
+<a name="python-output"></a>
+
+### Python 输出 API
+
+用 `self.setup_output()` 创建输出，使用 `out.register(callback, kinds=["rgb"])`
+订阅数据，再在循环中调用 `out.step(stamp)`。默认模式为 `GZ_OUTPUT_MODE=python`。
+
+<a name="container-permissions"></a>
+
+## 容器权限
+
+容器以与主机相同的 UID 运行，默认禁用 privileged 模式。
+如需特定设备，请在 `setup.local.toml` 中添加相应的映射。
+
+```toml
+[[devices.bindings]]
+path = "/dev/video0:/dev/video0"
+```
+
+<a name="smoke-tests"></a>
+
 ## 冒烟测试
 
 运行 `just docker build -t test` 进行构建检查，运行 `bash script/ci/stream_smoke.sh` 进行 WebSocket 集成测试。参见 [TEST.md](test/TEST.md) 和[组织设置](ORG_SETUP.md)。
+
+<a name="pr-checklist"></a>
 
 ## PR 检查清单
 

@@ -3,8 +3,8 @@ from pathlib import Path
 
 
 def headings(path):
-    return [match for match in re.findall(r'^(#{1,6}) .+? \{#([a-z0-9-]+)\}$',
-                                         path.read_text(), re.MULTILINE)]
+    pattern = r'^<a name="([a-z0-9-]+)"></a>\n\n(#{1,6}) '
+    return [(level, anchor) for anchor, level in re.findall(pattern, path.read_text(), re.M)]
 
 
 def test_localized_readmes_share_heading_ids():

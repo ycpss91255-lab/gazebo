@@ -38,7 +38,7 @@ mesh. The script removes its container on exit and prints container logs
 on failure.
 
 The `stream-smoke` CI job runs the same CPU-only integration test.
-`ci-rollup` requires it, the unit job, the build worker, and commit attribution to succeed.
+`ci-rollup` also requires the unit, build, attribution, and Round 2 integration jobs.
 
 ## PR demo recording
 
@@ -81,3 +81,21 @@ gh pr edit <pr-number> --attach .demo-artifacts/demo.mp4
 To place the player in a particular section, save the PR body as
 `.demo-artifacts/pr-body.md`, put `![Gazebo demo](./demo.mp4)` alone in a
 paragraph, and pass `--body-file .demo-artifacts/pr-body.md` with the attachment.
+
+## Round 2 integration gates
+
+- `bash script/ci/headless_smoke.sh` starts an idle Gazebo container, runs
+  a driver, verifies advancing time and clean SIGINT, and exercises
+  camera_bot Python RGB, ROS joint states, base displacement and camera logs.
+- `bash script/ci/stream_visual_e2e.sh` opens the viewer in Chromium and
+  requires changes in multiple canvas samples and Gazebo entity poses.
+- `bash script/ci/ros_example.sh` builds and tests the Python and C++ Jazzy examples.
+- Each job is required by `ci-rollup`. Setting `GZ_RUN=0` freezes the sim
+  for a negative headless or visual smoke test.
+
+To record camera_bot, run `just docker run -t stream -d` and
+`GZ_SCENE_STAGE=stream just run scene example/camera_bot.yaml`. Enable the
+ROS bridge before creating the container, then run the ROS example publisher
+and subscriber. With the active stack's viewer and WebSocket ports, set
+`GZ_DEMO_TARGET=camera_bot`, `GZ_DEMO_SERVE_PORT`, and `GZ_DEMO_WS_PORT`
+when invoking `bash script/ci/record_demo.sh`.
