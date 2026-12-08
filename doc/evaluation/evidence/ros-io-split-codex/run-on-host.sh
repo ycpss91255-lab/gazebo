@@ -13,7 +13,7 @@ wait_image() {
 }
 if [[ $1 == native ]]; then
   wait_image "$native" ros-free-build.log
-  docker run --rm --init --label "$owner" --name r19-eval-codex-native \
+  docker run --rm --init --label "$owner" --name gazebo-r19-codex-native \
     "${mounts[@]}" "$native" bash /evidence/probe-native.sh
   exit
 fi
@@ -30,10 +30,10 @@ cleanup() {
 }
 trap cleanup EXIT
 common=(--init --network host --label "$owner" -e GZ_PARTITION "${mounts[@]}")
-sim_id=$(docker run -d "${common[@]}" --name r19-eval-codex-cross-sim \
+sim_id=$(docker run -d "${common[@]}" --name gazebo-r19-codex-cross-sim \
   -e PYTHONPATH=/repo/framework -e LIBGL_ALWAYS_SOFTWARE=1 -e GZ_VERBOSE=1 "$native" \
   python3 -B -m gz_devkit.run_scene example/warehouse_pushback.yaml)
-bridge_id=$(docker run -d "${common[@]}" --name r19-eval-codex-cross-bridge \
+bridge_id=$(docker run -d "${common[@]}" --name gazebo-r19-codex-cross-bridge \
   -e "ROS_DOMAIN_ID=$domain" -e ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST \
   --user 0 --entrypoint /bin/bash "$jazzy" -c 'exec sleep infinity')
 gz() { docker exec "$sim_id" gz "$@"; }
