@@ -12,7 +12,7 @@ setup() {
 @test "detached stream runs the pinned viewer and stop removes the same name" {
   run bash "$repo/script/hooks/post/run.sh" -t stream -d
   [ "$status" -eq 0 ]
-  [[ "$output" == *'docker pull ghcr.io/ycpss91255-lab/gazebo_web_viewer:0.1.0'* ]]
+  grep -Fx 'docker pull ghcr.io/ycpss91255-lab/gazebo_web_viewer:0.1.0-rc1' <<< "$output"
   [[ "$output" == *'--name tester-gazebo-viewer-demo'* ]]
   [[ "$output" == *'--network=host'* ]]
   [[ "$output" == *'GZ_WS_HOST=127.0.0.1'* && "$output" == *'GZ_WS_PORT=9002'* ]]
@@ -171,7 +171,7 @@ DOCKER
 
   run bash "$repo/script/hooks/post/run.sh" -t stream -d
   [ "$status" -eq 0 ]
-  grep -Fx 'pull ghcr.io/ycpss91255-lab/gazebo_web_viewer:0.1.0' "$DOCKER_CALLS"
+  grep -Fx 'pull ghcr.io/ycpss91255-lab/gazebo_web_viewer:0.1.0-rc1' "$DOCKER_CALLS"
   grep -Fx "cp $FILE_PATH/config/host.yaml stream-id:/etc/host.yaml" "$DOCKER_CALLS"
   grep -F -- "run --rm -d --network=host --name tester-gazebo-viewer-demo" "$DOCKER_CALLS"
   grep -F -- "-v $FILE_PATH/config/host.yaml:/etc/host.yaml:ro -e GZ_WS_HOST=192.0.2.10 -e GZ_WS_PORT=19003 -e GZ_WS_AUTH_KEY=live-test -e SERVE_PORT=15173" "$DOCKER_CALLS"
@@ -210,7 +210,7 @@ DOCKER
     bash "$repo/script/hooks/post/run.sh" -t stream -d
   [ "$status" -ne 0 ]
   [[ "$output" == *'registry unavailable'* ]]
-  [[ "$output" == *GZ_VIEWER_IMAGE* && "$output" == *'ghcr.io/ycpss91255-lab/gazebo_web_viewer:0.1.0'* ]]
+  [[ "$output" == *GZ_VIEWER_IMAGE* && "$output" == *'ghcr.io/ycpss91255-lab/gazebo_web_viewer:0.1.0-rc1'* ]]
   [[ "$output" != *'unexpected docker call'* ]]
 }
 

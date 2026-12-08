@@ -76,7 +76,7 @@ to create them explicitly.
 `just docker run -t stream -d` starts the sidecar at
 `http://127.0.0.1:5173/`. The viewer connects after you run
 `just docker exec -t stream gz-up stream`. The hook pins
-`ghcr.io/ycpss91255-lab/gazebo_web_viewer:0.1.0`. Set `GZ_VIEWER_IMAGE` in
+`ghcr.io/ycpss91255-lab/gazebo_web_viewer:0.1.0-rc1`. Set `GZ_VIEWER_IMAGE` in
 the shell to use a locally built viewer image, or set
 `GZ_SKIP_STREAM_POST_RUN=1` to manage the viewer separately.
 
