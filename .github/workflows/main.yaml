@@ -101,6 +101,22 @@ jobs:
       - name: Check tracked files for private identifiers
         run: python3 script/ci/privacy_check.py
 
+  docs-unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Forbidden names scan
+        shell: bash
+        env:
+          FORBIDDEN_NAMES: ${{ secrets.FORBIDDEN_NAMES }}
+          ALLOW_UNSET: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && '--allow-unset' || '' }}
+        run: python3 script/ci/check_forbidden_names.py ${ALLOW_UNSET:+"$ALLOW_UNSET"}
+
   stream-smoke:
     needs: changes
     if: needs.changes.outputs.stream_smoke == 'true'
@@ -270,7 +286,7 @@ jobs:
   ci-rollup:
     name: ci-rollup
     if: always()
-    needs: [changes, docs, commit-attribution, privacy-check, call-docker-build, stream-smoke, unit, headless-smoke, stream-visual-e2e, ros-example, gui-runtime, release-tag, uid-matrix]
+    needs: [changes, docs, commit-attribution, privacy-check, docs-unit, call-docker-build, stream-smoke, unit, headless-smoke, stream-visual-e2e, ros-example, gui-runtime, release-tag, uid-matrix]
     runs-on: ubuntu-latest
     permissions: {}
     steps:
@@ -279,6 +295,7 @@ jobs:
           CHANGES: ${{ needs.changes.result }}
           DOCS: ${{ needs.docs.result }}
           ATTRIBUTION: ${{ needs.commit-attribution.result }}
+          DOCS_UNIT: ${{ needs.docs-unit.result }}
           PRIVACY: ${{ needs.privacy-check.result }}
           DOCKER_BUILD_SELECTED: ${{ needs.changes.outputs.bats }}
           DOCKER_BUILD: ${{ needs.call-docker-build.result }}
@@ -298,7 +315,7 @@ jobs:
           UID_MATRIX: ${{ needs.uid-matrix.result }}
         run: |
           result=0
-          for job in CHANGES DOCS ATTRIBUTION PRIVACY RELEASE_TAG UID_MATRIX; do
+          for job in CHANGES DOCS ATTRIBUTION PRIVACY DOCS_UNIT RELEASE_TAG UID_MATRIX; do
             printf '%s=%s\n' "$job" "${!job}"
             if [[ "${!job}" != success ]]; then result=1; fi
           done

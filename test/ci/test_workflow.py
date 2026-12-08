@@ -26,7 +26,7 @@ def test_merge_queue_runs_the_same_required_checks(workflow):
     assert jobs['ci-rollup']['if'] == 'always()'
     assert 'if' not in jobs['privacy-check']
     assert set(jobs['ci-rollup']['needs']) == {
-        'changes', 'docs', 'call-docker-build', 'commit-attribution', 'privacy-check', 'stream-smoke', 'unit', 'headless-smoke', 'stream-visual-e2e', 'ros-example', 'gui-runtime', 'release-tag', 'uid-matrix',
+        'changes', 'docs', 'call-docker-build', 'commit-attribution', 'privacy-check', 'docs-unit', 'stream-smoke', 'unit', 'headless-smoke', 'stream-visual-e2e', 'ros-example', 'gui-runtime', 'release-tag', 'uid-matrix',
     }
 
 
@@ -36,11 +36,11 @@ def test_pr_recording_is_local(workflow):
 
 
 @pytest.mark.parametrize('event', ['pull_request', 'merge_group', 'push', 'workflow_dispatch'])
-@pytest.mark.parametrize('job', ['ATTRIBUTION', 'PRIVACY', 'DOCKER_BUILD', 'STREAM', 'UNIT', 'HEADLESS', 'VISUAL', 'ROS_EXAMPLE', 'GUI_RUNTIME', 'RELEASE_TAG', 'UID_MATRIX'])
+@pytest.mark.parametrize('job', ['ATTRIBUTION', 'PRIVACY', 'DOCKER_BUILD', 'STREAM', 'UNIT', 'HEADLESS', 'VISUAL', 'ROS_EXAMPLE', 'GUI_RUNTIME', 'RELEASE_TAG', 'UID_MATRIX', 'DOCS_UNIT'])
 @pytest.mark.parametrize('result', ['success', 'failure', 'skipped', 'cancelled'])
 def test_rollup_requires_selected_jobs_to_succeed(workflow, event, job, result):
     command = workflow['jobs']['ci-rollup']['steps'][-1]['run']
-    env = dict(os.environ, CHANGES='success', ATTRIBUTION='success', DOCS='success', PRIVACY='success', RELEASE_TAG='success', UID_MATRIX='success', EVENT_NAME=event)
+    env = dict(os.environ, CHANGES='success', ATTRIBUTION='success', DOCS='success', PRIVACY='success', RELEASE_TAG='success', UID_MATRIX='success', DOCS_UNIT='success', EVENT_NAME=event)
     for name in ('DOCKER_BUILD', 'STREAM', 'UNIT', 'HEADLESS', 'VISUAL', 'ROS_EXAMPLE', 'GUI_RUNTIME'):
         env[name] = 'success'
         env[f'{name}_SELECTED'] = 'true'
@@ -52,7 +52,7 @@ def test_rollup_requires_selected_jobs_to_succeed(workflow, event, job, result):
 @pytest.mark.parametrize('result', ['success', 'failure', 'skipped', 'cancelled'])
 def test_rollup_requires_unselected_jobs_to_skip(workflow, result):
     command = workflow['jobs']['ci-rollup']['steps'][-1]['run']
-    env = dict(os.environ, CHANGES='success', ATTRIBUTION='success', DOCS='success', PRIVACY='success', RELEASE_TAG='success', UID_MATRIX='success')
+    env = dict(os.environ, CHANGES='success', ATTRIBUTION='success', DOCS='success', PRIVACY='success', RELEASE_TAG='success', UID_MATRIX='success', DOCS_UNIT='success')
     for job in ('DOCKER_BUILD', 'STREAM', 'UNIT', 'HEADLESS', 'VISUAL', 'ROS_EXAMPLE', 'GUI_RUNTIME'):
         env[job] = 'skipped'
         env[f'{job}_SELECTED'] = 'false'
@@ -64,7 +64,7 @@ def test_rollup_requires_unselected_jobs_to_skip(workflow, result):
 @pytest.mark.parametrize('job', ['CHANGES', 'DOCS', 'ATTRIBUTION', 'PRIVACY', 'UNIT_SELECTED'])
 def test_rollup_rejects_missing_required_results_or_scope(workflow, job):
     command = workflow['jobs']['ci-rollup']['steps'][-1]['run']
-    env = dict(os.environ, CHANGES='success', ATTRIBUTION='success', DOCS='success', PRIVACY='success', RELEASE_TAG='success', UID_MATRIX='success')
+    env = dict(os.environ, CHANGES='success', ATTRIBUTION='success', DOCS='success', PRIVACY='success', RELEASE_TAG='success', UID_MATRIX='success', DOCS_UNIT='success')
     for name in ('DOCKER_BUILD', 'STREAM', 'UNIT', 'HEADLESS', 'VISUAL', 'ROS_EXAMPLE', 'GUI_RUNTIME'):
         env[name] = 'success'
         env[f'{name}_SELECTED'] = 'true'

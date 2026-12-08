@@ -334,6 +334,10 @@ falls back to `origin/main`.
 
 See [Gazebo physics tests](https://github.com/ycpss91255-lab/gazebo_physics_test) for reproducible physics experiments and comparisons with Isaac Sim and MuJoCo.
 
+CI scans tracked text outside `.base` for names configured in the
+`FORBIDDEN_NAMES` organization secret. Only fork pull requests may pass when
+the secret is unavailable.
+
 <a name="release-tags"></a>
 
 ## Release tags

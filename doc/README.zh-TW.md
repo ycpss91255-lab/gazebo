@@ -209,6 +209,9 @@ path = "/dev/video0:/dev/video0"
 
 如需重現物理實驗，或比較 Gazebo、Isaac Sim 與 MuJoCo，請參閱 [Gazebo 物理測試](https://github.com/ycpss91255-lab/gazebo_physics_test)。
 
+CI 會掃描 `.base` 以外由 Git 追蹤的文字檔，檢查組織密鑰
+`FORBIDDEN_NAMES` 所列的名稱。只有來自 fork 的 PR 可以在無法取得密鑰時通過。
+
 <a name="release-tags"></a>
 
 ## 發行標籤

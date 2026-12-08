@@ -216,6 +216,10 @@ path = "/dev/video0:/dev/video0"
 
 物理実験の再現手順や Isaac Sim および MuJoCo との比較は、[Gazebo の物理テスト](https://github.com/ycpss91255-lab/gazebo_physics_test)を参照してください。
 
+CI は `.base` の外にある Git 管理下のテキストをスキャンし、組織シークレット
+`FORBIDDEN_NAMES` に登録された名前を検出します。シークレットを取得できない場合に
+通過できるのは、フォークからのプルリクエストだけです。
+
 <a name="release-tags"></a>
 
 ## リリースタグ
