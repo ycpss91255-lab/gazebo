@@ -125,3 +125,39 @@ YAML
   [[ "$output" == *$'--physics-engine\ngz-physics-dartsim-plugin\n'* ]]
   [[ "$output" == *"$FILE_PATH/sim_asset/custom.sdf"* ]]
 }
+
+@test "viewer startup calls Docker with effective settings and stops only its project viewer" {
+  export POST_RUN_DRYRUN=0
+  export DOCKER_CALLS="$BATS_TEST_TMPDIR/docker-calls"
+  mkdir "$FILE_PATH/bin"
+  export PATH="$FILE_PATH/bin:$PATH"
+  cat > "$FILE_PATH/bin/docker" <<'DOCKER'
+#!/usr/bin/env bash
+printf '%s\n' "$*" >> "$DOCKER_CALLS"
+case "$1 $2" in
+  'ps -q') echo stream-id ;;
+  'ps -aq') echo viewer-id ;;
+  'inspect --format') printf 'GZ_WS_PORT=19003\nGZ_WS_AUTH_KEY=live-test\nSERVE_PORT=15173\n' ;;
+  'image inspect') exit 1 ;;
+  'exec stream-id') echo tester ;;
+esac
+DOCKER
+  chmod +x "$FILE_PATH/bin/docker"
+  printf 'network:\n  public_ip: "192.0.2.10"\n' > "$FILE_PATH/config/host.yaml"
+  run env GZ_SKIP_STREAM_POST_RUN=1 bash "$repo/script/hooks/post/run.sh" -t stream -d
+  [ "$status" -eq 0 ]
+  [ ! -e "$DOCKER_CALLS" ]
+
+  run bash "$repo/script/hooks/post/run.sh" -t stream -d
+  [ "$status" -eq 0 ]
+  grep -Fx 'pull ghcr.io/ycpss91255-lab/gazebo_web_viewer:0.1.0' "$DOCKER_CALLS"
+  grep -Fx "cp $FILE_PATH/config/host.yaml stream-id:/etc/host.yaml" "$DOCKER_CALLS"
+  grep -F -- "run --rm -d --network=host --name tester-gazebo-viewer-demo" "$DOCKER_CALLS"
+  grep -F -- "-v $FILE_PATH/config/host.yaml:/etc/host.yaml:ro -e GZ_WS_HOST=192.0.2.10 -e GZ_WS_PORT=19003 -e GZ_WS_AUTH_KEY=live-test -e SERVE_PORT=15173" "$DOCKER_CALLS"
+
+  : > "$DOCKER_CALLS"
+  run bash "$repo/script/hooks/post/stop.sh"
+  [ "$status" -eq 0 ]
+  grep -Fx 'ps -aq --filter name=^/tester-gazebo-viewer-demo$ --filter label=org.gazebo.viewer.project=local-gazebo-demo' "$DOCKER_CALLS"
+  grep -Fx 'rm -f tester-gazebo-viewer-demo' "$DOCKER_CALLS"
+}
