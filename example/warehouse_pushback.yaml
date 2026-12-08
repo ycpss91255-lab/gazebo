@@ -1,0 +1,22 @@
+name: warehouse_pushback
+robot:
+  name: warehouse_robot
+  model: models/warehouse_robot.sdf
+  pose:
+    xyz: [0, 0, 0.12]
+objects:
+  - name: push_back
+    model: models/push_back.sdf
+    pose:
+      xyz: [3.0, 0, 0]
+    mobility: static
+  - name: pallet
+    model: models/warehouse_pallet.sdf
+    pose:
+      xyz: [3.0, 0.5, 0.8]
+    count: 3
+    spacing: [0, 0.2, 0]
+    mobility: dynamic
+environment:
+  ground_plane: true
+  light: true

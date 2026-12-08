@@ -1,0 +1,43 @@
+<sdf version="1.9">
+  <model name="push_back">
+    <link name="body">
+      <inertial><mass>40</mass><inertia><ixx>.04</ixx><iyy>.12</iyy><izz>.15</izz></inertia></inertial>
+      <collision name="deck">
+        <pose>0 .7 .72 0 0 0</pose>
+        <geometry><box><size>1.4 1.0 .08</size></box></geometry>
+      </collision>
+      <visual name="deck">
+        <pose>0 .7 .72 0 0 0</pose>
+        <geometry><box><size>1.4 1.0 .08</size></box></geometry>
+        <material><ambient>.82 .41 .09 1</ambient><diffuse>.82 .41 .09 1</diffuse></material>
+      </visual>
+      <collision name="rear_stop">
+        <pose>0 1.17 .96 0 0 0</pose>
+        <geometry><box><size>1.4 .06 .4</size></box></geometry>
+      </collision>
+      <visual name="rear_stop">
+        <pose>0 1.17 .96 0 0 0</pose>
+        <geometry><box><size>1.4 .06 .4</size></box></geometry>
+        <material><ambient>.82 .41 .09 1</ambient><diffuse>.82 .41 .09 1</diffuse></material>
+      </visual>
+      <collision name="left_post">
+        <pose>-.64 .7 .36 0 0 0</pose>
+        <geometry><box><size>.09 .9 .72</size></box></geometry>
+      </collision>
+      <visual name="left_post">
+        <pose>-.64 .7 .36 0 0 0</pose>
+        <geometry><box><size>.09 .9 .72</size></box></geometry>
+        <material><ambient>.82 .41 .09 1</ambient><diffuse>.82 .41 .09 1</diffuse></material>
+      </visual>
+      <collision name="right_post">
+        <pose>.64 .7 .36 0 0 0</pose>
+        <geometry><box><size>.09 .9 .72</size></box></geometry>
+      </collision>
+      <visual name="right_post">
+        <pose>.64 .7 .36 0 0 0</pose>
+        <geometry><box><size>.09 .9 .72</size></box></geometry>
+        <material><ambient>.82 .41 .09 1</ambient><diffuse>.82 .41 .09 1</diffuse></material>
+      </visual>
+    </link>
+  </model>
+</sdf>
