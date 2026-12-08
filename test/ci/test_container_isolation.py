@@ -66,3 +66,27 @@ def test_recorder_can_capture_the_stack_started_by_the_operator(tmp_path):
     assert len(calls) == 1
     assert calls[0][0] == 'run'
     assert calls[0][-2:] == ['18173', '18002']
+
+
+def test_gui_runtime_runs_in_its_own_gz_partition(tmp_path):
+    docker = tmp_path / 'docker'
+    docker.write_text(
+        '#!/usr/bin/env python3\n'
+        'import json, os, sys\n'
+        'if sys.argv[1] == "run":\n'
+        '    with open(os.environ["LAUNCH_ARGS"], "w") as output:\n'
+        '        json.dump(sys.argv[2:], output)\n'
+        '    sys.exit(97)\n'
+    )
+    docker.chmod(0o755)
+    output = tmp_path / 'launch.json'
+    env = dict(
+        os.environ, PATH=f'{tmp_path}:{os.environ["PATH"]}', LAUNCH_ARGS=str(output),
+        GUI_TEST_ARTIFACTS=str(tmp_path / 'artifacts'),
+    )
+    run = subprocess.run(['bash', 'script/ci/gui_runtime.sh'], env=env,
+                         capture_output=True, text=True)
+    assert run.returncode == 97, run.stdout + run.stderr
+    args = json.loads(output.read_text())
+    name = args[args.index('--name') + 1]
+    assert f'GZ_PARTITION={name}' in args

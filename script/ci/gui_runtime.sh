@@ -24,7 +24,7 @@ docker build --build-arg "GUI_IMAGE=${run_id}:gui" --build-arg "RUN_USER=$(id -u
   --tag "${run_id}:test" test/gui
 
 docker run --rm --init --name "$run_id" --label "owner=${GUI_TEST_OWNER:-$run_id}" --shm-size=512m \
-  -e LIBGL_ALWAYS_SOFTWARE=1 -e QT_QPA_PLATFORM=xcb -e PYTHONDONTWRITEBYTECODE=1 \
+  -e GZ_PARTITION="$run_id" -e LIBGL_ALWAYS_SOFTWARE=1 -e QT_QPA_PLATFORM=xcb -e PYTHONDONTWRITEBYTECODE=1 \
   -e GUI_TEST_ARTIFACTS=/evidence \
   -v "${PWD}/test/gui:/workspace/test/gui:ro" \
   -v "${PWD}/example/worlds:/workspace/example/worlds:ro" \
