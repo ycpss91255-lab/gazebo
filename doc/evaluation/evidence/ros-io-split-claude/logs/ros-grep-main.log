@@ -1,0 +1,105 @@
+# git grep -nE '\bros2\b|ros_gz|rclpy|/opt/ros|ROS_(DISTRO|DOMAIN_ID|AUTOMATIC)' 958cb50 -- . ':!doc' ':!.base' ':!*.md'   (lines cut at 160 chars; "path:N:" rewritten as "path LN:")
+Dockerfile L220: # ros-jazzy-gz-*-vendor packages under /opt/ros/jazzy/opt/. That is the
+Dockerfile L221: # official ROS 2 Jazzy <-> Gazebo pairing (REP-2000), so ros_gz binaries
+Dockerfile L386: # [gazebo] ros_gz (bridge / sim / image) and gz-launch. desktop-full
+Dockerfile L393:         "ros-${ROS_DISTRO}-ros-gz" \
+Dockerfile L394:         "ros-${ROS_DISTRO}-gz-launch-vendor" \
+Dockerfile L860: # # The repo env (e.g. ROS `ros2`) has to reach THREE kinds of process
+Dockerfile L863: # #   1. PID 1 / the app (`ros2 launch`, exec'd directly, non-interactive):
+Dockerfile L870: # #   3. Non-interactive ad-hoc exec (`docker exec ... ros2 ...`):
+Dockerfile L883: # #   RUN echo 'source /opt/ros/$ROS_DISTRO/setup.bash' >> /etc/bash.bashrc
+Dockerfile L938: # package manager queries (`ros2 pkg list | grep ...`, `rospack
+Dockerfile L948: # `/opt/ros/$DISTRO/setup.bash`), `${var:-default}` style parameter
+config/shell/bashrc.d/50-ros-gazebo.sh L4: if [[ -n "${ROS_DISTRO:-}" && -r "/opt/ros/${ROS_DISTRO}/setup.bash" ]]; then
+config/shell/bashrc.d/50-ros-gazebo.sh L6:   source "/opt/ros/${ROS_DISTRO}/setup.bash"
+example/ros2/src/example_app_py/example_app_py/camera_subscriber.py L28:     ros2 run example_app_py camera_subscriber
+example/ros2/src/example_app_py/example_app_py/camera_subscriber.py L29:     ros2 run example_app_py camera_subscriber --ros-args -p camera_topic:=/my/topic
+example/ros2/src/example_app_py/example_app_py/camera_subscriber.py L34: import rclpy
+example/ros2/src/example_app_py/example_app_py/camera_subscriber.py L35: from rclpy.node import Node
+example/ros2/src/example_app_py/example_app_py/camera_subscriber.py L83:     rclpy.init(args=args)
+example/ros2/src/example_app_py/example_app_py/camera_subscriber.py L86:         rclpy.spin(node)
+example/ros2/src/example_app_py/example_app_py/camera_subscriber.py L91:         if rclpy.ok():
+example/ros2/src/example_app_py/example_app_py/camera_subscriber.py L92:             rclpy.shutdown()
+example/ros2/src/example_app_py/example_app_py/cmd_vel_publisher.py L28:     ros2 run example_app_py cmd_vel_publisher
+example/ros2/src/example_app_py/example_app_py/cmd_vel_publisher.py L29:     ros2 run example_app_py cmd_vel_publisher --ros-args -p linear_x:=0.5 -p angular_z:=0
+example/ros2/src/example_app_py/example_app_py/cmd_vel_publisher.py L35: import rclpy
+example/ros2/src/example_app_py/example_app_py/cmd_vel_publisher.py L36: from rclpy.node import Node
+example/ros2/src/example_app_py/example_app_py/cmd_vel_publisher.py L96:     rclpy.init(args=args)
+example/ros2/src/example_app_py/example_app_py/cmd_vel_publisher.py L99:         rclpy.spin(node)
+example/ros2/src/example_app_py/example_app_py/cmd_vel_publisher.py L104:         if rclpy.ok():
+example/ros2/src/example_app_py/example_app_py/cmd_vel_publisher.py L105:             rclpy.shutdown()
+example/ros2/src/example_app_py/package.xml L15:   <depend>rclpy</depend>
+example/ros_gz_bridge/clock.yaml L1: # With Compose, set GZ_BRIDGE_CONFIG=/opt/gazebo/example/ros_gz_bridge/clock.yaml.
+example/ros_gz_bridge/clock.yaml L3: # Reference: https://github.com/gazebosim/ros_gz/tree/jazzy/ros_gz_bridge
+framework/gz_devkit/ros_bridge.py L1: """Reference IO plugin using the Jazzy ros_gz_bridge executable."""
+framework/gz_devkit/ros_bridge.py L23:         ['ros2', 'run', 'ros_gz_bridge', 'parameter_bridge', '--ros-args',
+script/checkout_identity.sh L77:   printf '[checkout_identity] ERROR: unable to reserve a ROS domain for %s. Set an unused ROS_DOMAIN_ID in .env.local.\n' "${root
+script/checkout_identity.sh L101:   if ! _network_env_entries ROS_DOMAIN_ID "${env}" >/dev/null; then
+script/checkout_identity.sh L103:     defaults+=("GZ_CHECKOUT_ROS_DOMAIN_ID=${domain}" "ROS_DOMAIN_ID=${domain}")
+script/checkout_identity.sh L105:     previous="$(sed -n 's/^GZ_CHECKOUT_ROS_DOMAIN_ID=\([1-9][0-9]\{0,2\}\)$/\1/p' "${env}" | tail -n1)"
+script/checkout_identity.sh L107:        [[ "$(_network_env_entries ROS_DOMAIN_ID "${env}" | tail -n1)" == "ROS_DOMAIN_ID=${previous}" ]]; then
+script/checkout_identity.sh L120:   if ! _network_env_entries ROS_AUTOMATIC_DISCOVERY_RANGE "${env}" >/dev/null; then
+script/checkout_identity.sh L121:     defaults+=("ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST")
+script/ci/gui_runtime.sh L33:   bash -ec 'source "/opt/ros/${ROS_DISTRO}/setup.bash"; exec "$@"' bash \
+script/ci/headless_smoke.sh L20:   -e ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST -e "ROS_DOMAIN_ID=${GZ_CI_ROS_DOMAIN_ID:-$((RANDOM % 102))}" \
+script/ci/headless_smoke.sh L23:   docker exec "$name" bash -ec 'source /opt/ros/jazzy/setup.bash; exec "$@"' bash "$@"
+script/ci/headless_smoke.sh L69: gz timeout 45 ros2 topic echo /joint_states sensor_msgs/msg/JointState --once \
+script/ci/headless_smoke.sh L72:   export PYTHONPATH="/repo/example/ros2/src/example_app_py${PYTHONPATH:+:$PYTHONPATH}"
+script/ci/headless_smoke.sh L77: gz timeout 7 ros2 topic pub /cmd_vel geometry_msgs/msg/Twist '{linear: {x: 0.5}}' -r 10 --times 22
+script/ci/network_isolation.sh L27:   domains+=("$(sed -n 's/^ROS_DOMAIN_ID=//p' "$root/.env.local")")
+script/ci/network_isolation.sh L29:   grep -Fxq ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST "$root/.env.local"
+script/ci/network_isolation.sh L40:     source /opt/ros/jazzy/setup.bash
+script/ci/network_isolation.sh L41:     exec ros2 topic pub -r 5 /cmd_vel geometry_msgs/msg/Twist "{}" --node-name "$1"
+script/ci/network_isolation.sh L48:   docker exec -i -e "ROS_DOMAIN_ID=${domains[identity]}" -e "GZ_PARTITION=${partitions[identity]}" \
+script/ci/network_isolation.sh L49:     "${containers[observer]}" bash -ec 'source /opt/ros/jazzy/setup.bash; exec timeout 40 python3 - "$@"' bash \
+script/ci/network_isolation.sh L56: import rclpy
+script/ci/network_isolation.sh L60: rclpy.init()
+script/ci/network_isolation.sh L61: node = rclpy.create_node('gazebo_isolation_probe')
+script/ci/network_isolation.sh L68:         rclpy.spin_once(node, timeout_sec=0.1)
+script/ci/network_isolation.sh L90:     rclpy.shutdown()
+script/ci/record_pendulum.sh L6: ros_domain_id=${GZ_CI_ROS_DOMAIN_ID:-$((RANDOM % 102))}
+script/ci/record_pendulum.sh L65:   -e ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST -e "ROS_DOMAIN_ID=$ros_domain_id" -e "GZ_PARTITION=$sim" -e "GZ_WS_PORT=$ws_port" \
+script/ci/ros_example.sh L5:   -v "$PWD/example/ros2/src:/src:ro" "${GZ_ROS_EXAMPLE_IMAGE:-ros:jazzy}" bash -ec '
+script/ci/ros_example.sh L6:     source /opt/ros/jazzy/setup.bash
+script/ci/ros_example.sh L10:       ros-jazzy-rclpy ros-jazzy-sensor-msgs ros-jazzy-geometry-msgs \
+script/ci/stream_smoke.sh L8: ros_domain_id=${GZ_CI_ROS_DOMAIN_ID:-$((RANDOM % 102))}
+script/ci/stream_smoke.sh L33:   -e ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST -e "ROS_DOMAIN_ID=${ros_domain_id}" -e "GZ_PARTITION=${container}" -e "GZ_WS_PORT=${po
+script/ci/stream_smoke.sh L54:     source "/opt/ros/${ROS_DISTRO}/setup.bash"
+script/ci/stream_smoke.sh L71:   source "/opt/ros/${ROS_DISTRO}/setup.bash"
+script/entrypoint.sh L39: #   source "/opt/ros/${ROS_DISTRO}/setup.bash" --
+script/entrypoint.sh L43: #   export ROS_DOMAIN_ID="${ROS_DOMAIN_ID:-0}"
+script/gz-up.sh L15: #   GZ_BRIDGE_CONFIG         ros_gz_bridge YAML; when set, a
+script/gz-up.sh L61:   if [[ -n "${ROS_DISTRO:-}" && -r "/opt/ros/${ROS_DISTRO}/setup.bash" ]]; then
+script/gz-up.sh L65:     source "/opt/ros/${ROS_DISTRO}/setup.bash"
+script/gz-up.sh L68:   command -v gz >/dev/null || _die "gz CLI not found (is ROS_DISTRO set and ros-${ROS_DISTRO:-?}-gz-*-vendor installed?)"
+script/gz-up.sh L254:   _log "ros_gz_bridge: ${GZ_BRIDGE_CONFIG}"
+script/gz-up.sh L255:   ros2 run ros_gz_bridge parameter_bridge --ros-args -p "config_file:=${GZ_BRIDGE_CONFIG}" &
+script/network_identity.sh L3:   if [[ ! "${ROS_DOMAIN_ID:-}" =~ ^(0|[1-9][0-9]{0,2})$ ]] || (( ROS_DOMAIN_ID > 232 )); then
+script/network_identity.sh L4:     printf '[gazebo] ERROR: set ROS_DOMAIN_ID (0–232) in .env.local and recreate the container.\n' >&2
+script/network_identity.sh L13:   case "${ROS_AUTOMATIC_DISCOVERY_RANGE:-}" in
+script/network_identity.sh L16:       printf '[gazebo] ERROR: set ROS_AUTOMATIC_DISCOVERY_RANGE in .env.local and recreate the container.\n' >&2
+script/run_scene.sh L7: source "/opt/ros/${ROS_DISTRO:-jazzy}/setup.bash"
+test/bats/smoke/devel-test/parity_r1.bats L120:   grep -Eq '^ROS_DOMAIN_ID=([1-9][0-9]?|10[01])$' "$FILE_PATH/.env.local"
+test/bats/smoke/devel-test/parity_r1.bats L121:   grep -Fx 'ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST' "$FILE_PATH/.env.local"
+test/bats/smoke/devel-test/parity_r1.bats L151:   run env ROS_DISTRO= PATH="$FILE_PATH/bin:$PATH" GZ_WORLD=custom.sdf \
+test/bats/smoke/devel-test/parity_r1.bats L152:     ROS_DOMAIN_ID=42 ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST GZ_PARTITION=test-dart \
+test/bats/smoke/shared/gazebo_env.bats L26: _ros() { bash -c "source /opt/ros/\${ROS_DISTRO}/setup.bash && $1"; }
+test/bats/smoke/shared/gazebo_env.bats L38:   run bash -c 'ls /opt/ros/${ROS_DISTRO}/opt/gz_launch_vendor/lib/gz-launch-*/plugins/libgz-launch-websocket-server.so
+test/bats/smoke/shared/gazebo_env.bats L42: @test "ros_gz_bridge is installed" {
+test/bats/smoke/shared/gazebo_env.bats L43:   assert [ -d "/opt/ros/${ROS_DISTRO}/share/ros_gz_bridge" ]
+test/ci/test_container_isolation.py L43:         arg.startswith('ROS_DOMAIN_ID=') and 0 <= int(arg.split('=')[1]) < 102
+test/ci/test_container_isolation.py L139:     assert len({config['ROS_DOMAIN_ID'] for config in configs}) == 2
+test/ci/test_container_isolation.py L140:     assert all(1 <= int(config['ROS_DOMAIN_ID']) <= 101 for config in configs)
+test/ci/test_container_isolation.py L141:     assert all(config['ROS_AUTOMATIC_DISCOVERY_RANGE'] == 'LOCALHOST' for config in configs)
+test/ci/test_container_isolation.py L147:     operator = '\ufeffexport ROS_DOMAIN_ID = "42"\nROS_AUTOMATIC_DISCOVERY_RANGE=SUBNET'
+test/ci/test_container_isolation.py L151:     assert configured.count('ROS_DOMAIN_ID') == 1
+test/ci/test_container_isolation.py L152:     assert configured.count('ROS_AUTOMATIC_DISCOVERY_RANGE') == 1
+test/ci/test_container_isolation.py L162:            if key not in {'ROS_DOMAIN_ID', 'ROS_AUTOMATIC_DISCOVERY_RANGE', 'GZ_PARTITION'}}
+test/ci/test_container_isolation.py L170:     assert 'ROS_DOMAIN_ID' in run.stderr
+test/ci/test_driver.py L13:                     "import gz_devkit, sys; assert not {'gz', 'rclpy'} & sys.modules.keys()"],
+test/ci/test_parity_r3.py L155:     assert 'ros2 topic echo /joint_states sensor_msgs/msg/JointState --once' in script
+test/ci/test_parity_r3.py L168:                GZ_PHYSICS_ENGINE='missing', ROS_DISTRO='', ROS_DOMAIN_ID='42',
+test/ci/test_parity_r3.py L169:                GZ_PARTITION='test-engine', ROS_AUTOMATIC_DISCOVERY_RANGE='LOCALHOST')
+test/ci/test_readme_headings.py L13:         sorted(Path('example/ros2').glob('README*.md')),
+test/ci/test_readme_headings.py L22:         assert ('##', 'container-permissions') in expected or paths[0].parent.name == 'ros2'
+test/integration/camera_output_driver.py L32:         assert 'rclpy' not in sys.modules

@@ -1,0 +1,16 @@
+pytest pytest 7.4.4
+..........ss............................................................ [ 47%]
+........................................................................ [ 94%]
+.........                                                                [100%]
+=============================== warnings summary ===============================
+../usr/lib/python3/dist-packages/_pytest/cacheprovider.py:451
+  /usr/lib/python3/dist-packages/_pytest/cacheprovider.py:451: PytestCacheWarning: could not create cache path /repo/.pytest_cache/v/cache/nodeids: [Errno 13] Permission denied: '/repo/.pytest_cache'
+    config.cache.set("cache/nodeids", sorted(self.cached_nodeids))
+
+../usr/lib/python3/dist-packages/_pytest/stepwise.py:56
+  /usr/lib/python3/dist-packages/_pytest/stepwise.py:56: PytestCacheWarning: could not create cache path /repo/.pytest_cache/v/cache/stepwise: [Errno 13] Permission denied: '/repo/.pytest_cache'
+    session.config.cache.set(STEPWISE_CACHE_DIR, [])
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+151 passed, 2 skipped, 2 warnings in 3.49s
+== unit.sh rc=0 elapsed=4s
