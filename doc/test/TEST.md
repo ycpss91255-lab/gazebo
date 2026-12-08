@@ -1,17 +1,17 @@
 # TEST.md
 
-The repository has 21 Bats smoke tests and a Python unit suite.
+The repository has 24 Bats smoke tests and a Python unit suite.
 
 ## Build-time checks
 
 Run `just docker build -t test`. The `devel-test` stage runs Hadolint,
-ShellCheck and Bats. The 12 repository Bats specs in
+ShellCheck and Bats. The 13 repository Bats specs in
 `test/bats/smoke/shared/gazebo_env.bats` cover the entrypoint and shell,
 Gazebo Harmonic, the gz-launch WebsocketServer plugin, the ROS bridge, and
 the launcher’s configuration and validation. The image also runs base’s
-shared and stage-specific specs. The eight parity specs cover the detached
+shared and stage-specific specs. The eleven parity specs cover the detached
 viewer hook, host configuration, environment precedence, checkout identity,
-and cache and bind sources.
+cache and bind sources, and operator volume coverage.
 
 Use the same Python test command as the hosted unit job.
 
@@ -36,7 +36,9 @@ tag printed by `just docker build -t stream`.
 The probe checks that Gazebo advertises the `pendulum` world and model, that
 the model’s `arm` link moves by more than 1 mm across streamed pose samples,
 and that the bytes fetched for the spawned URDF visual match the fixture
-mesh. The script removes its container on exit and prints container logs
+mesh. With the connection limit set to one, the first client can exchange
+messages and the next receives close code 1008 with reason `max_connections`.
+The script removes its container on exit and prints container logs
 on failure.
 
 The `stream-smoke` CI job runs the same CPU-only integration test.
@@ -89,7 +91,7 @@ paragraph, and pass `--body-file .demo-artifacts/pr-body.md` with the attachment
 - `bash script/ci/headless_smoke.sh` starts an idle Gazebo container, runs
   a driver, verifies advancing time and clean SIGINT, and exercises
   camera_bot Python RGB, ROS joint states, base displacement and camera logs.
-  It also checks requested physics libraries and the native scene's visibility.
+  It also checks requested physics libraries and the native scene’s visibility and verifies finite planar GPU lidar XYZ output.
 - `bash script/ci/scene_recipe_smoke.sh` runs the public recipe in a repository
   root and a workspace with a checkout at `src/gazebo`.
 - `bash script/ci/stream_visual_e2e.sh` opens the viewer in Chromium and
