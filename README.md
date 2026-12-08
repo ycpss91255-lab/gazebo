@@ -13,6 +13,19 @@ The simulator and viewer form two layers. This repository runs the simulation
 and owns the WebSocket protocol in the `stream` stage. The static
 `gazebo_web_viewer` renders in the browser and its container requires no GPU.
 
+<a name="official-image"></a>
+
+## Differences from the official image
+
+`osrf/ros:jazzy-desktop-full` provides ROS 2 Jazzy and the Gazebo Harmonic
+vendor libraries. The repository's [Dockerfile](Dockerfile) adds the following.
+
+| Area | Repository changes |
+|---|---|
+| Startup | Adds `gz-up`. The `gui`, `headless` and `stream` stages start idle. Compose enables X11 only for `gui`. |
+| Simulation and streaming | Installs the `ros-jazzy-ros-gz` and `ros-jazzy-gz-launch-vendor` packages and supplies the WebSocket launch template used by the stream stage. |
+| Development | Builds a non-root account aligned with the host UID/GID. The `test` service adds pytest, Bats, ShellCheck and Hadolint. |
+
 <a name="prerequisites"></a>
 
 ## Prerequisites
@@ -68,6 +81,17 @@ domain is already reserved when a container is recreated, choose an unused
 domain explicitly in `.env.local`. Set
 `GZ_ALLOW_SHARED_IDENTITY=1` for a controlled build or run on a shared name.
 
+<a name="checkout-cleanup"></a>
+
+### Checkout cleanup
+
+Before deleting an isolated checkout, run `./script/checkout_identity.sh show`
+after generating its Compose configuration to identify its project and image
+repository. Run `just docker stop` in that checkout. If you also want to remove
+its image tags, list them with `docker image ls <repository>`, using the full
+repository shown by `show` without `:<stage>`. Remove the specific tags with
+`docker image rm <repository>:<stage>`.
+
 <a name="models"></a>
 
 ## Local models and meshes
@@ -87,6 +111,22 @@ The pre-run hook creates the Gazebo Fuel, GUI and log directories and the ROS
 log directory as your host user. You can also run `./script/init_gazebo_dirs.sh`
 to create them explicitly.
 
+<a name="cache-layout"></a>
+
+## Cache and log layout
+
+The default [setup.toml](setup.toml) uses bind mounts for these directories.
+Check `WS_PATH` in `.env.generated` for the actual host root. Checkouts that
+resolve to the same workspace share these directories even if their Compose
+projects are distinct. The host directories persist after `just docker stop`.
+
+| Host directory | Container directory | Purpose |
+|---|---|---|
+| `${WS_PATH}/gz-sim/fuel` | `~/.gz/fuel` | Gazebo Fuel asset cache |
+| `${WS_PATH}/gz-sim/gui` | `~/.gz/gui` | Gazebo GUI settings |
+| `${WS_PATH}/gz-sim/log` | `~/.gz/sim/log` | Gazebo simulation logs |
+| `${WS_PATH}/ros/log` | `~/.ros/log` | ROS logs |
+
 <a name="browser-viewer"></a>
 
 ## Browser viewer
@@ -104,6 +144,10 @@ Keep the simulation container on the host network for Gazebo Transport discovery
 The viewer renders the scene, poses and meshes locally with gzweb and WebGL.
 For a 60 fps target, use a browser with hardware-accelerated WebGL and a GPU.
 Software WebGL can render the scene at a lower frame rate.
+
+The browser viewer renders the scene from WebSocket data. It cannot show
+Gazebo's desktop menus or panels and has no `livestream.ui: ui` mode. Use the
+`gui` stage for the desktop interface.
 
 <a name="launcher"></a>
 
@@ -187,6 +231,34 @@ ros2 topic pub --once /cmd_vel geometry_msgs/msg/Twist '{}'
 ```
 
 
+<a name="stopping-a-driver"></a>
+
+### Stopping a driver script
+
+Press Ctrl+C in the interactive terminal running `just run scene` to stop
+the scene. If the exec client is terminated, the driver can keep running in
+the container. For a session you need to stop from another terminal, record
+the PID at startup. For example, with an idle headless container running:
+
+```bash
+just docker exec -t headless -T -- bash -ec '
+  if [[ ! -f script/run_scene.sh ]]; then cd src/gazebo; fi
+  echo "$$" > /tmp/gazebo-driver.pid
+  exec bash script/run_scene.sh /opt/gazebo/example/worlds/pendulum.sdf
+'
+```
+
+From another host terminal in the same checkout, signal the driver inside
+the same container. Use the PID file only for the current session.
+
+```bash
+just docker exec -t headless -T -- bash -ec 'kill -INT "$(cat /tmp/gazebo-driver.pid)"'
+```
+
+The driver handles SIGINT and shuts down the Gazebo processes it started,
+leaving the container available for another scene. Use `just docker stop`
+to stop the whole checkout's project and remove its viewer.
+
 <a name="python-output"></a>
 
 ### Python output API
@@ -237,6 +309,8 @@ Run `just docker build -t test` for build-time checks,
 See [TEST.md](doc/test/TEST.md) and [organization setup](doc/ORG_SETUP.md).
 
 Run `bash script/ci/gui_runtime.sh` to verify that Gazebo renders the pendulum world under Xvfb with software OpenGL. The script saves the GUI screenshot and logs to `.demo-artifacts/gui-runtime/`. CI uploads them as the `gazebo-gui-runtime` artifact.
+
+See [Gazebo physics tests](https://github.com/ycpss91255-lab/gazebo_physics_test) for reproducible physics experiments and comparisons with Isaac Sim and MuJoCo.
 
 <a name="release-tags"></a>
 
