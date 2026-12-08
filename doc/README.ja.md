@@ -24,6 +24,8 @@
 
 複数のインスタンスには `multi_run -p` を使い、インスタンスごとに別のチェックアウトと WebSocket・ビューアーポートを使用します。ホスト間で ROS 2 を使う場合は、シミュレーターの `.env.local` とクライアントに `ROS_AUTOMATIC_DISCOVERY_RANGE=SUBNET` と同じ `ROS_DOMAIN_ID` を設定します。Gazebo Transport のトピックも共有する場合は、両側で `GZ_PARTITION` をそろえます。`.env.local` を変更した後はコンテナを作り直してください。
 
+ホストの `/var/tmp` に自動割り当てされた ROS ドメインの予約リンクが残っていれば、再起動後も同じ ID を使えます。`/var/tmp` を 30 日でクリーンアップするホストでは、長期間使われていない予約が削除されることがあります。保存済みのドメインを別のチェックアウトが取得した場合は、`.env.local` に未使用の `ROS_DOMAIN_ID` を明示的に設定し、コンテナを作り直してください。割り当て時には削除済みのチェックアウトへの予約リンクを回収します。この変更より前に設定したチェックアウトでは、`./script/checkout_identity.sh isolate` を一度実行して既存の予約を `/var/tmp` に保存してください。チェックアウトを削除する前に、そのコンテナを停止してください。
+
 | 用途 | ビルド | 実行 |
 |---|---|---|
 | ヘッドレスでシミュレーションを実行 | `just docker build -t headless` | `just docker run -t headless -d` → `just docker exec -t headless gz-up headless` |
@@ -150,6 +152,13 @@ path = "/dev/video0:/dev/video0"
 
 `bash script/ci/gui_runtime.sh` を実行すると、Gazebo が Xvfb 上でソフトウェア OpenGL を使って振り子のワールドを描画できることを確認できます。GUI のスクリーンショットとログは `.demo-artifacts/gui-runtime/` に保存され、CI では `gazebo-gui-runtime` アーティファクトとしてアップロードされます。
 
+ローカルで検査を実行するには Python 3、pytest、NumPy、PyYAML をインストールします。
+`./script/test --changed` は `origin/main` との共通祖先からの差分（未コミットの変更も含む）に応じて検査を選択し、`./script/test --all` はローカルで実行できる検査をすべて実行します。`GZ_TEST_BASE` で比較対象を指定できます。
+コマンドは選択したグループを表示し、Python の単体テストと README の検査をローカルで実行します。ビルド、Bats、統合テストは CI で実行します。
+
+任意の pre-push フックを有効にするには `git config core.hooksPath .githooks` を実行します。フックは一時的なワークツリーで、プッシュ対象のコミットに対して `script/test --changed` を実行します。
+新しいブランチのプッシュ時は、リモートの main を追跡するローカル参照を使い、見つからない場合は `origin/main` を使います。
+
 CI は `.base` の外にある Git 管理下のテキストをスキャンし、組織シークレット
 `FORBIDDEN_NAMES` に登録された名前を検出します。シークレットを取得できない場合に
 通過できるのは、フォークからのプルリクエストだけです。
@@ -169,6 +178,8 @@ CI は `.base` の外にある Git 管理下のテキストをスキャンし、
 <a name="pr-checklist"></a>
 
 ## PR チェックリスト
+
+GUI の受け入れ条件と CI の保守については、[コントリビューションガイド（繁体字中国語）](../CONTRIBUTING.md)を参照してください。
 
 - `bash script/ci/record_demo.sh` を実行し、振り子のデモをローカルで録画します。
 - `gh pr create --attach` または `gh pr edit --attach` で `.demo-artifacts/demo.mp4` を添付します。[録画と添付のコマンド](test/TEST.md#pr-demo-recording)を参照してください。

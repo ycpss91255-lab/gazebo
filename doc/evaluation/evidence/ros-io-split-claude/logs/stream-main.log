@@ -1,0 +1,33 @@
+world up after 2s
+data: true
+
+96 bash -c pgrep -af "gz launch|gz-launch|ruby" | head -3
+Unable to find image 'node:22-slim' locally
+22-slim: Pulling from library/node
+a91b0b7a8766: Pulling fs layer
+f1ba352bd2d9: Pulling fs layer
+6ab344e3c845: Pulling fs layer
+39c6e77e2b8a: Pulling fs layer
+a91b0b7a8766: Download complete
+f1ba352bd2d9: Download complete
+6ab344e3c845: Download complete
+a91b0b7a8766: Pull complete
+6a6531e582d1: Download complete
+413863576c1a: Download complete
+39c6e77e2b8a: Download complete
+39c6e77e2b8a: Pull complete
+f1ba352bd2d9: Pull complete
+6ab344e3c845: Pull complete
+Digest: sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb
+Status: Downloaded newer image for node:22-slim
+World pendulum, pendulum arm moved 0.0450 m, fetched 70 mesh bytes
+One client exchanged messages, and the next received 1008 max_connections
+Idle newcomer counted toward the limit, active client received 1008 max_connections, and newcomer exchanged messages
+== probe rc=0
+[gz-up] gz sim -s -v 4 -r --physics-engine gz-physics-dartsim-plugin /smoke/sim_asset/pendulum.sdf
+[Dbg] [Physics.cc:1048] Loaded [gz::physics::dartsim::Plugin] from library [/usr/lib/x86_64-linux-gnu/gz-physics-7/engine-plugins/libgz-physics-dartsim-plugin.so]
+[gz-up] Verified physics engine 'gz-physics-dartsim-plugin' (/usr/lib/x86_64-linux-gnu/gz-physics-7/engine-plugins/libgz-physics-dartsim-plugin.so)
+[gz-up] websocket server on port 56237
+[Wrn] [WebsocketServer.cc:566] Partial SSL configuration specified. Please specify: 	<ssl>
+[Err] [WebsocketServer.cc:314] Skipping new connection, limit of 2 has been reached
+[Err] [WebsocketServer.cc:314] Skipping new connection, limit of 2 has been reached

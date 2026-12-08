@@ -1,0 +1,5 @@
+IMAGE                     ID             DISK USAGE   CONTENT SIZE   EXTRA
+r19-eval-codex:jazzy      2c514eb6a132       6.72GB         1.51GB
+r19-eval-codex:ros-free   26f2aa82eecb       2.82GB          629MB   U
+sha256:26f2aa82eecb94072a540c77203f15c1bc7cd60cc42cbe81e952e7180aae2f29 628657015 codex-r19-eval
+sha256:2c514eb6a132925b31480a986614eeddc78c7c76cf0110bf27a7b38847dd1c49 1505752771 codex-r19-eval

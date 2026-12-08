@@ -62,21 +62,55 @@ _network_env_entries() {
   grep -E "^(${bom})?[[:space:]]*(export[[:space:]]+)?${1}([[:space:]]*[:=]|[[:space:]]*(#.*)?$)" "$2"
 }
 
-_reserve_ros_domain() {
+_ros_domain_available() {
+  local reservation="$1" root="$2" target
+  if [[ ! -L "${reservation}" ]]; then
+    [[ ! -e "${reservation}" ]]
+    return
+  fi
+  target="$(readlink -- "${reservation}")" || return 1
+  if [[ "${target}" == "${root}" ]]; then
+    return 0
+  fi
+  if [[ "${target}" != /* ]]; then
+    target="${reservation%/*}/${target}"
+  fi
+  [[ ! -e "${target}" ]] && rm -- "${reservation}" 2>/dev/null
+}
+
+_reserve_ros_domain() (
   local root="$1" preferred="$2" attempts="$3"
-  local offset domain reservation
+  local state_dir="${GZ_ROS_DOMAIN_STATE_DIR:-/var/tmp}"
+  local runtime_dir="${GZ_ROS_DOMAIN_RUNTIME_DIR:-/tmp}"
+  local offset domain name saved runtime lock_fd runtime_created
+  if [[ ! -d "${state_dir}" || ! -d "${runtime_dir}" ]]; then
+    printf '[checkout_identity] ERROR: ROS domain reservation directories must exist.\n' >&2
+    return 1
+  fi
+  exec {lock_fd}<"${state_dir}" || return 1
+  flock -x "${lock_fd}" || return 1
   for ((offset=0; offset<attempts; offset++)); do
     domain=$((1 + (preferred - 1 + offset) % 101))
-    reservation="/tmp/gazebo-ros-domain-${domain}"
-    if [[ "$(readlink -- "${reservation}")" == "${root}" ]] ||
-       ln -sT -- "${root}" "${reservation}" 2>/dev/null; then
-      printf '%s\n' "${domain}"
-      return 0
+    name="gazebo-ros-domain-${domain}"
+    saved="${state_dir}/${name}"
+    runtime="${runtime_dir}/${name}"
+    _ros_domain_available "${saved}" "${root}" &&
+      _ros_domain_available "${runtime}" "${root}" || continue
+    runtime_created=0
+    if [[ "$(readlink -- "${runtime}")" != "${root}" ]]; then
+      ln -sT -- "${root}" "${runtime}" 2>/dev/null || continue
+      runtime_created=1
     fi
+    if [[ ! -L "${saved}" ]] && ! ln -sT -- "${root}" "${saved}"; then
+      if (( runtime_created )); then rm -- "${runtime}"; fi
+      return 1
+    fi
+    printf '%s\n' "${domain}"
+    return 0
   done
   printf '[checkout_identity] ERROR: unable to reserve a ROS domain for %s. Set an unused ROS_DOMAIN_ID in .env.local.\n' "${root}" >&2
   return 1
-}
+)
 
 gazebo_network_defaults() (
   local root env slug domain previous lock_fd machine partition

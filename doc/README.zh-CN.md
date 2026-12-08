@@ -24,6 +24,8 @@
 
 多实例使用 `multi_run -p`，每个实例使用自己的工作副本与不同的 WebSocket 和查看器端口。若要启用跨主机 ROS 2，在仿真端的 `.env.local` 及客户端设置 `ROS_AUTOMATIC_DISCOVERY_RANGE=SUBNET`，并使用相同的 `ROS_DOMAIN_ID`。若也要共享 Gazebo Transport 话题，才让两端使用相同的 `GZ_PARTITION`。修改 `.env.local` 后请重新创建容器。
 
+只要主机 `/var/tmp` 中的自动 ROS 域保留链接仍在，重启后就能沿用已保存的 ID。如果主机对 `/var/tmp` 采用 30 天清理策略，闲置的保留记录可能会被清除。如果其他工作副本已占用保存的域，请在 `.env.local` 中显式设置未使用的 `ROS_DOMAIN_ID`，然后重新创建容器。分配时会回收指向已删除工作副本的保留链接。如果工作副本是在此变更前配置的，请运行一次 `./script/checkout_identity.sh isolate`，将现有的保留记录保存到 `/var/tmp`。请先停止工作副本的容器，再删除工作副本。
+
 | 用途 | 构建 | 运行 |
 |---|---|---|
 | 启动无头仿真 | `just docker build -t headless` | `just docker run -t headless -d` → `just docker exec -t headless gz-up headless` |
@@ -143,6 +145,13 @@ path = "/dev/video0:/dev/video0"
 
 运行 `bash script/ci/gui_runtime.sh`，确认 Gazebo 在 Xvfb 下使用软件 OpenGL 渲染摆锤场景。脚本会将 GUI 截图和日志保存到 `.demo-artifacts/gui-runtime/`。CI 会将这些文件上传为 `gazebo-gui-runtime` 构建产物。
 
+安装 Python 3、pytest、NumPy 和 PyYAML 后，即可在本地运行检查。
+`./script/test --changed` 会根据与 `origin/main` 的共同祖先之间的差异（含未提交的改动）选择检查，`./script/test --all` 则运行所有本地检查。可设置 `GZ_TEST_BASE` 来指定其他比较基准。
+命令会列出选定的分组，并在本地运行 Python 单元测试与 README 检查。构建、Bats 与集成测试由 CI 运行。
+
+运行 `git config core.hooksPath .githooks` 可启用可选的 pre-push hook。它会在临时工作树中对即将推送的提交运行 `script/test --changed`。
+推送新分支时，hook 会使用该远程的本地 main 跟踪引用，找不到时则使用 `origin/main`。
+
 CI 会扫描 `.base` 以外由 Git 跟踪的文本文件，检查组织密钥
 `FORBIDDEN_NAMES` 所列的名称。只有来自 fork 的 PR 可以在无法获取密钥时通过。
 
@@ -161,6 +170,8 @@ CI 会扫描 `.base` 以外由 Git 跟踪的文本文件，检查组织密钥
 <a name="pr-checklist"></a>
 
 ## PR 检查清单
+
+GUI 验收与 CI 维护方式请参阅[贡献指南（繁体中文）](../CONTRIBUTING.md)。
 
 - 运行 `bash script/ci/record_demo.sh`，在本地录制摆锤演示视频。
 - 使用 `gh pr create --attach` 或 `gh pr edit --attach` 附上 `.demo-artifacts/demo.mp4`。参见[录制与附件命令](test/TEST.md#pr-demo-recording)。

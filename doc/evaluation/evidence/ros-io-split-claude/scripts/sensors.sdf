@@ -1,0 +1,83 @@
+<sdf version="1.9">
+  <world name="planar_lidar">
+    <plugin filename="gz-sim-physics-system" name="gz::sim::systems::Physics"/>
+    <plugin filename="gz-sim-scene-broadcaster-system" name="gz::sim::systems::SceneBroadcaster"/>
+    <plugin filename="gz-sim-sensors-system" name="gz::sim::systems::Sensors">
+      <render_engine>ogre2</render_engine>
+    </plugin>
+    <plugin filename="gz-sim-imu-system" name="gz::sim::systems::Imu"/>
+    <light name="sun" type="directional">
+      <direction>0 0 -1</direction>
+    </light>
+    <model name="wall">
+      <static>true</static>
+      <pose>2 0 1 0 0 0</pose>
+      <link name="base">
+        <visual name="wall">
+          <geometry><box><size>0.2 4 2</size></box></geometry>
+        </visual>
+      </link>
+    </model>
+    <model name="instrument">
+      <static>true</static>
+      <pose>0 0 1 0 0 0</pose>
+      <link name="base">
+        <sensor name="lidar" type="gpu_lidar">
+          <topic>/planar_lidar/scan</topic>
+          <always_on>true</always_on>
+          <update_rate>10</update_rate>
+          <lidar>
+            <scan>
+              <horizontal>
+                <samples>32</samples>
+                <resolution>1</resolution>
+                <min_angle>-0.5</min_angle>
+                <max_angle>0.5</max_angle>
+              </horizontal>
+            </scan>
+            <range><min>0.1</min><max>5</max><resolution>0.01</resolution></range>
+          </lidar>
+        </sensor>
+        <sensor name="tilted_lidar" type="gpu_lidar">
+          <topic>/planar_lidar/tilted_scan</topic>
+          <always_on>true</always_on>
+          <update_rate>10</update_rate>
+          <lidar>
+            <scan>
+              <horizontal>
+                <samples>32</samples>
+                <resolution>1</resolution>
+                <min_angle>-0.5</min_angle>
+                <max_angle>0.5</max_angle>
+              </horizontal>
+              <vertical>
+                <samples>1</samples>
+                <min_angle>0.3</min_angle>
+                <max_angle>0.3</max_angle>
+              </vertical>
+            </scan>
+            <range><min>0.1</min><max>5</max><resolution>0.01</resolution></range>
+          </lidar>
+        </sensor>
+      </link>
+    </model>
+    <model name="ground">
+      <static>true</static>
+      <link name="base">
+        <collision name="c"><geometry><plane><normal>0 0 1</normal><size>20 20</size></plane></geometry></collision>
+      </link>
+    </model>
+    <model name="imu_box">
+      <pose>-1 0 0.1 0 0 0</pose>
+      <link name="base">
+        <inertial><mass>1</mass></inertial>
+        <collision name="c"><geometry><box><size>0.2 0.2 0.2</size></box></geometry></collision>
+        <sensor name="imu" type="imu">
+          <topic>/imu_box/imu</topic>
+          <always_on>true</always_on>
+          <update_rate>100</update_rate>
+        </sensor>
+      </link>
+    </model>
+  </world>
+</sdf>

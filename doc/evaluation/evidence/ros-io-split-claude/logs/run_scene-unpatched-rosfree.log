@@ -1,0 +1,2 @@
+script/run_scene.sh: line 4: /opt/ros/jazzy/setup.bash: No such file or directory
+exit=1

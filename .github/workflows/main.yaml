@@ -10,7 +10,52 @@ on:
   workflow_dispatch:
 
 jobs:
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      bats: ${{ steps.scope.outputs.bats }}
+      stream_smoke: ${{ steps.scope.outputs.stream_smoke }}
+      unit: ${{ steps.scope.outputs.unit }}
+      headless_smoke: ${{ steps.scope.outputs.headless_smoke }}
+      stream_visual_e2e: ${{ steps.scope.outputs.stream_visual_e2e }}
+      ros_example: ${{ steps.scope.outputs.ros_example }}
+      gui_runtime: ${{ steps.scope.outputs.gui_runtime }}
+      docs: ${{ steps.scope.outputs.docs }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Select scope groups
+        id: scope
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: python3 script/ci/changed_groups.py >> "$GITHUB_OUTPUT"
+
+  docs:
+    needs: changes
+    if: needs.changes.outputs.docs == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Install pytest
+        run: python3 -m venv "$RUNNER_TEMP/docs-venv" && "$RUNNER_TEMP/docs-venv/bin/pip" install pytest
+      - name: Check translated README headings
+        run: PATH="$RUNNER_TEMP/docs-venv/bin:$PATH" bash script/ci/docs.sh
+
   call-docker-build:
+    needs: changes
+    if: needs.changes.outputs.bats == 'true'
     permissions:
       contents: read
     uses: ycpss91255-lab/base/.github/workflows/build-worker.yaml@v0.43.0-rc9
@@ -73,6 +118,8 @@ jobs:
         run: python3 script/ci/check_forbidden_names.py ${ALLOW_UNSET:+"$ALLOW_UNSET"}
 
   stream-smoke:
+    needs: changes
+    if: needs.changes.outputs.stream_smoke == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:
@@ -85,6 +132,8 @@ jobs:
         run: bash script/ci/stream_smoke.sh
 
   unit:
+    needs: changes
+    if: needs.changes.outputs.unit == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:
@@ -103,6 +152,8 @@ jobs:
         run: ./script/run.sh -t test -- bash script/ci/unit.sh
 
   headless-smoke:
+    needs: changes
+    if: needs.changes.outputs.headless_smoke == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:
@@ -111,6 +162,15 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           persist-credentials: false
+      - name: Check upstream ROS image accounts
+        env:
+          ROS_BASE_IMAGE: osrf/ros:jazzy-desktop-full
+        run: |
+          docker run --rm --entrypoint /bin/sh "$ROS_BASE_IMAGE" -eux -c '
+            test "$(id -u):$(id -g)" = 0:0
+            test "$(id -un 1000):$(id -g ubuntu)" = ubuntu:1000
+            test "$(getent group ubuntu | cut -d: -f3)" = 1000
+          '
       - name: Build the headless image
         run: |
           docker build --target headless --build-arg TEST_TOOLS_IMAGE=scratch \
@@ -138,6 +198,8 @@ jobs:
         run: bash script/ci/scene_recipe_smoke.sh
 
   stream-visual-e2e:
+    needs: changes
+    if: needs.changes.outputs.stream_visual_e2e == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:
@@ -152,6 +214,8 @@ jobs:
         run: bash script/ci/expect_frozen_failure.sh script/ci/stream_visual_e2e.sh
 
   gui-runtime:
+    needs: changes
+    if: needs.changes.outputs.gui_runtime == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:
@@ -172,6 +236,8 @@ jobs:
           path: ${{ runner.temp }}/gazebo-gui-runtime
 
   ros-example:
+    needs: changes
+    if: needs.changes.outputs.ros_example == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:
@@ -205,31 +271,61 @@ jobs:
           fi
           printf 'valid=true\n' >> "$GITHUB_OUTPUT"
 
+  uid-matrix:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Check host UID and GID matrix without a GPU
+        run: script/ci/uid_matrix.sh --no-gpu
+
   ci-rollup:
     name: ci-rollup
     if: always()
-    needs: [commit-attribution, privacy-check, docs-unit, call-docker-build, stream-smoke, unit, headless-smoke, stream-visual-e2e, ros-example, gui-runtime, release-tag]
+    needs: [changes, docs, commit-attribution, privacy-check, docs-unit, call-docker-build, stream-smoke, unit, headless-smoke, stream-visual-e2e, ros-example, gui-runtime, release-tag, uid-matrix]
     runs-on: ubuntu-latest
     permissions: {}
     steps:
-      - name: Require all CI checks
+      - name: Require selected CI checks
         env:
-          PRIVACY: ${{ needs.privacy-check.result }}
+          CHANGES: ${{ needs.changes.result }}
+          DOCS: ${{ needs.docs.result }}
           ATTRIBUTION: ${{ needs.commit-attribution.result }}
           DOCS_UNIT: ${{ needs.docs-unit.result }}
+          PRIVACY: ${{ needs.privacy-check.result }}
+          DOCKER_BUILD_SELECTED: ${{ needs.changes.outputs.bats }}
           DOCKER_BUILD: ${{ needs.call-docker-build.result }}
+          UNIT_SELECTED: ${{ needs.changes.outputs.unit }}
           UNIT: ${{ needs.unit.result }}
+          STREAM_SELECTED: ${{ needs.changes.outputs.stream_smoke }}
           STREAM: ${{ needs.stream-smoke.result }}
+          HEADLESS_SELECTED: ${{ needs.changes.outputs.headless_smoke }}
           HEADLESS: ${{ needs.headless-smoke.result }}
+          VISUAL_SELECTED: ${{ needs.changes.outputs.stream_visual_e2e }}
           VISUAL: ${{ needs.stream-visual-e2e.result }}
+          GUI_RUNTIME_SELECTED: ${{ needs.changes.outputs.gui_runtime }}
           GUI_RUNTIME: ${{ needs.gui-runtime.result }}
+          ROS_EXAMPLE_SELECTED: ${{ needs.changes.outputs.ros_example }}
           ROS_EXAMPLE: ${{ needs.ros-example.result }}
           RELEASE_TAG: ${{ needs.release-tag.result }}
+          UID_MATRIX: ${{ needs.uid-matrix.result }}
         run: |
           result=0
-          for job in ATTRIBUTION PRIVACY DOCS_UNIT DOCKER_BUILD UNIT STREAM HEADLESS VISUAL ROS_EXAMPLE GUI_RUNTIME RELEASE_TAG; do
+          for job in CHANGES DOCS ATTRIBUTION PRIVACY DOCS_UNIT RELEASE_TAG UID_MATRIX; do
             printf '%s=%s\n' "$job" "${!job}"
             if [[ "${!job}" != success ]]; then result=1; fi
+          done
+          for job in DOCKER_BUILD UNIT STREAM HEADLESS VISUAL ROS_EXAMPLE GUI_RUNTIME; do
+            selection=${job}_SELECTED
+            printf '%s=%s (selected=%s)\n' "$job" "${!job}" "${!selection}"
+            case "${!selection}:${!job}" in
+              true:success|false:skipped) ;;
+              *) result=1 ;;
+            esac
           done
           exit "$result"
 

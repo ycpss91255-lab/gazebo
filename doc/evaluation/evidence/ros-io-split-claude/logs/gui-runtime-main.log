@@ -1,0 +1,20 @@
+# gui_runtime.sh at 958cb50, Dockerfile = Dockerfile.rosfree; a = unmodified script, b = ROS source guarded (gui_runtime.sh.diff)
+gui variant=a rc=1 wall=1047s
+gui variant=b rc=0 wall=13s
+== variant a: build steps (devel stage) and test output
+#12 [devel  2/15] RUN /usr/local/libexec/base/apt-retry.sh 4 15 -- apt-get install -y --no-install-recommends         gz-harmonic         g++ libprotobuf-dev         python3-numpy python3-yaml         &&     apt-get clean &&     rm -rf /var/lib/apt/lists/* &&     dpkg-query -W > /usr/local/share/base/packages.txt
+build steps done: 30
+ - InvalidDefaultArgInFrom: Default value for ARG ${TEST_TOOLS_IMAGE} results in empty or invalid base image name (line 616)
+bash: line 1: /opt/ros//setup.bash: No such file or directory
+== variant b: build steps (devel stage) and test output
+#12 [devel  2/15] RUN /usr/local/libexec/base/apt-retry.sh 4 15 -- apt-get install -y --no-install-recommends         gz-harmonic         g++ libprotobuf-dev         python3-numpy python3-yaml         &&     apt-get clean &&     rm -rf /var/lib/apt/lists/* &&     dpkg-query -W > /usr/local/share/base/packages.txt
+build steps done: 11
+ - InvalidDefaultArgInFrom: Default value for ARG ${TEST_TOOLS_IMAGE} results in empty or invalid base image name (line 616)
+Gazebo GUI survived 5s after its first rendered frame; blue=422, orange=466
+.
+1 passed in 8.58s
+== images (before removal)
+gazebo:ros-headless 6.72GB
+gazebo:rosfree-headless 3.1GB
+gazebo:rosfree-stream 3.1GB
+gazebo:rosfree-gui 3.1GB

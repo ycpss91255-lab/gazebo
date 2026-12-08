@@ -1,0 +1,35 @@
+ros-jazzy-gz-launch-vendor	0.0.6-1noble.20261031.140554
+ros-jazzy-ros-gz-bridge	1.0.22-1noble.20260615.142443
+/clock: 2201000000
+/joint_states: (['left_wheel_joint', 'right_wheel_joint'], 2200000000)
+/camera: (640, 480, 'rgb8', 921600)
+/camera_info: (640, 480, 399.78759765625)
+/scan: 360
+/points: (360, 1, 11520)
+/imu: 9.8
+/odom: (0.05939999999684803, -2.2974251946809632e-18)
+/tf: [('warehouse_robot/odom', 'warehouse_robot/base_link')]
+Warehouse robot odometry displacement after ROS Twist: 0.059 m
+JointState-to-Model wire capture exit=0
+header {
+  stamp {
+  }
+  data {
+    key: "frame_id"
+    value: "r19_velocity_only"
+  }
+}
+
+[INFO] [1796749806.145111287] [ros_gz_bridge]: Creating GZ->ROS Bridge: [/world/warehouse_pushback/clock (gz.msgs.Clock) -> /clock (rosgraph_msgs/msg/Clock)] (Lazy 0)
+[INFO] [1796749806.204197305] [ros_gz_bridge]: Creating GZ->ROS Bridge: [/world/warehouse_pushback/model/warehouse_robot/joint_state (gz.msgs.Model) -> /joint_states (sensor_msgs/msg/JointState)] (Lazy 0)
+[INFO] [1796749806.209033383] [ros_gz_bridge]: Creating GZ->ROS Bridge: [/warehouse_robot/camera/color/image_raw (gz.msgs.Image) -> /camera (sensor_msgs/msg/Image)] (Lazy 0)
+[INFO] [1796749806.210319824] [ros_gz_bridge]: Creating GZ->ROS Bridge: [/warehouse_robot/camera/color/camera_info (gz.msgs.CameraInfo) -> /camera_info (sensor_msgs/msg/CameraInfo)] (Lazy 0)
+[INFO] [1796749806.212016044] [ros_gz_bridge]: Creating GZ->ROS Bridge: [/warehouse_robot/lidar/scan (gz.msgs.LaserScan) -> /scan (sensor_msgs/msg/LaserScan)] (Lazy 0)
+[INFO] [1796749806.213353289] [ros_gz_bridge]: Creating GZ->ROS Bridge: [/warehouse_robot/lidar/scan/points (gz.msgs.PointCloudPacked) -> /points (sensor_msgs/msg/PointCloud2)] (Lazy 0)
+[INFO] [1796749806.214680155] [ros_gz_bridge]: Creating GZ->ROS Bridge: [/warehouse_robot/imu (gz.msgs.IMU) -> /imu (sensor_msgs/msg/Imu)] (Lazy 0)
+[INFO] [1796749806.215832395] [ros_gz_bridge]: Creating GZ->ROS Bridge: [/model/warehouse_robot/tf (gz.msgs.Pose_V) -> /tf (tf2_msgs/msg/TFMessage)] (Lazy 0)
+[INFO] [1796749806.219243100] [ros_gz_bridge]: Creating ROS->GZ Bridge: [/cmd_vel (geometry_msgs/msg/Twist) -> /cmd_vel (gz.msgs.Twist)] (Lazy 0)
+[INFO] [1796749806.220595170] [ros_gz_bridge]: Creating ROS->GZ Bridge: [/joint_command (sensor_msgs/msg/JointState) -> /r19/joint_command_model (gz.msgs.Model)] (Lazy 0)
+[INFO] [1796749806.221440002] [ros_gz_bridge]: Creating GZ->ROS Bridge: [/model/warehouse_robot/odometry (gz.msgs.Odometry) -> /odom (nav_msgs/msg/Odometry)] (Lazy 0)
+[INFO] [1796749806.313927069] [ros_gz_bridge]: Passing message from ROS sensor_msgs/msg/JointState to Gazebo gz.msgs.Model (showing msg only once per type)
+[INFO] [1796749807.076201936] [ros_gz_bridge]: Passing message from ROS geometry_msgs/msg/Twist to Gazebo gz.msgs.Twist (showing msg only once per type)
