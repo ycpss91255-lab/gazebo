@@ -1,0 +1,10 @@
+--- a/script/run_scene.sh
++++ b/script/run_scene.sh
+@@ -4,6 +4,6 @@
+ source "$repo/script/network_identity.sh"
+ gazebo_require_network_identity
+ # shellcheck disable=SC1090
+-source "/opt/ros/${ROS_DISTRO:-jazzy}/setup.bash"
++if [[ -n "${ROS_DISTRO:-}" && -r "/opt/ros/${ROS_DISTRO}/setup.bash" ]]; then source "/opt/ros/${ROS_DISTRO}/setup.bash"; fi
+ export PYTHONPATH="$repo/framework${PYTHONPATH:+:$PYTHONPATH}"
+ exec python3 -B -m gz_devkit.run_scene "$@"

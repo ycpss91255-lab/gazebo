@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+root=$(git rev-parse --show-toplevel)
+remote=$1
+git_local_env=$(git rev-parse --local-env-vars)
+while read -r _local_ref local_oid remote_ref remote_oid; do
+  [[ $remote_ref == refs/heads/* && ! $local_oid =~ ^0+$ ]] || continue
+  if [[ $remote_oid =~ ^0+$ ]]; then
+    base=${GZ_TEST_BASE:-refs/remotes/$remote/main}
+    if [[ -z ${GZ_TEST_BASE:-} ]] && ! git rev-parse --verify --quiet "${base}^{commit}" >/dev/null; then
+      base=refs/remotes/origin/main
+    fi
+    if ! git rev-parse --verify --quiet --end-of-options "${base}^{commit}" >/dev/null; then
+      printf 'pre-push: cannot resolve test base %s for %s. Fetch main or set GZ_TEST_BASE to a local commit.\n' \
+        "$base" "$remote" >&2
+      exit 1
+    fi
+  else
+    base=${GZ_TEST_BASE:-$remote_oid}
+  fi
+
+  (
+    snapshot=$(mktemp -d)
+    trap 'git -C "$root" worktree remove --force "$snapshot" || rmdir "$snapshot"' EXIT
+    git -C "$root" worktree add --quiet --detach "$snapshot" "$local_oid"
+    (
+      while read -r name; do unset "$name"; done <<< "$git_local_env"
+      cd "$snapshot"
+      GZ_TEST_BASE=$base ./script/test --changed </dev/null
+    )
+  )
+done

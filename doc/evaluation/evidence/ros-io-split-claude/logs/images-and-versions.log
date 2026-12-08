@@ -1,0 +1,24 @@
+# Image names were recorded as r19-claude/<name>:<tag> on the host; they are written local/r19-claude-<name>:<tag> here.
+# Recorded on core.cyc-nuc-001 before the evaluation images were removed.
+# `docker images` (containerd store): DISK USAGE / CONTENT SIZE, and `docker image inspect --format {{.Size}}` (bytes).
+local/r19-claude-gazebo:ros        disk 6.72GB   content 1505752600
+local/r19-claude-gazebo:rosfree    disk 3.10GB   content  688464689
+local/r19-claude-bridge:jazzy      disk 1.59GB   content  360427613
+osrf/ros:jazzy-desktop-full  disk 6.35GB   content 1422896209
+ros:jazzy-ros-base           disk 1.33GB   content  299243529
+ubuntu:24.04                 disk 119MB    content   29802985
+# Host load during the first ROS-free build (uptime): load average: 27.77, 10.73, 5.07
+#
+# Library versions inside the images:
+# gazebo:ros     /opt/ros/jazzy/opt/gz_sim_vendor/lib       libgz-sim8.so.8.11.0
+# gazebo:ros     /opt/ros/jazzy/opt/gz_msgs_vendor/lib      libgz-msgs10.so.10.3.2
+# gazebo:ros     /opt/ros/jazzy/opt/gz_transport_vendor/lib libgz-transport13.so.13.5.0
+# bridge:jazzy   /opt/ros/jazzy/opt/gz_transport_vendor/lib libgz-transport13.so.13.6.0
+# bridge:jazzy   /opt/ros/jazzy/opt/gz_msgs_vendor/lib      libgz-msgs10.so.10.4.0
+# bridge:jazzy   dpkg: ros-jazzy-gz-transport-vendor 0.0.9-1noble.20261031.122401, ros-jazzy-gz-msgs-vendor 0.0.8-1noble.20261031.121010, ros-jazzy-ros-gz-bridge 1.0.25-1noble.20261105.093704
+# bridge:jazzy   RMW: rmw_fastrtps_cpp (default)
+#
+# Newest vendor gz-sim available to apt in osrf/ros:jazzy-desktop-full (apt-get update; apt-cache policy):
+# ros-jazzy-gz-sim-vendor  Installed: 0.0.10-1noble.20260604.111001  Candidate: 0.0.13-1noble.20261031.125555
+# ros-jazzy-gz-msgs-vendor Installed: 0.0.6-1noble.20260423.060450   Candidate: 0.0.8-1noble.20261031.121010
+# candidate deb ros-jazzy-gz-sim-vendor 0.0.13 contains libgz-sim8.so.8.15.0

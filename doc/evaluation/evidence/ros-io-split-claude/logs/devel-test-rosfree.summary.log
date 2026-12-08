@@ -1,0 +1,83 @@
+#58 0.804 1..66
+#58 1.039 ok 1 run.sh grants the Wayland host ACL to the configured user
+#58 1.245 ok 2 run.sh grants the X11 host ACL under an X11 session
+#58 1.496 ok 3 run.sh defaults to the X11 host ACL when XDG_SESSION_TYPE is unset
+#58 1.739 ok 4 run.sh grants exactly one host ACL per invocation
+#58 1.972 ok 5 run.sh interpolates USER_NAME into the Wayland ACL, not a fixed name
+#58 2.075 ok 6 the base entrypoint orchestrator is installed and executable
+#58 2.143 ok 7 entrypoint.sh is installed and executable
+#58 2.211 ok 8 bash is available on PATH
+#58 2.318 ok 9 entrypoint.sh is installed and executable
+#58 2.381 ok 10 bash is available on PATH
+#58 2.464 not ok 11 gz sim is Gazebo Harmonic (gz-sim 8)
+#58 2.551 not ok 12 gz-launch WebsocketServer plugin is installed
+#58 2.634 not ok 13 ros_gz_bridge is installed
+#58 2.702 ok 14 gz-up is on PATH and executable
+#58 2.802 ok 15 gz-up render-launch renders defaults
+#58 2.893 ok 16 gz-up render-launch injects port and auth key
+#58 2.973 ok 17 gz-up render-launch honors an explicit publication rate
+#58 3.043 ok 18 gz-up rejects a port with a leading zero
+#58 3.118 ok 19 gz-up rejects an out-of-range port
+#58 3.194 ok 20 gz-up rejects an auth key that would need XML escaping
+#58 3.270 ok 21 gz-up rejects an unknown mode
+#58 3.329 ok 22 Gazebo and ROS cache mount parents are writable for the runtime user
+#58 3.417 ok 23 detached stream runs the pinned viewer and stop removes the same name
+#58 3.461 ok 24 viewer hook gates on detached stream, explicit workload and opt-out
+#58 3.497 ok 25 host yaml handles absent files, quoted IP and invalid port
+#58 3.587 ok 26 host values reach the viewer and gz-up with workload env precedence
+#58 3.685 ok 27 same-basename checkouts get distinct identities and shared identity is guarded
+#58 3.891 ok 28 cache directories belong to the host user and a missing bind gets a repair command
+#58 4.578 ok 29 dart selects the installed dartsim plugin and resolves a mounted model
+#58 4.675 ok 30 viewer startup calls Docker with effective settings and stops only its project viewer
+#58 4.799 ok 31 viewer starts for the equals form of the stream target
+#58 4.848 ok 32 viewer pull failure removes the stream container and names both images
+#58 5.215 ok 33 pre-run warns when an operator volume list drops repository mounts
+#58 5.324 ok 34 installed run wrapper accepts the equals form in the flat tooling layout
+#58 5.372 ok 35 visual CI fails before recording when the pinned viewer tag is missing
+#58 5.472 ok 36 the reproducibility manifest is complete
+#58 5.555 ok 37 the manifest names the base image this stage was built from
+#58 5.618 ok 38 the manifest's digest field does not contradict the reference
+#58 5.705 ok 39 the manifest records package versions, not just package names
+#58 5.940 ok 40 build.sh -h exits 0
+#58 6.094 ok 41 build.sh --help exits 0
+#58 6.240 ok 42 build.sh -h prints usage
+#58 6.465 ok 43 build.sh -h describes auto-apply default (no stale 'warn on drift', #365)
+#58 6.613 ok 44 run.sh -h exits 0
+#58 6.772 ok 45 run.sh --help exits 0
+#58 6.927 ok 46 run.sh -h prints usage
+#58 7.143 ok 47 run.sh -h describes auto-apply default (no stale 'warn on drift', #365)
+#58 7.292 ok 48 exec.sh -h exits 0
+#58 7.438 ok 49 exec.sh --help exits 0
+#58 7.588 ok 50 exec.sh -h prints usage
+#58 7.730 ok 51 stop.sh -h exits 0
+#58 7.883 ok 52 stop.sh --help exits 0
+#58 8.041 ok 53 stop.sh -h prints usage
+#58 8.204 ok 54 build.sh detects zh from LANG=zh_TW.UTF-8
+#58 8.364 ok 55 build.sh detects ja from LANG=ja_JP.UTF-8
+#58 8.527 ok 56 build.sh defaults to en for LANG=en_US.UTF-8
+#58 8.700 ok 57 build.sh SETUP_LANG overrides LANG
+#58 8.872 ok 58 build.sh --help --lang zh-TW prints zh-TW usage (#222)
+#58 9.041 ok 59 build.sh --help --lang zh-CN prints zh-CN usage (#222)
+#58 9.217 ok 60 build.sh --help --lang ja prints ja usage (#222)
+#58 9.380 ok 61 run.sh --help --lang zh-TW prints zh-TW usage (#222)
+#58 9.548 ok 62 run.sh --help --lang ja prints ja usage (#222)
+#58 9.718 ok 63 exec.sh --help --lang zh-TW prints zh-TW usage (#222)
+#58 9.879 ok 64 exec.sh --help --lang ja prints ja usage (#222)
+#58 10.04 ok 65 stop.sh --help --lang zh-TW prints zh-TW usage (#222)
+#58 10.19 ok 66 stop.sh --help --lang ja prints ja usage (#222)
+#58 2.465 # (from function `assert_success' in file /usr/lib/bats/bats-assert/src/assert_success.bash, line 42,
+#58 2.465 #  in test file //smoke_test/gazebo_env.bats, line 30)
+#58 2.467 #   `assert_success' failed
+#58 2.467 # -- command failed --
+#58 2.467 # status : 1
+#58 2.553 # (from function `assert_success' in file /usr/lib/bats/bats-assert/src/assert_success.bash, line 42,
+#58 2.554 #  in test file //smoke_test/gazebo_env.bats, line 36)
+#58 2.555 #   `assert_success' failed
+#58 2.556 # -- command failed --
+#58 2.556 # status : 1
+#58 2.635 # (from function `assert' in file /usr/lib/bats/bats-assert/src/assert.bash, line 40,
+#58 2.635 #  in test file //smoke_test/gazebo_env.bats, line 43)
+#58 2.636 #   `assert [ -d "/opt/ros/${ROS_DISTRO}/share/ros_gz_bridge" ]' failed
+#58 2.637 # -- assertion failed --
+#58 2.637 # expression : [ -d /opt/ros//share/ros_gz_bridge ]
+ERROR: failed to build: failed to solve: process "/bin/bash -x -euo pipefail -c bats /smoke_test/" did not complete successfully: exit code: 1

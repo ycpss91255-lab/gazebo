@@ -244,6 +244,19 @@ See [TEST.md](doc/test/TEST.md) and [organization setup](doc/ORG_SETUP.md).
 
 Run `bash script/ci/gui_runtime.sh` to verify that Gazebo renders the pendulum world under Xvfb with software OpenGL. The script saves the GUI screenshot and logs to `.demo-artifacts/gui-runtime/`. CI uploads them as the `gazebo-gui-runtime` artifact.
 
+Install Python 3, pytest, NumPy, and PyYAML to run the hosted checks locally.
+Run `./script/test --changed` to select checks from the merge base with
+`origin/main`, including uncommitted changes, or `./script/test --all` to run
+all hosted checks. Set `GZ_TEST_BASE` to compare against another ref.
+The command lists the selected groups and runs the Python unit and README
+checks locally. The build, Bats, and integration groups run in CI.
+
+Enable the optional pre-push hook with `git config core.hooksPath .githooks`.
+It runs `script/test --changed` on the commits being pushed in a temporary
+worktree.
+For a new branch, the hook uses the remote’s local main tracking ref and
+falls back to `origin/main`.
+
 <a name="release-tags"></a>
 
 ## Release tags
