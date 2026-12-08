@@ -143,6 +143,12 @@ path = "/dev/video0:/dev/video0"
 
 运行 `bash script/ci/gui_runtime.sh`，确认 Gazebo 在 Xvfb 下使用软件 OpenGL 渲染摆锤场景。脚本会将 GUI 截图和日志保存到 `.demo-artifacts/gui-runtime/`。CI 会将这些文件上传为 `gazebo-gui-runtime` 构建产物。
 
+<a name="release-tags"></a>
+
+## 发布标签
+
+推送以 `v` 开头的标签会运行 CI。只有 `vX.Y.Z` 和 `vX.Y.Z-rcN` 能在 CI 通过后启动发布任务。标签格式错误会导致 CI 失败。
+
 <a name="pr-checklist"></a>
 
 ## PR 检查清单
