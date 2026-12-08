@@ -12,6 +12,7 @@ while (( $# )); do
   esac
 done
 [[ "$target" == stream && "$detach" == 1 ]] || exit 0
+[[ ${GZ_SKIP_STREAM_POST_RUN:-0} != 1 ]] || exit 0
 
 repo_root="${FILE_PATH:-$(pwd -P)}"
 # shellcheck source=/dev/null
@@ -23,7 +24,6 @@ project_name='' user_name='' viewer_name=''
 viewer_identity "$repo_root"
 
 host_yaml="$repo_root/config/host.yaml"
-if [[ ${GZ_SKIP_STREAM_POST_RUN:-0} == 1 && ! -e "$host_yaml" ]]; then exit 0; fi
 host=$(resolve_public_ip "$host_yaml")
 serve=$(resolve_port "$host_yaml" serve)
 settings=$(host_stream_settings "$host_yaml")
