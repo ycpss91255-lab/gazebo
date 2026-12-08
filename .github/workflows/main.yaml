@@ -98,6 +98,8 @@ jobs:
             -t gazebo:headless-ci .
           echo 'GZ_HEADLESS_IMAGE=gazebo:headless-ci' >> "$GITHUB_ENV"
           echo 'GZ_RECIPE_IMAGE=gazebo:headless-ci' >> "$GITHUB_ENV"
+      - name: Verify default ROS and Gazebo network isolation
+        run: bash script/ci/network_isolation.sh
       - name: Verify time, signals, camera frames, and ROS drive
         run: bash script/ci/headless_smoke.sh
       - name: Reject a frozen headless workload

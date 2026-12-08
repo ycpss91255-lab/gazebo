@@ -9,6 +9,13 @@ setup() {
   export POST_RUN_DRYRUN=1
 }
 
+teardown() {
+  local reservation
+  for reservation in /tmp/gazebo-ros-domain-*; do
+    if [[ "$(readlink -- "$reservation")" == "$BATS_TEST_TMPDIR/"* ]]; then rm -- "$reservation"; fi
+  done
+}
+
 @test "detached stream runs the pinned viewer and stop removes the same name" {
   run bash "$repo/script/hooks/post/run.sh" -t stream -d
   [ "$status" -eq 0 ]
@@ -110,6 +117,9 @@ YAML
   mkdir "$FILE_PATH/sim_asset"
   run bash "$repo/script/hooks/pre/run.sh" -t headless -d
   [ "$status" -eq 0 ]
+  grep -Eq '^ROS_DOMAIN_ID=([1-9][0-9]?|10[01])$' "$FILE_PATH/.env.local"
+  grep -Fx 'ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST' "$FILE_PATH/.env.local"
+  grep -Eq '^GZ_PARTITION=gazebo-[a-f0-9]+$' "$FILE_PATH/.env.local"
 }
 
 @test "dart selects the installed dartsim plugin and resolves a mounted model" {
@@ -139,6 +149,7 @@ SH
   chmod +x "$FILE_PATH/bin/gz" "$FILE_PATH/bin/sed"
   printf 'physics_engine: dart\n' > "$FILE_PATH/config/host.yaml"
   run env ROS_DISTRO= PATH="$FILE_PATH/bin:$PATH" GZ_WORLD=custom.sdf \
+    ROS_DOMAIN_ID=42 ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST GZ_PARTITION=test-dart \
     GZ_TEST_SNAPSHOT="$FILE_PATH/first-snapshot" \
     MODEL_PATH="$FILE_PATH/sim_asset" GZ_HOST_CONFIG="$FILE_PATH/config/host.yaml" \
     bash "$repo/script/gz-up.sh" headless

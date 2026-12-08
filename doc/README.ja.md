@@ -20,7 +20,9 @@
 
 ## クイックスタート
 
-チェックアウトごとに `./script/checkout_identity.sh isolate` を実行し、イメージ名とプロジェクト名を設定します。コンテナを起動した後で `just docker exec -t stream gz-up stream` を実行します。複数のインスタンスには `multi_run -p` を使い、各 `.env.local` に異なる `GZ_PARTITION`、`ROS_DOMAIN_ID` とポートを設定します。
+チェックアウトごとに `./script/checkout_identity.sh isolate` を実行し、イメージ名とプロジェクト名を設定します。このコマンドは、チェックアウト固有の `GZ_PARTITION` と `ROS_DOMAIN_ID`（1～101）、および `ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST` を `.env.local` に補います。`just docker run` も起動時に不足する設定を補います。コンテナを起動した後で `just docker exec -t stream gz-up stream` を実行します。
+
+複数のインスタンスには `multi_run -p` を使い、インスタンスごとに別のチェックアウトと WebSocket・ビューアーポートを使用します。ホスト間で ROS 2 を使う場合は、シミュレーターの `.env.local` とクライアントに `ROS_AUTOMATIC_DISCOVERY_RANGE=SUBNET` と同じ `ROS_DOMAIN_ID` を設定します。Gazebo Transport のトピックも共有する場合は、両側で `GZ_PARTITION` をそろえます。`.env.local` を変更した後はコンテナを作り直してください。
 
 | 用途 | ビルド | 実行 |
 |---|---|---|

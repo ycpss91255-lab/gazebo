@@ -20,7 +20,9 @@
 
 ## 快速開始
 
-先執行 `./script/checkout_identity.sh isolate`，為各工作副本設定獨立的映像與專案名稱。容器啟動後，透過 `just docker exec -t stream gz-up stream` 啟動模擬。多實例使用 `multi_run -p`，並在各自的 `.env.local` 設定不同的 `GZ_PARTITION`、`ROS_DOMAIN_ID` 與連接埠。
+先執行 `./script/checkout_identity.sh isolate`，為各工作副本設定獨立的映像與專案名稱。指令也會將各工作副本專用的 `GZ_PARTITION`、`ROS_DOMAIN_ID`（1–101）和 `ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST` 補入 `.env.local`。啟動容器時，`just docker run` 也會補入缺少的設定。接著透過 `just docker exec -t stream gz-up stream` 啟動模擬。
+
+多實例使用 `multi_run -p`，每個實例使用自己的工作副本與不同的 WebSocket 和檢視器連接埠。若要啟用跨主機 ROS 2，在模擬端的 `.env.local` 及用戶端設定 `ROS_AUTOMATIC_DISCOVERY_RANGE=SUBNET`，並使用相同的 `ROS_DOMAIN_ID`。若也要共享 Gazebo Transport 主題，才讓兩端使用相同的 `GZ_PARTITION`。修改 `.env.local` 後請重建容器。
 
 | 用途 | 建置 | 執行 |
 |---|---|---|

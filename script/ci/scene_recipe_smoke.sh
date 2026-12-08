@@ -5,10 +5,14 @@ checkout=$PWD
 scratch=$(mktemp -d)
 image=""
 cleanup() {
+  local reservation
   if [[ -f compose.yaml && -f .env.generated && "$PWD" == "$scratch/"* ]]; then
     ./script/stop.sh || true
   fi
   if [[ -n "$image" ]]; then docker image rm "$image" >/dev/null || true; fi
+  for reservation in /tmp/gazebo-ros-domain-*; do
+    if [[ "$(readlink -- "$reservation")" == "$scratch/"* ]]; then rm -- "$reservation"; fi
+  done
   rm -rf -- "$scratch"
 }
 trap cleanup EXIT
@@ -22,14 +26,13 @@ for layout in repo-root workspace-src; do
   ./script/checkout_identity.sh isolate
   sed -i '0,/^source = "\${WS_PATH}"$/s|^source = "\${WS_PATH}"$|source = "'"$workspace"'"|' setup.toml
   ./script/setup.sh apply
-  printf 'GZ_PARTITION=gazebo-recipe-%s-%s\nROS_DOMAIN_ID=%s\n' \
-    "$$" "$layout" "$((RANDOM % 102))" >> .env.local
   if [[ -n "${GZ_RECIPE_IMAGE:-}" ]]; then
     image=$(./script/checkout_identity.sh show | sed -n 's/^image: *\(.*\):<stage>$/\1:headless/p')
     docker tag "$GZ_RECIPE_IMAGE" "$image"
   else
     ./script/build.sh -t headless
   fi
+  rm -- .env.local
   ./script/run.sh -t headless -d
   timeout 60 just run scene example/worlds/pendulum.sdf --driver test/integration/recipe_driver.py |
     grep -F 'Scene recipe booted pendulum'
