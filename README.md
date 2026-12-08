@@ -254,6 +254,8 @@ Push a `vX.Y.Z-rcN` tag and wait for its Main CI/CD run to succeed. Then push `v
 
 ## PR checklist
 
+See the [contribution guide](CONTRIBUTING.md) for GUI acceptance and CI maintenance (Traditional Chinese).
+
 - Record the pendulum demo locally with `bash script/ci/record_demo.sh`.
 - Attach `.demo-artifacts/demo.mp4` with `gh pr create --attach` or
   `gh pr edit --attach`. See the [recording and attachment commands](doc/test/TEST.md#pr-demo-recording).
