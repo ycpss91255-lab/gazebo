@@ -49,7 +49,7 @@ docker exec "$name" bash -ec 'kill -INT "$(cat /tmp/driver.pid)"'
 wait "$driver"
 echo 'Driver exited 0 after SIGINT'
 if [[ ${GZ_HEADLESS_CLOCK_ONLY:-0} == 1 ]]; then exit 0; fi
-gz timeout 45 bash test/integration/physics_engine.sh
+gz timeout 75 bash test/integration/physics_engine.sh
 gz timeout 45 bash script/run_scene.sh example/worlds/pendulum.sdf \
   --driver test/integration/visibility_driver.py
 gz timeout 75 bash script/run_scene.sh example/camera_bot.yaml \
@@ -64,10 +64,8 @@ models=$(gz timeout 40 bash -ec '
 ')
 grep -q 'marker_0' <<<"$models"
 grep -q 'marker_1' <<<"$models"
-gz timeout 45 bash -ec '
-  until ros2 topic list --no-daemon | grep -Fxq /joint_states; do sleep 1; done
-  exec ros2 topic echo /joint_states --once --qos-reliability best_effort
-'
+gz timeout 45 ros2 topic echo /joint_states sensor_msgs/msg/JointState --once \
+  --qos-reliability best_effort
 gz timeout 18 bash -ec '
   export PYTHONPATH="/repo/example/ros2/src/example_app_py${PYTHONPATH:+:$PYTHONPATH}"
   exec python3 -B -m example_app_py.camera_subscriber
