@@ -57,4 +57,4 @@ Gazebo's scene geometry and poses in the browser.
 | 6.7 | Headless smoke | Present | script/ci/headless_smoke.sh |
 | 6.8 | Base version monitor | Present | .github/workflows/base-version-monitor.yaml |
 | 7.1 | Localized READMEs | Present | test/ci/test_readme_headings.py |
-| 7.2 | Test guide, changelog, architecture, ADRs | Present | doc/test/TEST.md, doc/changelog, architecture above, doc/adr |
+| 7.2 | Test guide, changelog, architecture, ADRs | Present | doc/test/TEST.md, doc/changelog, [Architecture](ARCHITECTURE.md), doc/adr |

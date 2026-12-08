@@ -31,6 +31,7 @@ with socket.socket() as sock:
 printf 'Testing WebSocket on port %s with GZ_PARTITION=%s\n' "${port}" "${container}"
 docker run -d --init --label owner=gazebo-ci --name "${container}" --network host \
   -e "ROS_DOMAIN_ID=${ros_domain_id}" -e "GZ_PARTITION=${container}" -e "GZ_WS_PORT=${port}" \
+  -e GZ_WS_MAX_CONNECTIONS=1 \
   -e GZ_WORLD=pendulum.sdf -e GZ_RUN=1 -e GZ_PHYSICS_ENGINE=dart \
   -e MODEL_PATH=/smoke/sim_asset \
   -e GZ_SIM_RESOURCE_PATH=/smoke/models \
@@ -78,4 +79,4 @@ if [[ "${spawn}" != 'data: true' ]]; then
 fi
 
 node "${probe_dir}/probe.mjs" "ws://127.0.0.1:${port}" \
-  models/gz_smoke_mesh/meshes/tetrahedron.obj
+  models/gz_smoke_mesh/meshes/tetrahedron.obj --check-connection-limit

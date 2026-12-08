@@ -52,7 +52,12 @@ def decode(kind, msg):
         row = np.nan_to_num(ranges[len(ranges) // 2], nan=msg['rangeMax'],
                             posinf=msg['rangeMax'], neginf=msg.get('rangeMin', 0))
         return {'ranges': row, 'angles': angles}
-    vertical = msg.get('verticalAngleMin', 0) + np.arange(len(ranges)) * msg.get('verticalAngleStep', 0)
+    if len(ranges) == 1:
+        # Harmonic reports a NaN vertical step for single-row scans.
+        vertical = np.zeros(1)
+    else:
+        vertical = (msg.get('verticalAngleMin', 0)
+                    + np.arange(len(ranges)) * msg.get('verticalAngleStep', 0))
     horizontal, vertical = np.meshgrid(angles, vertical)
     mask = np.isfinite(ranges) & (ranges > 0)
     distance = ranges[mask]

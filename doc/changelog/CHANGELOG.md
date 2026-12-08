@@ -31,6 +31,11 @@
 - CI requires the Python unit suite and exercises the run-then-exec stream flow.
 
 ### Fixed
+- Native planar GPU lidar produces finite 3D points on the sensor’s XY plane.
+- The stream launcher compensates for Harmonic’s WebSocket connection count.
+- Detached stream startup accepts `--target=stream` and reports how to override
+  an unavailable viewer image.
+- Pre-run checks warn when an operator volume list drops repository mounts.
 
 - Scene launches from checkouts at `<workspace>/src/gazebo`.
 - Startup fails when Gazebo cannot confirm the requested physics library.
