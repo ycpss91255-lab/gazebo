@@ -5,6 +5,8 @@ import json
 import subprocess
 from threading import Thread
 
+from .output_hub import Reading
+
 
 def _xyz(value):
     return [value.get(axis, 0) for axis in 'xyz']
@@ -67,6 +69,15 @@ def decode(kind, msg):
                             distance * np.sin(pitch)))
 
 
+def decode_reading(kind, message):
+    data = decode(kind, message)
+    stamp = message.get("header", {}).get("stamp")
+    if stamp is None:
+        return data
+    seconds = int(stamp.get("sec", 0)) + int(stamp.get("nsec", 0)) / 1_000_000_000
+    return Reading(data, seconds, None, False)
+
+
 class TopicReader:
     """Subscribe on first read, then retain only the latest packet."""
 
@@ -123,4 +134,4 @@ class TopicReader:
         if message is self.delivered:
             return None
         self.delivered = message
-        return decode(self.sensor.kind, message)
+        return decode_reading(self.sensor.kind, message)

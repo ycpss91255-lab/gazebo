@@ -161,10 +161,22 @@ may return a cleanup function. See the Jazzy packages below.
 
 In a driver, call `out = self.setup_output()` and
 `out.register(callback, kinds=["rgb"])`, then call `out.step(stamp)` from
-your loop with the frame timestamp in seconds. A callback receives
-`Frame(name, kind, stamp, data)`. Kinds include RGB uint8 (H,W,3), depth
-float32 (H,W), joint state, IMU (quaternion w,x,y,z), and 2D or 3D lidar.
-Use `GZ_OUTPUT_MODE=python` (default).
+your loop. Supply a simulation timestamp in seconds and, if available, the
+current step with `out.step(stamp, physics_step=step)`. A callback receives
+`Frame(name, kind, stamp, data, physics_step, stamp_estimated)`. Kinds include
+RGB uint8 (H,W,3), depth float32 (H,W), joint state, IMU (quaternion w,x,y,z),
+and 2D or 3D lidar. Use `GZ_OUTPUT_MODE=python` (default).
+
+Gazebo sensor messages with a header timestamp report that sample time with
+`stamp_estimated=False`. Their headers carry no physics step, so
+`physics_step` is `None`. For readers that supply only data, the frame uses the
+caller's time and optional step and sets `stamp_estimated=True`.
+
+The equivalent fields are part of [Isaac's Python callback API](https://github.com/ycpss91255-lab/isaac/blob/fd987abfd2e0e0e8052edf4e7de42125ddcb5034/framework/isaac_devkit/output_hub.py#L41-L49).
+Browser metadata is N/A for this comparison. The reference viewer configures
+an HTML video element for the incoming WebRTC media in
+[`packages/stream-core/src/buildStreamConfig.js:44`](https://github.com/ycpss91255-lab/omniverse_web_viewer/blob/364b39af9ab3d3aef08a42364c202cf1cfeb9547/packages/stream-core/src/buildStreamConfig.js#L44).
+
 
 <a name="container-permissions"></a>
 
