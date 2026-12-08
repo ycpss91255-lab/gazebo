@@ -115,15 +115,31 @@ YAML
 @test "dart selects the installed dartsim plugin and resolves a mounted model" {
   mkdir -p "$FILE_PATH/bin" "$FILE_PATH/sim_asset"
   touch "$FILE_PATH/sim_asset/custom.sdf"
+  cat > "$FILE_PATH/bin/sed" <<'SH'
+#!/bin/bash
+# Let the stub server finish just after the first diagnostic snapshot.
+if [[ "$1" == -E && "$2" == *x1b* && ! -e "$GZ_TEST_SNAPSHOT" ]]; then
+  /usr/bin/sed "$@"
+  touch "$GZ_TEST_SNAPSHOT"
+  sleep 0.5
+else
+  exec /usr/bin/sed "$@"
+fi
+SH
   cat > "$FILE_PATH/bin/gz" <<'SH'
 #!/bin/bash
+for ((attempt = 0; attempt < 50; attempt++)); do
+  if [[ -e "$GZ_TEST_SNAPSHOT" ]]; then break; fi
+  sleep 0.02
+done
 printf '%s\n' "$@"
 echo '[Dbg] [Physics.cc:906] Loaded [gz::physics::dartsim::Plugin] from library [/lib/libgz-physics-dartsim-plugin.so]'
 echo '[Msg] Serving world names on [/gazebo/worlds]'
 SH
-  chmod +x "$FILE_PATH/bin/gz"
+  chmod +x "$FILE_PATH/bin/gz" "$FILE_PATH/bin/sed"
   printf 'physics_engine: dart\n' > "$FILE_PATH/config/host.yaml"
   run env ROS_DISTRO= PATH="$FILE_PATH/bin:$PATH" GZ_WORLD=custom.sdf \
+    GZ_TEST_SNAPSHOT="$FILE_PATH/first-snapshot" \
     MODEL_PATH="$FILE_PATH/sim_asset" GZ_HOST_CONFIG="$FILE_PATH/config/host.yaml" \
     bash "$repo/script/gz-up.sh" headless
   [ "$status" -eq 0 ]
