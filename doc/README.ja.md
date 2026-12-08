@@ -153,6 +153,7 @@ path = "/dev/video0:/dev/video0"
 コマンドは選択したグループを表示し、Python の単体テストと README の検査をローカルで実行します。ビルド、Bats、統合テストは CI で実行します。
 
 任意の pre-push フックを有効にするには `git config core.hooksPath .githooks` を実行します。フックは一時的なワークツリーで、プッシュ対象のコミットに対して `script/test --changed` を実行します。
+新しいブランチのプッシュ時は、リモートの main を追跡するローカル参照を使い、見つからない場合は `origin/main` を使います。
 
 <a name="pr-checklist"></a>
 

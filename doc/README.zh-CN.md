@@ -146,6 +146,7 @@ path = "/dev/video0:/dev/video0"
 命令会列出选定的分组，并在本地运行 Python 单元测试与 README 检查。构建、Bats 与集成测试由 CI 运行。
 
 运行 `git config core.hooksPath .githooks` 可启用可选的 pre-push hook。它会在临时工作树中对即将推送的提交运行 `script/test --changed`。
+推送新分支时，hook 会使用该远程的本地 main 跟踪引用，找不到时则使用 `origin/main`。
 
 <a name="pr-checklist"></a>
 

@@ -231,6 +231,8 @@ checks locally. The build, Bats, and integration groups run in CI.
 Enable the optional pre-push hook with `git config core.hooksPath .githooks`.
 It runs `script/test --changed` on the commits being pushed in a temporary
 worktree.
+For a new branch, the hook uses the remote’s local main tracking ref and
+falls back to `origin/main`.
 
 <a name="pr-checklist"></a>
 

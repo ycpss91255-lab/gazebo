@@ -8,6 +8,14 @@ while read -r _local_ref local_oid remote_ref remote_oid; do
   [[ $remote_ref == refs/heads/* && ! $local_oid =~ ^0+$ ]] || continue
   if [[ $remote_oid =~ ^0+$ ]]; then
     base=${GZ_TEST_BASE:-refs/remotes/$remote/main}
+    if [[ -z ${GZ_TEST_BASE:-} ]] && ! git rev-parse --verify --quiet "${base}^{commit}" >/dev/null; then
+      base=refs/remotes/origin/main
+    fi
+    if ! git rev-parse --verify --quiet --end-of-options "${base}^{commit}" >/dev/null; then
+      printf 'pre-push: cannot resolve test base %s for %s. Fetch main or set GZ_TEST_BASE to a local commit.\n' \
+        "$base" "$remote" >&2
+      exit 1
+    fi
   else
     base=${GZ_TEST_BASE:-$remote_oid}
   fi

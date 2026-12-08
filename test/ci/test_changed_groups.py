@@ -14,7 +14,12 @@ ALL = 'unit,bats,headless-smoke,stream-smoke,stream-visual-e2e,gui-runtime,ros-e
     ('pull_request', b'framework/gz_devkit/driver.py\0', ALL),
     ('pull_request', b'test/ci/test_driver.py\0', 'unit,docs'),
     ('pull_request', b'test/bats/smoke/shared/gazebo_env.bats\0', 'bats,docs'),
-    ('pull_request', b'script/ci/headless_smoke.sh\0', 'headless-smoke,docs'),
+    ('pull_request', b'script/ci/headless_smoke.sh\0', 'unit,headless-smoke,docs'),
+    ('pull_request', b'script/ci/scene_recipe_smoke.sh\0', 'unit,headless-smoke,docs'),
+    ('pull_request', b'script/ci/stream_smoke.sh\0', 'unit,stream-smoke,docs'),
+    ('pull_request', b'script/ci/record_pendulum.sh\0', 'unit,stream-visual-e2e,docs'),
+    ('pull_request', b'test/e2e/record_scene.mjs\0', 'unit,stream-visual-e2e,docs'),
+    ('pull_request', b'script/ci/gui_runtime.sh\0', 'unit,gui-runtime,docs'),
     ('pull_request', b'script/ci/stream_probe/probe.mjs\0', 'stream-smoke,stream-visual-e2e,docs'),
     ('pull_request', b'script/ci/stream_visual_e2e.sh\0', 'stream-visual-e2e,docs'),
     ('pull_request', b'test/gui/test_gui_runtime.py\0', 'gui-runtime,docs'),
@@ -73,3 +78,39 @@ def test_test_entrypoint_runs_selected_hosted_checks(flag, expected, tmp_path):
     assert f'Selected CI groups: {expected}' in result.stdout
     assert 'docs-ran' in result.stdout
     assert ('unit-ran' in result.stdout) == (flag == '--all')
+
+
+@pytest.mark.parametrize(('target', 'tracking_ref', 'expected'), [
+    ('upstream', 'refs/remotes/upstream/main', 'refs/remotes/upstream/main'),
+    ('file:///gazebo.git', 'refs/remotes/origin/main', 'refs/remotes/origin/main'),
+    ('file:///gazebo.git', None, None),
+])
+def test_new_branch_pre_push_base(tmp_path, target, tracking_ref, expected):
+    env = os.environ.copy()
+    env.pop('GZ_TEST_BASE', None)
+
+    def git(*args):
+        return subprocess.check_output(['git', *args], cwd=tmp_path, env=env, text=True).strip()
+
+    git('init', '-q')
+    (tmp_path / 'script').mkdir()
+    entry = tmp_path / 'script/test'
+    entry.write_text('printf "%s %s\\n" "$GZ_TEST_BASE" "$1"\n')
+    entry.chmod(0o755)
+    git('add', '.')
+    git('-c', 'user.name=Test', '-c', 'user.email=test', 'commit', '-qm', 'Initial')
+    head = git('rev-parse', 'HEAD')
+    if tracking_ref:
+        git('update-ref', tracking_ref, head)
+
+    result = subprocess.run(
+        ['bash', str(ROOT / '.githooks/pre-push'), target], cwd=tmp_path,
+        input=f'HEAD {head} refs/heads/new {"0" * len(head)}\n',
+        capture_output=True, text=True, env=env,
+    )
+    if expected:
+        assert result.returncode == 0, result.stderr
+        assert result.stdout.strip() == f'{expected} --changed'
+    else:
+        assert result.returncode != 0
+        assert 'set GZ_TEST_BASE' in result.stderr

@@ -146,6 +146,7 @@ path = "/dev/video0:/dev/video0"
 指令會列出選定的群組，並在本機執行 Python 單元測試與 README 檢查。建置、Bats 與整合測試由 CI 執行。
 
 執行 `git config core.hooksPath .githooks` 可啟用選用的 pre-push hook。它會在暫存工作樹中對即將推送的提交執行 `script/test --changed`。
+推送新分支時，hook 會使用該遠端的本機 main 追蹤參照，找不到時則使用 `origin/main`。
 
 <a name="pr-checklist"></a>
 

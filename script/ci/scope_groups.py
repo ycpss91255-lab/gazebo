@@ -14,14 +14,15 @@ _DOCS = (
 _PATH_RULES = (
     (("unit",), ("test/ci/*", "script/ci/unit.sh")),
     (("bats",), ("test/bats/*",)),
-    (("headless-smoke",), (
-        "script/ci/headless_smoke.sh", "script/ci/scene_recipe_smoke.sh", "test/integration/*",
-    )),
-    (("stream-smoke",), ("script/ci/stream_smoke.sh",)),
-    (("stream-visual-e2e",), ("script/ci/stream_visual_e2e.sh", "script/ci/record_pendulum.sh", "test/e2e/*")),
+    (("unit", "headless-smoke"), ("script/ci/headless_smoke.sh", "script/ci/scene_recipe_smoke.sh")),
+    (("headless-smoke",), ("test/integration/*",)),
+    (("unit", "stream-smoke"), ("script/ci/stream_smoke.sh",)),
+    (("unit", "stream-visual-e2e"), ("script/ci/record_pendulum.sh", "test/e2e/*")),
+    (("stream-visual-e2e",), ("script/ci/stream_visual_e2e.sh",)),
     (("stream-smoke", "stream-visual-e2e"), ("script/ci/stream_probe/*",)),
     (("headless-smoke", "ros-example"), ("example/ros2/src/*",)),
-    (("gui-runtime",), ("script/ci/gui_runtime.sh", "test/gui/*")),
+    (("unit", "gui-runtime"), ("script/ci/gui_runtime.sh",)),
+    (("gui-runtime",), ("test/gui/*",)),
     (("ros-example",), ("script/ci/ros_example.sh", "example/ros2/*")),
 )
 
