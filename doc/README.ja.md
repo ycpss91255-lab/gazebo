@@ -32,9 +32,9 @@
 
 ## クイックスタート
 
-チェックアウトごとに `./script/checkout_identity.sh isolate` を実行し、イメージ名とプロジェクト名を設定します。このコマンドは、チェックアウト固有の `GZ_PARTITION` と `ROS_DOMAIN_ID`（1～101）、および `ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST` を `.env.local` に補います。`just docker run` も起動時に不足する設定を補います。コンテナを起動した後で `just docker exec -t stream gz-up stream` を実行します。
+チェックアウトごとに `./script/checkout_identity.sh isolate` を実行し、イメージ名とプロジェクト名を設定します。このコマンドは、チェックアウト固有の `GZ_PARTITION` と `ROS_DOMAIN_ID`（1～101）、`ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST`、および Gazebo Transport のループバック設定 `GZ_IP=127.0.0.1` を `.env.local` に補います。`just docker run` も起動時に不足する設定を補います。コンテナを起動した後で `just docker exec -t stream gz-up stream` を実行します。
 
-複数のインスタンスには `multi_run -p` を使い、インスタンスごとに別のチェックアウトと WebSocket・ビューアーポートを使用します。ホスト間で ROS 2 を使う場合は、シミュレーターの `.env.local` とクライアントに `ROS_AUTOMATIC_DISCOVERY_RANGE=SUBNET` と同じ `ROS_DOMAIN_ID` を設定します。Gazebo Transport のトピックも共有する場合は、両側で `GZ_PARTITION` をそろえます。`.env.local` を変更した後はコンテナを作り直してください。
+複数のインスタンスには `multi_run -p` を使い、インスタンスごとに別のチェックアウトと WebSocket・ビューアーポートを使用します。ホスト間で ROS 2 を使う場合は、シミュレーターの `.env.local` とクライアントに `ROS_AUTOMATIC_DISCOVERY_RANGE=SUBNET` と同じ `ROS_DOMAIN_ID` を設定します。ホスト間で Gazebo Transport のトピックも共有する場合は、同じ `GZ_PARTITION` を使い、各参加側の `GZ_IP` に自身の LAN の IPv4 アドレスを設定します。2 台のホスト間で探索するには、各ホストの `GZ_RELAY` に相手ホストの LAN の IPv4 アドレスを指定し、両方に `GZ_DISCOVERY_MSG_PORT=11317` と `GZ_DISCOVERY_SRV_PORT=11318` を設定します。リレーは LAN のマルチキャスト探索が不安定な場合に備え、専用の UDP ポートはこのセッションの探索トラフィックを既定のポートを使うプロセスから分離します。`.env.local` を変更した後はコンテナを作り直してください。
 
 ホストの `/var/tmp` に自動割り当てされた ROS ドメインの予約リンクが残っていれば、再起動後も同じ ID を使えます。`/var/tmp` を 30 日でクリーンアップするホストでは、長期間使われていない予約が削除されることがあります。保存済みのドメインを別のチェックアウトが取得した場合は、`.env.local` に未使用の `ROS_DOMAIN_ID` を明示的に設定し、コンテナを作り直してください。割り当て時には削除済みのチェックアウトへの予約リンクを回収します。この変更より前に設定したチェックアウトでは、`./script/checkout_identity.sh isolate` を一度実行して既存の予約を `/var/tmp` に保存してください。チェックアウトを削除する前に、そのコンテナを停止してください。
 

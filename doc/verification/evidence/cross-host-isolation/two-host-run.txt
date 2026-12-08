@@ -1,0 +1,72 @@
+$ bash script/ci/cross_host_isolation.sh core.cyc-nuc-001 core.cyc-nuc-003
+[Operator note] SSH used a site-local wrapper. Short hostnames from the
+probe were normalized to the core.cyc-nuc-00X names below, and LAN IPv4
+addresses were redacted.
+
+[Wrapper timestamp] 2026-12-08 18:20:03 UTC
+
+[Sanitized probe output]
+Both hosts resolved the same physical checkout path (~/work-60/gazebo)
+core.cyc-nuc-001 default: isolate, run headless, exec gz-up headless, publish /cmd_vel
+core.cyc-nuc-001 default owner=gazebo-60 ROS_DOMAIN_ID=101 GZ_PARTITION=gazebo-c53c305c14b01c19ea709e3b ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST GZ_IP=<unset>
+core.cyc-nuc-003 default: isolate, run headless, exec gz-up headless, publish /cmd_vel
+core.cyc-nuc-003 default owner=gazebo-60 ROS_DOMAIN_ID=101 GZ_PARTITION=gazebo-e5ec617520fff2b78ad47fa4 ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST GZ_IP=<unset>
+core.cyc-nuc-001 default observed_seconds=21.75 local_ros=True local_gz_payload=True peer_ros_discovery=False peer_ros_payload=False peer_gz_discovery=False peer_gz_payload=False
+core.cyc-nuc-003 default observed_seconds=21.97 local_ros=True local_gz_payload=True peer_ros_discovery=False peer_ros_payload=False peer_gz_discovery=False peer_gz_payload=False
+core.cyc-nuc-001 opt-in: isolate, run headless, exec gz-up headless, publish /cmd_vel
+core.cyc-nuc-001 opt-in owner=gazebo-60 ROS_DOMAIN_ID=197 GZ_PARTITION=gazebo-cross-host-control ROS_AUTOMATIC_DISCOVERY_RANGE=SUBNET GZ_IP=<LAN-IPv4-A>
+core.cyc-nuc-003 opt-in: isolate, run headless, exec gz-up headless, publish /cmd_vel
+core.cyc-nuc-003 opt-in owner=gazebo-60 ROS_DOMAIN_ID=197 GZ_PARTITION=gazebo-cross-host-control ROS_AUTOMATIC_DISCOVERY_RANGE=SUBNET GZ_IP=<LAN-IPv4-B>
+core.cyc-nuc-001 opt-in observed_seconds=21.55 local_ros=True local_gz_payload=True peer_ros_discovery=True peer_ros_payload=True peer_gz_discovery=True peer_gz_payload=True
+core.cyc-nuc-003 opt-in observed_seconds=20.10 local_ros=True local_gz_payload=True peer_ros_discovery=True peer_ros_payload=True peer_gz_discovery=True peer_gz_payload=True
+core.cyc-nuc-001 remaining owned project containers: 0
+core.cyc-nuc-003 remaining owned project containers: 0
+
+[Wrapper] Probe exit status: 0
+[Operator] core.cyc-nuc-001 cleanup verified (containers, images, reservations, scratch checkout)
+[Operator] core.cyc-nuc-003 cleanup verified (containers, images, reservations, scratch checkout)
+
+[Operator note] First round 2 rerun with the machine-ID CI test seam. Same
+command, SSH wrapper, hostname normalization, and address redaction.
+
+[Sanitized probe output]
+Both hosts resolved the same physical checkout path (~/work-60/gazebo)
+core.cyc-nuc-001 default: isolate, run headless, exec gz-up headless, publish /cmd_vel
+core.cyc-nuc-001 default owner=gazebo-60 ROS_DOMAIN_ID=101 GZ_PARTITION=gazebo-c53c305c14b01c19ea709e3b ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST GZ_IP=<unset>
+core.cyc-nuc-003 default: isolate, run headless, exec gz-up headless, publish /cmd_vel
+core.cyc-nuc-003 default owner=gazebo-60 ROS_DOMAIN_ID=101 GZ_PARTITION=gazebo-e5ec617520fff2b78ad47fa4 ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST GZ_IP=<unset>
+core.cyc-nuc-003 default observed_seconds=21.63 local_ros=True local_gz_payload=True peer_ros_discovery=False peer_ros_payload=False peer_gz_discovery=False peer_gz_payload=False
+core.cyc-nuc-001 default observed_seconds=21.72 local_ros=True local_gz_payload=True peer_ros_discovery=False peer_ros_payload=False peer_gz_discovery=False peer_gz_payload=False
+core.cyc-nuc-001 opt-in: isolate, run headless, exec gz-up headless, publish /cmd_vel
+core.cyc-nuc-001 opt-in owner=gazebo-60 ROS_DOMAIN_ID=197 GZ_PARTITION=gazebo-cross-host-control ROS_AUTOMATIC_DISCOVERY_RANGE=SUBNET GZ_IP=<LAN-IPv4-A>
+core.cyc-nuc-003 opt-in: isolate, run headless, exec gz-up headless, publish /cmd_vel
+core.cyc-nuc-003 opt-in owner=gazebo-60 ROS_DOMAIN_ID=197 GZ_PARTITION=gazebo-cross-host-control ROS_AUTOMATIC_DISCOVERY_RANGE=SUBNET GZ_IP=<LAN-IPv4-B>
+core.cyc-nuc-001 opt-in observed_seconds=21.52 local_ros=True local_gz_payload=True peer_ros_discovery=True peer_ros_payload=True peer_gz_discovery=True peer_gz_payload=True
+core.cyc-nuc-003 opt-in observed_seconds=21.41 local_ros=True local_gz_payload=True peer_ros_discovery=True peer_ros_payload=True peer_gz_discovery=False peer_gz_payload=False
+core.cyc-nuc-001 remaining owned project containers: 0
+core.cyc-nuc-003 remaining owned project containers: 0
+
+[Wrapper] Probe exit status: 1
+[Operator] The wrapper removed both scratch checkouts and temporary image tags.
+
+[Operator note] Second round 2 rerun. Same command and redactions.
+
+[Sanitized probe output]
+Both hosts resolved the same physical checkout path (~/work-60/gazebo)
+core.cyc-nuc-001 default: isolate, run headless, exec gz-up headless, publish /cmd_vel
+core.cyc-nuc-001 default owner=gazebo-60 ROS_DOMAIN_ID=101 GZ_PARTITION=gazebo-c53c305c14b01c19ea709e3b ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST GZ_IP=<unset>
+core.cyc-nuc-003 default: isolate, run headless, exec gz-up headless, publish /cmd_vel
+core.cyc-nuc-003 default owner=gazebo-60 ROS_DOMAIN_ID=101 GZ_PARTITION=gazebo-e5ec617520fff2b78ad47fa4 ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST GZ_IP=<unset>
+core.cyc-nuc-001 default observed_seconds=21.52 local_ros=True local_gz_payload=True peer_ros_discovery=False peer_ros_payload=False peer_gz_discovery=False peer_gz_payload=False
+core.cyc-nuc-003 default observed_seconds=21.41 local_ros=True local_gz_payload=True peer_ros_discovery=False peer_ros_payload=False peer_gz_discovery=False peer_gz_payload=False
+core.cyc-nuc-001 opt-in: isolate, run headless, exec gz-up headless, publish /cmd_vel
+core.cyc-nuc-001 opt-in owner=gazebo-60 ROS_DOMAIN_ID=197 GZ_PARTITION=gazebo-cross-host-control ROS_AUTOMATIC_DISCOVERY_RANGE=SUBNET GZ_IP=<LAN-IPv4-A>
+core.cyc-nuc-003 opt-in: isolate, run headless, exec gz-up headless, publish /cmd_vel
+core.cyc-nuc-003 opt-in owner=gazebo-60 ROS_DOMAIN_ID=197 GZ_PARTITION=gazebo-cross-host-control ROS_AUTOMATIC_DISCOVERY_RANGE=SUBNET GZ_IP=<LAN-IPv4-B>
+core.cyc-nuc-003 opt-in observed_seconds=21.40 local_ros=True local_gz_payload=True peer_ros_discovery=True peer_ros_payload=True peer_gz_discovery=True peer_gz_payload=True
+core.cyc-nuc-001 opt-in observed_seconds=21.49 local_ros=True local_gz_payload=True peer_ros_discovery=True peer_ros_payload=True peer_gz_discovery=True peer_gz_payload=True
+core.cyc-nuc-001 remaining owned project containers: 0
+core.cyc-nuc-003 remaining owned project containers: 0
+
+[Wrapper] Probe exit status: 0
+[Operator] The wrapper removed both scratch checkouts and temporary image tags.

@@ -1,0 +1,53 @@
+Two-host forced-collision probe output (2026-12-08 UTC). Hostnames are normalized and the LAN addresses are redacted.
+The partition suffix -41 is the shell process ID of the probe controller.
+$ GZ_ISOLATION_SSH=site-ssh ./script/ci/cross_host_isolation.sh core.cyc-nuc-001 core.cyc-nuc-003 work-60/gazebo
+Both hosts resolved the same physical checkout path
+Run 1 default
+core.cyc-nuc-001 default: isolate, run headless, exec gz-up headless, publish /cmd_vel
+core.cyc-nuc-003 default: isolate, run headless, exec gz-up headless, publish /cmd_vel
+core.cyc-nuc-003 default owner=gazebo-60 ROS_DOMAIN_ID=197 GZ_PARTITION=gazebo-cross-host-1-default-41 ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST GZ_IP=127.0.0.1 GZ_RELAY=<unset> GZ_DISCOVERY_MSG_PORT=<unset> GZ_DISCOVERY_SRV_PORT=<unset>
+core.cyc-nuc-001 default owner=gazebo-60 ROS_DOMAIN_ID=197 GZ_PARTITION=gazebo-cross-host-1-default-41 ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST GZ_IP=127.0.0.1 GZ_RELAY=<unset> GZ_DISCOVERY_MSG_PORT=<unset> GZ_DISCOVERY_SRV_PORT=<unset>
+core.cyc-nuc-003 default observed_seconds=21.59 local_ros=True local_gz_payload=True peer_ros_discovery=False peer_ros_payload=False peer_gz_discovery=False peer_gz_payload=False
+core.cyc-nuc-001 default observed_seconds=22.25 local_ros=True local_gz_payload=True peer_ros_discovery=False peer_ros_payload=False peer_gz_discovery=False peer_gz_payload=False
+Run 1 opt-in
+core.cyc-nuc-001 opt-in: isolate, run headless, exec gz-up headless, publish /cmd_vel
+core.cyc-nuc-003 opt-in: isolate, run headless, exec gz-up headless, publish /cmd_vel
+core.cyc-nuc-003 opt-in owner=gazebo-60 ROS_DOMAIN_ID=197 GZ_PARTITION=gazebo-cross-host-1-opt-in-41 ROS_AUTOMATIC_DISCOVERY_RANGE=SUBNET GZ_IP=<LAN-IPv4-B> GZ_RELAY=<LAN-IPv4-A> GZ_DISCOVERY_MSG_PORT=11317 GZ_DISCOVERY_SRV_PORT=11318
+core.cyc-nuc-001 opt-in owner=gazebo-60 ROS_DOMAIN_ID=197 GZ_PARTITION=gazebo-cross-host-1-opt-in-41 ROS_AUTOMATIC_DISCOVERY_RANGE=SUBNET GZ_IP=<LAN-IPv4-A> GZ_RELAY=<LAN-IPv4-B> GZ_DISCOVERY_MSG_PORT=11317 GZ_DISCOVERY_SRV_PORT=11318
+core.cyc-nuc-003 opt-in observed_seconds=20.09 local_ros=True local_gz_payload=True peer_ros_discovery=True peer_ros_payload=True peer_gz_discovery=True peer_gz_payload=True
+core.cyc-nuc-001 opt-in observed_seconds=20.07 local_ros=True local_gz_payload=True peer_ros_discovery=True peer_ros_payload=True peer_gz_discovery=True peer_gz_payload=True
+core.cyc-nuc-001 remaining owned project containers: 0
+core.cyc-nuc-003 remaining owned project containers: 0
+Run 2 default
+core.cyc-nuc-001 default: isolate, run headless, exec gz-up headless, publish /cmd_vel
+core.cyc-nuc-003 default: isolate, run headless, exec gz-up headless, publish /cmd_vel
+core.cyc-nuc-003 default owner=gazebo-60 ROS_DOMAIN_ID=197 GZ_PARTITION=gazebo-cross-host-2-default-41 ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST GZ_IP=127.0.0.1 GZ_RELAY=<unset> GZ_DISCOVERY_MSG_PORT=<unset> GZ_DISCOVERY_SRV_PORT=<unset>
+core.cyc-nuc-001 default owner=gazebo-60 ROS_DOMAIN_ID=197 GZ_PARTITION=gazebo-cross-host-2-default-41 ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST GZ_IP=127.0.0.1 GZ_RELAY=<unset> GZ_DISCOVERY_MSG_PORT=<unset> GZ_DISCOVERY_SRV_PORT=<unset>
+core.cyc-nuc-003 default observed_seconds=21.37 local_ros=True local_gz_payload=True peer_ros_discovery=False peer_ros_payload=False peer_gz_discovery=False peer_gz_payload=False
+core.cyc-nuc-001 default observed_seconds=21.51 local_ros=True local_gz_payload=True peer_ros_discovery=False peer_ros_payload=False peer_gz_discovery=False peer_gz_payload=False
+Run 2 opt-in
+core.cyc-nuc-001 opt-in: isolate, run headless, exec gz-up headless, publish /cmd_vel
+core.cyc-nuc-003 opt-in: isolate, run headless, exec gz-up headless, publish /cmd_vel
+core.cyc-nuc-003 opt-in owner=gazebo-60 ROS_DOMAIN_ID=197 GZ_PARTITION=gazebo-cross-host-2-opt-in-41 ROS_AUTOMATIC_DISCOVERY_RANGE=SUBNET GZ_IP=<LAN-IPv4-B> GZ_RELAY=<LAN-IPv4-A> GZ_DISCOVERY_MSG_PORT=11317 GZ_DISCOVERY_SRV_PORT=11318
+core.cyc-nuc-001 opt-in owner=gazebo-60 ROS_DOMAIN_ID=197 GZ_PARTITION=gazebo-cross-host-2-opt-in-41 ROS_AUTOMATIC_DISCOVERY_RANGE=SUBNET GZ_IP=<LAN-IPv4-A> GZ_RELAY=<LAN-IPv4-B> GZ_DISCOVERY_MSG_PORT=11317 GZ_DISCOVERY_SRV_PORT=11318
+core.cyc-nuc-003 opt-in observed_seconds=20.05 local_ros=True local_gz_payload=True peer_ros_discovery=True peer_ros_payload=True peer_gz_discovery=True peer_gz_payload=True
+core.cyc-nuc-001 opt-in observed_seconds=20.02 local_ros=True local_gz_payload=True peer_ros_discovery=True peer_ros_payload=True peer_gz_discovery=True peer_gz_payload=True
+core.cyc-nuc-001 remaining owned project containers: 0
+core.cyc-nuc-003 remaining owned project containers: 0
+Run 3 default
+core.cyc-nuc-001 default: isolate, run headless, exec gz-up headless, publish /cmd_vel
+core.cyc-nuc-003 default: isolate, run headless, exec gz-up headless, publish /cmd_vel
+core.cyc-nuc-003 default owner=gazebo-60 ROS_DOMAIN_ID=197 GZ_PARTITION=gazebo-cross-host-3-default-41 ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST GZ_IP=127.0.0.1 GZ_RELAY=<unset> GZ_DISCOVERY_MSG_PORT=<unset> GZ_DISCOVERY_SRV_PORT=<unset>
+core.cyc-nuc-001 default owner=gazebo-60 ROS_DOMAIN_ID=197 GZ_PARTITION=gazebo-cross-host-3-default-41 ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST GZ_IP=127.0.0.1 GZ_RELAY=<unset> GZ_DISCOVERY_MSG_PORT=<unset> GZ_DISCOVERY_SRV_PORT=<unset>
+core.cyc-nuc-003 default observed_seconds=21.41 local_ros=True local_gz_payload=True peer_ros_discovery=False peer_ros_payload=False peer_gz_discovery=False peer_gz_payload=False
+core.cyc-nuc-001 default observed_seconds=21.56 local_ros=True local_gz_payload=True peer_ros_discovery=False peer_ros_payload=False peer_gz_discovery=False peer_gz_payload=False
+Run 3 opt-in
+core.cyc-nuc-001 opt-in: isolate, run headless, exec gz-up headless, publish /cmd_vel
+core.cyc-nuc-003 opt-in: isolate, run headless, exec gz-up headless, publish /cmd_vel
+core.cyc-nuc-003 opt-in owner=gazebo-60 ROS_DOMAIN_ID=197 GZ_PARTITION=gazebo-cross-host-3-opt-in-41 ROS_AUTOMATIC_DISCOVERY_RANGE=SUBNET GZ_IP=<LAN-IPv4-B> GZ_RELAY=<LAN-IPv4-A> GZ_DISCOVERY_MSG_PORT=11317 GZ_DISCOVERY_SRV_PORT=11318
+core.cyc-nuc-001 opt-in owner=gazebo-60 ROS_DOMAIN_ID=197 GZ_PARTITION=gazebo-cross-host-3-opt-in-41 ROS_AUTOMATIC_DISCOVERY_RANGE=SUBNET GZ_IP=<LAN-IPv4-A> GZ_RELAY=<LAN-IPv4-B> GZ_DISCOVERY_MSG_PORT=11317 GZ_DISCOVERY_SRV_PORT=11318
+core.cyc-nuc-003 opt-in observed_seconds=20.02 local_ros=True local_gz_payload=True peer_ros_discovery=True peer_ros_payload=True peer_gz_discovery=True peer_gz_payload=True
+core.cyc-nuc-001 opt-in observed_seconds=20.01 local_ros=True local_gz_payload=True peer_ros_discovery=True peer_ros_payload=True peer_gz_discovery=True peer_gz_payload=True
+core.cyc-nuc-001 remaining owned project containers: 0
+core.cyc-nuc-003 remaining owned project containers: 0
+Exit status: 0

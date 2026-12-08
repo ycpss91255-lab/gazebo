@@ -2,6 +2,7 @@ import hashlib
 import json
 import os
 import subprocess
+import shutil
 
 import pytest
 
@@ -9,6 +10,7 @@ import pytest
 @pytest.mark.parametrize('command', [
     ('script/ci/stream_smoke.sh',),
     ('script/ci/record_pendulum.sh', '/unused-capture'),
+    ('script/ci/headless_smoke.sh',),
 ])
 def test_simulation_runs_are_isolated_on_the_host_network(tmp_path, command):
     docker = tmp_path / 'docker'
@@ -29,7 +31,7 @@ def test_simulation_runs_are_isolated_on_the_host_network(tmp_path, command):
     env = dict(
         os.environ, PATH=f'{tmp_path}:{os.environ["PATH"]}',
         LAUNCH_ARGS=str(output), GZ_SMOKE_IMAGE='stub-sim',
-        GZ_DEMO_IMAGE='stub-sim', VIEWER_IMAGE='stub-viewer',
+        GZ_DEMO_IMAGE='stub-sim', VIEWER_IMAGE='stub-viewer', GZ_HEADLESS_IMAGE='stub-sim',
     )
     run = subprocess.run(['bash', *command], env=env, capture_output=True, text=True)
     assert run.returncode == 97, run.stdout + run.stderr
@@ -38,6 +40,7 @@ def test_simulation_runs_are_isolated_on_the_host_network(tmp_path, command):
     assert '--init' in args
     name = args[args.index('--name') + 1]
     assert f'GZ_PARTITION={name}' in args
+    assert 'GZ_IP=127.0.0.1' in args
     assert any(
         arg.startswith('ROS_DOMAIN_ID=') and 0 <= int(arg.split('=')[1]) < 102
         for arg in args
@@ -147,6 +150,22 @@ def test_checkout_network_defaults_are_distinct_and_idempotent(checkout_pair):
     assert len({config['ROS_DOMAIN_ID'] for config in configs}) == 2
     assert all(1 <= int(config['ROS_DOMAIN_ID']) <= 101 for config in configs)
     assert all(config['ROS_AUTOMATIC_DISCOVERY_RANGE'] == 'LOCALHOST' for config in configs)
+    assert all(config.get('GZ_IP') == '127.0.0.1' for config in configs)
+
+
+def test_same_checkout_path_has_distinct_partitions_for_different_machine_ids(tmp_path, monkeypatch):
+    root = tmp_path / 'gazebo'
+    root.mkdir()
+    machine_id = tmp_path / 'machine-id'
+    monkeypatch.setenv('GZ_MACHINE_ID_FILE', str(machine_id))
+    partitions = []
+    for identity in ('1' * 32, '2' * 32):
+        machine_id.write_text(identity + '\n')
+        (root / '.env.local').write_text('ROS_DOMAIN_ID=42\n')
+        config = dict(line.split('=', 1) for line in isolate(root).splitlines() if line)
+        partitions.append(config['GZ_PARTITION'])
+
+    assert partitions[0] != partitions[1]
 
 
 def test_checkout_network_defaults_keep_operator_values(checkout_pair):
@@ -160,7 +179,7 @@ def test_checkout_network_defaults_keep_operator_values(checkout_pair):
     assert configured.count('ROS_AUTOMATIC_DISCOVERY_RANGE') == 1
     assert 'GZ_PARTITION=gazebo-' in configured
 
-    complete = operator + '\nGZ_PARTITION=chosen'
+    complete = operator + '\nGZ_PARTITION=chosen\nGZ_IP=192.0.2.1'
     (root / '.env.local').write_text(complete)
     assert isolate(root) == complete
 
@@ -277,3 +296,62 @@ def test_integration_cleanup_releases_only_its_reservations(tmp_path, domain_res
     for directory in domain_reservations:
         assert sorted(directory.iterdir()) == [directory / 'gazebo-ros-domain-100']
         assert (directory / 'gazebo-ros-domain-100').readlink() == live
+
+def test_cross_host_probe_forwards_image_and_owner_over_ssh(tmp_path):
+    remote_script = tmp_path / 'script/ci/cross_host_isolation.sh'
+    remote_script.parent.mkdir(parents=True)
+    remote_script.write_text(
+        '#!/usr/bin/env bash\n'
+        'case "$2" in\n'
+        '  path) pwd -P ;;\n'
+        '  preflight) printf "%s %s\\n" "${GZ_CI_OWNER:-unset}" "${GZ_HEADLESS_IMAGE:-unset}" ;;\n'
+        '  lan-ip) exit 97 ;;\n'
+        'esac\n'
+    )
+    remote_script.chmod(0o755)
+    ssh = tmp_path / 'ssh'
+    ssh.write_text(
+        '#!/usr/bin/env bash\n'
+        'unset GZ_CI_OWNER GZ_HEADLESS_IMAGE\n'
+        'shift 3\n'
+        'exec bash -c "$*"\n'
+    )
+    ssh.chmod(0o755)
+    env = dict(
+        os.environ, GZ_ISOLATION_SSH=str(ssh),
+        GZ_CI_OWNER='integration-team', GZ_HEADLESS_IMAGE='fixture-headless:test',
+    )
+    run = subprocess.run(
+        ['script/ci/cross_host_isolation.sh', 'host-a', 'host-b', str(tmp_path)],
+        env=env, capture_output=True, text=True, timeout=30,
+    )
+    assert run.stdout.splitlines()[1:] == [
+        'integration-team fixture-headless:test',
+    ] * 2
+    assert run.returncode == 97
+
+
+def test_cross_host_cleanup_releases_reservations_in_both_directories(tmp_path, domain_reservations):
+    checkout = tmp_path / 'checkout'
+    (checkout / 'script/ci').mkdir(parents=True)
+    for name in ('script/checkout_identity.sh', 'script/ci/cross_host_isolation.sh'):
+        shutil.copy2(name, checkout / name)
+    (checkout / '.cross-host-isolation').mkdir()
+    foreign = tmp_path / 'foreign'
+    foreign.mkdir()
+    for directory in domain_reservations:
+        (directory / 'gazebo-ros-domain-101').symlink_to(checkout.resolve())
+        (directory / 'gazebo-ros-domain-100').symlink_to(foreign)
+    docker = tmp_path / 'bin/docker'
+    docker.parent.mkdir()
+    docker.write_text('#!/bin/sh\nexit 0\n')
+    docker.chmod(0o755)
+    env = dict(os.environ, PATH=f'{docker.parent}:{os.environ["PATH"]}')
+    run = subprocess.run(
+        ['bash', 'script/ci/cross_host_isolation.sh', '--remote', 'cleanup'],
+        cwd=checkout, env=env, capture_output=True, text=True, timeout=30,
+    )
+    assert run.returncode == 0, run.stdout + run.stderr
+    assert not (checkout / '.cross-host-isolation').exists()
+    for directory in domain_reservations:
+        assert sorted(directory.iterdir()) == [directory / 'gazebo-ros-domain-100']

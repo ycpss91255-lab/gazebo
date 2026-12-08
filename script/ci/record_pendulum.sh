@@ -6,7 +6,7 @@ suffix="$$-$RANDOM"
 ros_domain_id=${GZ_CI_ROS_DOMAIN_ID:-$((RANDOM % 102))}
 
 capture_viewer() {
-  docker run --rm --label owner=gazebo-ci --init --network host --ipc host --name "gazebo-demo-browser-$suffix" \
+  docker run --rm --label "owner=${GZ_CI_OWNER:-gazebo-ci}" --init --network host --ipc host --name "gazebo-demo-browser-$suffix" \
     --mount "type=bind,source=$capture,target=/capture" \
     --mount "type=bind,source=$PWD/script/ci/stream_probe,target=/probe,readonly" \
     --mount "type=bind,source=$PWD/test/e2e/record_scene.mjs,target=/record_scene.mjs,readonly" \
@@ -32,12 +32,12 @@ if [[ -z "$viewer_image" ]]; then
     exit 1
   fi
   viewer_image="gazebo-web-viewer:gazebo-demo-$suffix"
-  docker build --label owner=gazebo-ci --target runtime -t "$viewer_image" "$viewer_src"
+  docker build --label "owner=${GZ_CI_OWNER:-gazebo-ci}" --target runtime -t "$viewer_image" "$viewer_src"
 fi
 
 sim_image="${GZ_DEMO_IMAGE:-gazebo:demo-stream-$suffix}"
 if [[ -z "${GZ_DEMO_IMAGE:-}" ]]; then
-  docker build --label owner=gazebo-ci --target stream --build-arg TEST_TOOLS_IMAGE=scratch \
+  docker build --label "owner=${GZ_CI_OWNER:-gazebo-ci}" --target stream --build-arg TEST_TOOLS_IMAGE=scratch \
     --build-arg APT_MIRROR_UBUNTU=archive.ubuntu.com -t "$sim_image" .
 fi
 
@@ -61,13 +61,13 @@ trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 
-docker run -d --label owner=gazebo-ci --init --network host --name "$sim" \
-  -e ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST -e "ROS_DOMAIN_ID=$ros_domain_id" -e "GZ_PARTITION=$sim" -e "GZ_WS_PORT=$ws_port" \
+docker run -d --label "owner=${GZ_CI_OWNER:-gazebo-ci}" --init --network host --name "$sim" \
+  -e GZ_IP=127.0.0.1 -e ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST -e "ROS_DOMAIN_ID=$ros_domain_id" -e "GZ_PARTITION=$sim" -e "GZ_WS_PORT=$ws_port" \
   -e GZ_WORLD=example/worlds/pendulum.sdf -e "GZ_RUN=${GZ_RUN:-1}" \
   --mount "type=bind,source=$PWD/example,target=/demo/example,readonly" \
   --workdir /demo "$sim_image"
 docker exec -d "$sim" gz-up stream
-docker run -d --label owner=gazebo-ci --init --network host --name "$viewer" \
+docker run -d --label "owner=${GZ_CI_OWNER:-gazebo-ci}" --init --network host --name "$viewer" \
   -e "SERVE_PORT=$serve_port" -e "GZ_WS_PORT=$ws_port" "$viewer_image"
 
 capture_viewer "$serve_port" "$ws_port"
