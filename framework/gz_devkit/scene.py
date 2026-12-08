@@ -4,6 +4,7 @@ from dataclasses import dataclass, replace
 from math import cos, radians, sin
 import os
 from pathlib import Path
+from urllib.parse import unquote, urlparse
 from xml.etree import ElementTree as ET
 
 
@@ -15,6 +16,7 @@ class SpawnSpec:
     xyz: tuple
     rpy: tuple
     mobility: str | None
+    visible: bool = True
 
 
 def model_roots():
@@ -27,6 +29,11 @@ def model_roots():
 
 
 def resolve_model(model, roots):
+    if model.startswith('file://'):
+        path = Path(unquote(urlparse(model).path)).resolve()
+        if not (path.is_file() or (path / 'model.config').is_file()):
+            raise FileNotFoundError(f'Model {model!r} not found')
+        return path, path.as_uri()
     relative = model.removeprefix('package://').removeprefix('model://')
     if '://' in relative:
         raise ValueError(f'Unsupported model URI: {model}')
@@ -90,12 +97,21 @@ def _expand(entry, roots, robot):
         raise ValueError('count must be a positive integer')
     if mobility not in (None, 'static', 'dynamic'):
         raise ValueError('mobility must be static or dynamic')
+    overrides = entry.get('spawn_overrides', {})
+    if not isinstance(overrides, dict):
+        raise ValueError('spawn_overrides must be a mapping')
+    unknown = overrides.keys() - {'visible'}
+    if unknown:
+        raise ValueError(f'Unknown spawn_overrides keys {sorted(map(str, unknown))}; allowed: visible')
+    visible = overrides.get('visible', True)
+    if type(visible) is not bool:
+        raise ValueError('spawn_overrides.visible must be a boolean')
     name = entry.get('name', path.parent.name if path.name == 'model.sdf' else path.stem)
     for index in range(count):
         instance = name if count == 1 else f'{name}_{index}'
         yield SpawnSpec(instance, path, uri,
                         tuple(pos + delta * index for pos, delta in zip(xyz, spacing)),
-                        rpy, mobility)
+                        rpy, mobility, visible)
 
 
 def to_spawn_specs(scene, roots):
@@ -120,7 +136,41 @@ def sun():
     </light>''')
 
 
-def build_world(scene, roots):
+def model_file(path):
+    if path.is_dir():
+        config = ET.parse(path / 'model.config').getroot()
+        return path / config.findtext('sdf', 'model.sdf')
+    return path
+
+
+def _stage_hidden_model(path, roots, directory, staged):
+    path = model_file(path).resolve()
+    if path in staged:
+        return staged[path]
+    output = directory / f'hidden-{len(staged)}.sdf'
+    staged[path] = output
+    sdf = ET.parse(path)
+    for link in sdf.iter('link'):
+        for visual in link.findall('visual'):
+            link.remove(visual)
+    # Keep include modifiers and resolve assets relative to their original SDF.
+    for uri in sdf.iter('uri'):
+        value = uri.text.strip()
+        if '://' not in value and not Path(value).is_absolute():
+            local = path.parent / value
+            if local.exists():
+                uri.text = local.resolve().as_uri()
+    for include in sdf.iter('include'):
+        uri = include.find('uri')
+        child, _ = resolve_model(uri.text.strip(), (path.parent, *roots))
+        uri.text = _stage_hidden_model(child, roots, directory, staged).as_uri()
+    sdf.write(output, encoding='utf-8')
+    return output
+
+
+def build_world(scene, roots, *, staging_dir=None):
+    roots = tuple(roots)
+    staged = {}
     sdf = ET.Element('sdf', version='1.9')
     world = ET.SubElement(sdf, 'world', name=scene.get('name', 'scene'))
     for system in ('Physics', 'UserCommands', 'SceneBroadcaster', 'Sensors', 'Imu'):
@@ -142,7 +192,12 @@ def build_world(scene, roots):
         </model>'''))
     for spec in to_spawn_specs(scene, roots):
         include = ET.SubElement(world, 'include')
-        ET.SubElement(include, 'uri').text = spec.uri
+        uri = spec.uri
+        if not spec.visible:
+            if staging_dir is None:
+                raise ValueError('spawn_overrides.visible=false requires a staging directory')
+            uri = _stage_hidden_model(spec.path, roots, staging_dir, staged).as_uri()
+        ET.SubElement(include, 'uri').text = uri
         ET.SubElement(include, 'name').text = spec.name
         ET.SubElement(include, 'pose').text = ' '.join(map(str, (*spec.xyz, *map(radians, spec.rpy))))
         if spec.mobility is not None:

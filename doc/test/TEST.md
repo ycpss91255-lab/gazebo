@@ -19,7 +19,9 @@ Use the same Python test command as the hosted unit job.
 just docker run -t test -- bash script/ci/unit.sh
 ```
 
-The runner checks the test-count floor in `test/ci/pytest-baseline.txt`.
+The runner checks collected cases against `test/ci/pytest-baseline.txt` and
+distinct test functions against `test/ci/pytest-distinct-baseline.txt`.
+Parameterized cases count once toward the distinct-function floor.
 
 ## WebSocket integration test
 
@@ -82,16 +84,20 @@ To place the player in a particular section, save the PR body as
 `.demo-artifacts/pr-body.md`, put `![Gazebo demo](./demo.mp4)` alone in a
 paragraph, and pass `--body-file .demo-artifacts/pr-body.md` with the attachment.
 
-## Round 2 integration gates
+## Integration gates
 
 - `bash script/ci/headless_smoke.sh` starts an idle Gazebo container, runs
   a driver, verifies advancing time and clean SIGINT, and exercises
   camera_bot Python RGB, ROS joint states, base displacement and camera logs.
+  It also checks requested physics libraries and the native scene's visibility.
+- `bash script/ci/scene_recipe_smoke.sh` runs the public recipe in a repository
+  root and a workspace with a checkout at `src/gazebo`.
 - `bash script/ci/stream_visual_e2e.sh` opens the viewer in Chromium and
   requires changes in multiple canvas samples and Gazebo entity poses.
 - `bash script/ci/ros_example.sh` builds and tests the Python and C++ Jazzy examples.
-- Each job is required by `ci-rollup`. Setting `GZ_RUN=0` freezes the sim
-  for a negative headless or visual smoke test.
+- The headless and visual jobs rerun their gates with `GZ_RUN=0`.
+  `script/ci/expect_frozen_failure.sh` requires the clock or canvas assertion
+  to fail. Each job is required by `ci-rollup`.
 
 To record camera_bot, run `just docker run -t stream -d` and
 `GZ_SCENE_STAGE=stream just run scene example/camera_bot.yaml`. Enable the

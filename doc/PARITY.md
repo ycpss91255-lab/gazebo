@@ -24,7 +24,7 @@ Gazebo's scene geometry and poses in the browser.
 | 2.5 | Bundled viewer | Present | doc/adr/0002-viewer-image.md |
 | 2.6 | Viewer lifecycle | Present | script/viewer_lifecycle.sh and parity_r1.bats |
 | 2.7 | Scene-only or UI selection | N/A | The browser owns viewer UI |
-| 2.8 | Physics engine selection | Present | script/host_yaml.sh and script/gz-up.sh |
+| 2.8 | Physics engine selection | Present | script/host_yaml.sh, native library verification at boot in script/gz-up.sh, test/integration/physics_engine.sh |
 | 2.9 | Stream auth and limits | Present | config/gazebo/websocket.gzlaunch.tmpl |
 | 3.1 | Importable driver framework | Present | framework/gz_devkit and test_engine_free_import |
 | 3.2 | Driver lifecycle | Present | framework/gz_devkit/driver.py and test_lifecycle_exception_and_signal |
@@ -50,7 +50,7 @@ Gazebo's scene geometry and poses in the browser.
 | 5.2 | Standalone smoke | Present | script/ci/headless_smoke.sh and script/ci/stream_smoke.sh |
 | 6.1 | Layer smoke Bats | Present | test/bats/smoke |
 | 6.2 | pytest tooling | Present | Dockerfile devel-test and script/ci/unit.sh |
-| 6.3 | Framework unit tests | Present | test/ci/test_driver.py and test/ci/pytest-baseline.txt |
+| 6.3 | Framework unit tests | Present | test/ci and script/ci/unit.sh enforce separate floors for collected cases and distinct test functions |
 | 6.4 | Simulator integration | Present | script/ci/headless_smoke.sh |
 | 6.5 | Stream visual e2e | Present | script/ci/stream_visual_e2e.sh |
 | 6.6 | CI and required check | Present | .github/workflows/main.yaml |

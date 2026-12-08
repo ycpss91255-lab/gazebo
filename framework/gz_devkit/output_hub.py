@@ -17,7 +17,8 @@ Payloads by kind:
   ``w, x, y, z``.
 * ``lidar_3d``: C-contiguous ``float32`` ``(N, 3)`` XYZ points in meters.
 * ``lidar_2d``: Paired ``float32`` ``(N,)`` vectors of ``ranges`` in meters
-  and ``angles`` in radians.
+  and ``angles`` in radians. A ray with no return uses the sensor maximum
+  range. A return below the sensor minimum uses the minimum range.
 
 """
 
@@ -98,8 +99,8 @@ def _normalize_lidar_2d(data):
         if key not in data:
             raise ValueError(f"lidar_2d reading is missing {key!r}")
         vector = np.asarray(data[key], dtype=np.float32)
-        if vector.ndim != 1:
-            raise ValueError(f"lidar_2d {key} must be an (N,) vector")
+        if vector.ndim != 1 or not np.isfinite(vector).all():
+            raise ValueError(f"lidar_2d {key} must be a finite (N,) vector")
         scan[key] = vector
     if scan["ranges"].shape != scan["angles"].shape:
         raise ValueError("lidar_2d ranges and angles must have equal lengths")

@@ -97,6 +97,14 @@ ros2 topic echo /clock --once
 啟動容器前在 `.env.local` 設定 `GZ_IO_PLUGIN=gz_devkit.ros_bridge:setup`
 即可橋接相機、速度命令與關節狀態。[ROS 2 Jazzy 範例](../example/ros2/README.zh-TW.md)
 
+預設的 `GZ_SCENE_STAGE` 是 `headless`。請從儲存庫目錄執行場景指令，
+儲存庫可位於工作區根目錄或 `<workspace>/src/gazebo`。
+
+機器人和物件可用 `spawn_overrides: {visible: false}` 隱藏外觀，同時保留
+碰撞、關節和感測器。`visible` 為布林值，預設為 `true`。未知的覆寫鍵會報錯。
+設定 `physics_engine` 或 `GZ_PHYSICS_ENGINE` 時，啟動流程會驗證 Gazebo
+載入的引擎。驗證失敗時，`gz-up` 和場景驅動程式都會回傳非零結束碼。
+
 <a name="python-output"></a>
 
 ### Python 輸出 API

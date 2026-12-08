@@ -49,11 +49,12 @@ def decode(kind, msg):
     ranges = np.asarray(msg['ranges'], dtype=np.float32).reshape(-1, count)
     angles = msg.get('angleMin', 0) + np.arange(count) * msg.get('angleStep', 0)
     if kind == 'lidar_2d':
-        row = ranges[len(ranges) // 2]
+        row = np.nan_to_num(ranges[len(ranges) // 2], nan=msg['rangeMax'],
+                            posinf=msg['rangeMax'], neginf=msg.get('rangeMin', 0))
         return {'ranges': row, 'angles': angles}
     vertical = msg.get('verticalAngleMin', 0) + np.arange(len(ranges)) * msg.get('verticalAngleStep', 0)
     horizontal, vertical = np.meshgrid(angles, vertical)
-    mask = np.isfinite(ranges)
+    mask = np.isfinite(ranges) & (ranges > 0)
     distance = ranges[mask]
     yaw, pitch = horizontal[mask], vertical[mask]
     return np.column_stack((distance * np.cos(pitch) * np.cos(yaw),

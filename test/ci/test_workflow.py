@@ -48,8 +48,19 @@ def test_rollup_requires_all_jobs_to_succeed(workflow, event, job, result):
 
 
 def test_visual_gate_has_no_recording(workflow):
-    run = workflow['jobs']['stream-visual-e2e']['steps'][-1]['run']
+    run = ' '.join(step.get('run', '') for step in workflow['jobs']['stream-visual-e2e']['steps'])
     assert 'stream_visual_e2e.sh' in run
     capture = Path('test/e2e/record_scene.mjs').read_text()
     assert 'assertCanvasChanges' in capture
     assert 'GZ_VISUAL_ONLY' in Path('script/ci/record_pendulum.sh').read_text()
+
+
+def test_motion_gates_run_frozen_mutations_and_real_recipe(workflow):
+    jobs = workflow['jobs']
+    for job, gate in [('headless-smoke', 'headless_smoke.sh'),
+                      ('stream-visual-e2e', 'stream_visual_e2e.sh')]:
+        steps = jobs[job]['steps']
+        assert any(f'expect_frozen_failure.sh script/ci/{gate}' in step.get('run', '')
+                   for step in steps)
+    assert any('scene_recipe_smoke.sh' in step.get('run', '')
+               for step in jobs['headless-smoke']['steps'])

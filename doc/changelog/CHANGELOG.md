@@ -29,3 +29,12 @@
 - Isolated checkout names, persistent caches, and a read-only model mount
   sample support running multiple Gazebo checkouts on one host.
 - CI requires the Python unit suite and exercises the run-then-exec stream flow.
+
+### Fixed
+
+- Scene launches from checkouts at `<workspace>/src/gazebo`.
+- Startup fails when Gazebo cannot confirm the requested physics library.
+- Scene YAML honors `spawn_overrides.visible` and rejects unknown override keys.
+- Python 2D lidar frames use the sensor limits for infinite native ranges.
+- CI exercises both scene checkout layouts and requires motion checks to reject
+  a paused simulation. The Python test floor also counts distinct functions.

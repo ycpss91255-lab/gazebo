@@ -126,8 +126,10 @@ ros2 topic echo /clock --once
 ## Driver configuration
 
 Start an idle container with `just docker run -t headless -d`, then run
-`just run scene example/camera_bot.yaml`. Set `GZ_SCENE_STAGE=stream` on
-`just run scene` to use an existing stream container. Use `--driver file.py`
+`just run scene example/camera_bot.yaml` from the checkout. The checkout can
+be the workspace root or live at `<workspace>/src/gazebo`.
+`GZ_SCENE_STAGE` defaults to `headless`. Set it to `stream` when running the
+scene in an existing stream container. Use `--driver file.py`
 to load one `GzDriver` subclass. Set its `WORLD` to override the scene argument.
 The driver calls `setup(world_name)`, `main()`, and `shutdown()`.
 
@@ -136,6 +138,16 @@ Specify pose XYZ in meters and RPY in degrees. Objects support `count`,
 `spacing`, and `mobility` (`static` or `dynamic`). Resolve relative model
 paths and `package://` URIs through the colon-separated `MODEL_PATH`.
 Author sensors in SDF. The scene loader rejects a `sensors` key.
+
+The portable `spawn_overrides` mapping supports one boolean key, `visible`,
+on both robots and objects. It defaults to `true`. Set `visible: false` to
+omit the instance's visuals while keeping its collisions, joints, and sensors.
+Unknown override keys raise an error.
+
+Set `physics_engine` in `config/host.yaml` or set `GZ_PHYSICS_ENGINE` to
+request a specific engine. Gazebo validates the library it loads at boot.
+Both `gz-up` and the scene driver exit with an error when verification fails.
+Explicit engine selection enables Gazebo debug logging during startup.
 
 Set `GZ_IO_PLUGIN=gz_devkit.ros_bridge:setup` in `.env.local` before starting
 the container to bridge the camera, velocity commands, and joint state.
