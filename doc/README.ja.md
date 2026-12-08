@@ -24,6 +24,8 @@
 
 複数のインスタンスには `multi_run -p` を使い、インスタンスごとに別のチェックアウトと WebSocket・ビューアーポートを使用します。ホスト間で ROS 2 を使う場合は、シミュレーターの `.env.local` とクライアントに `ROS_AUTOMATIC_DISCOVERY_RANGE=SUBNET` と同じ `ROS_DOMAIN_ID` を設定します。Gazebo Transport のトピックも共有する場合は、両側で `GZ_PARTITION` をそろえます。`.env.local` を変更した後はコンテナを作り直してください。
 
+自動割り当てされた ROS ドメインの予約はホストの `/var/tmp` に保存され、再起動後も同じ ID を使います。割り当て時に削除済みのチェックアウトへの予約リンクが見つかると、そのドメインを再利用します。この変更より前に設定したチェックアウトでは、`./script/checkout_identity.sh isolate` を一度実行して既存の予約を保存してください。チェックアウトを削除する前に、そのコンテナを停止してください。
+
 | 用途 | ビルド | 実行 |
 |---|---|---|
 | ヘッドレスでシミュレーションを実行 | `just docker build -t headless` | `just docker run -t headless -d` → `just docker exec -t headless gz-up headless` |

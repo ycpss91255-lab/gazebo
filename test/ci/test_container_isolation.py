@@ -2,7 +2,6 @@ import hashlib
 import json
 import os
 import subprocess
-from pathlib import Path
 
 import pytest
 
@@ -106,14 +105,23 @@ def checkout_pair(tmp_path):
         candidates[preferred] = root
     for root in roots:
         root.mkdir(parents=True)
-    yield roots
-    for reservation in Path('/tmp').glob('gazebo-ros-domain-*'):
-        if reservation.is_symlink() and reservation.readlink() in roots:
-            reservation.unlink()
+    return roots
+
+
+@pytest.fixture(autouse=True)
+def domain_reservations(tmp_path, monkeypatch):
+    runtime = tmp_path / 'runtime'
+    persistent = tmp_path / 'persistent'
+    for directory in (runtime, persistent):
+        directory.mkdir()
+    monkeypatch.setenv('GZ_ROS_DOMAIN_RUNTIME_DIR', str(runtime))
+    monkeypatch.setenv('GZ_ROS_DOMAIN_STATE_DIR', str(persistent))
+    return runtime, persistent
 
 
 def isolate(root):
-    subprocess.run(['bash', 'script/checkout_identity.sh', 'isolate', str(root)], check=True)
+    subprocess.run(['bash', 'script/checkout_identity.sh', 'isolate', str(root)],
+                   check=True, timeout=30)
     overlay = root / '.env.local'
     assert overlay.is_file(), 'isolate must create the network environment overlay'
     return overlay.read_text()
@@ -155,6 +163,76 @@ def test_checkout_network_defaults_keep_operator_values(checkout_pair):
     complete = operator + '\nGZ_PARTITION=chosen'
     (root / '.env.local').write_text(complete)
     assert isolate(root) == complete
+
+
+def preferred_reservation(directory, root):
+    preferred = int(hashlib.sha256(os.fsencode(root)).hexdigest()[:8], 16) % 101 + 1
+    return directory / f'gazebo-ros-domain-{preferred}'
+
+
+def test_dangling_domain_reservations_are_reclaimed(checkout_pair, domain_reservations):
+    root, deleted = checkout_pair
+    deleted.rmdir()
+    for directory in domain_reservations:
+        preferred_reservation(directory, root).symlink_to(deleted)
+    isolate(root)
+    for directory in domain_reservations:
+        assert preferred_reservation(directory, root).readlink() == root
+
+
+def test_live_legacy_domain_reservation_is_kept(checkout_pair, domain_reservations):
+    root, live = checkout_pair
+    runtime, _ = domain_reservations
+    occupied = preferred_reservation(runtime, root)
+    occupied.symlink_to(live)
+    assert f'ROS_DOMAIN_ID={occupied.name.rsplit("-", 1)[1]}' not in isolate(root).splitlines()
+    assert occupied.readlink() == live
+
+
+def test_legacy_saved_domain_is_persisted(checkout_pair, domain_reservations):
+    root, _ = checkout_pair
+    runtime, persistent = domain_reservations
+    occupied = preferred_reservation(runtime, root)
+    domain = occupied.name.rsplit('-', 1)[1]
+    occupied.symlink_to(root)
+    (root / '.env.local').write_text(f'GZ_CHECKOUT_ROS_DOMAIN_ID={domain}\nROS_DOMAIN_ID={domain}\n')
+    assert f'ROS_DOMAIN_ID={domain}' in isolate(root).splitlines()
+    assert preferred_reservation(persistent, root).readlink() == root
+
+
+def test_saved_domain_survives_runtime_directory_reset(checkout_pair, domain_reservations):
+    first, second = checkout_pair
+    runtime, _ = domain_reservations
+    saved = isolate(first)
+    saved_domain = next(line for line in saved.splitlines() if line.startswith('ROS_DOMAIN_ID='))
+    for link in runtime.iterdir():
+        link.unlink()
+    assert saved_domain not in isolate(second).splitlines()
+    assert isolate(first) == saved
+    assert preferred_reservation(runtime, first).readlink() == first
+
+
+def test_concurrent_isolations_reserve_distinct_domains(checkout_pair, domain_reservations):
+    processes = [
+        subprocess.Popen(['bash', 'script/checkout_identity.sh', 'isolate', str(root)])
+        for root in checkout_pair
+    ]
+    try:
+        assert [process.wait(timeout=30) for process in processes] == [0, 0]
+    finally:
+        for process in processes:
+            if process.poll() is None:
+                process.kill()
+                process.wait()
+    domains = []
+    for root in checkout_pair:
+        overlay = (root / '.env.local').read_text()
+        domain, = (line.split('=', 1)[1] for line in overlay.splitlines()
+                   if line.startswith('ROS_DOMAIN_ID='))
+        domains.append(domain)
+        for directory in domain_reservations:
+            assert (directory / f'gazebo-ros-domain-{domain}').readlink() == root
+    assert domains[0] != domains[1]
 
 
 def test_gz_up_rejects_missing_network_identity(tmp_path):

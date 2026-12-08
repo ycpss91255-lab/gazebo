@@ -24,6 +24,8 @@
 
 多實例使用 `multi_run -p`，每個實例使用自己的工作副本與不同的 WebSocket 和檢視器連接埠。若要啟用跨主機 ROS 2，在模擬端的 `.env.local` 及用戶端設定 `ROS_AUTOMATIC_DISCOVERY_RANGE=SUBNET`，並使用相同的 `ROS_DOMAIN_ID`。若也要共享 Gazebo Transport 主題，才讓兩端使用相同的 `GZ_PARTITION`。修改 `.env.local` 後請重建容器。
 
+自動分配的 ROS 域保留記錄存於主機的 `/var/tmp`，重新開機後仍會沿用已儲存的 ID。分配時若遇到已刪除工作副本的保留連結，便會回收該域。若工作副本是在此變更前設定的，請執行一次 `./script/checkout_identity.sh isolate` 以保存現有的保留記錄。請先停止工作副本的容器，再刪除工作副本。
+
 | 用途 | 建置 | 執行 |
 |---|---|---|
 | 啟動無頭模擬 | `just docker build -t headless` | `just docker run -t headless -d` → `just docker exec -t headless gz-up headless` |
