@@ -51,7 +51,7 @@ _ros() { bash -c "source /opt/ros/\${ROS_DISTRO}/setup.bash && $1"; }
   run gz-up render-launch
   assert_success
   assert_output --partial "<port>9002</port>"
-  assert_output --partial "<publication_hz>60</publication_hz>"
+  assert_output --partial "<publication_hz>120</publication_hz>"
   assert_output --partial "<max_connections>-1</max_connections>"
   refute_output --partial "@@"
   refute_output --partial "authorization_key"
@@ -62,6 +62,12 @@ _ros() { bash -c "source /opt/ros/\${ROS_DISTRO}/setup.bash && $1"; }
   assert_success
   assert_output --partial "<port>9100</port>"
   assert_output --partial "<authorization_key>s3cret</authorization_key>"
+}
+
+@test "gz-up render-launch honors an explicit publication rate" {
+  run env GZ_WS_PUBLICATION_HZ=60 gz-up render-launch
+  assert_success
+  assert_output --partial "<publication_hz>60</publication_hz>"
 }
 
 @test "gz-up rejects a port with a leading zero" {
