@@ -1,0 +1,7 @@
+./script/stop.sh "$@"
+ Container gazebo-274295d6-stream-1  Stopping
+ Container gazebo-274295d6-stream-1  Stopped
+ Container gazebo-274295d6-stream-1  Removing
+ Container gazebo-274295d6-stream-1  Removed
+{"timestamp":"2026-12-08T15:52:47.149262Z","severity_text":"INFO","severity_number":9,"body":"reclaim_scan","attributes":{"service.name":"reclaim","service.lang":"bash","code.filepath":"~/verify-r14-claude/gazebo/.base/dist/script/docker/lib/project_reclaim.sh","code.lineno":791,"thread.id":"350600","display":"scoped reclaim: 0 labelled network(s); keeping 0 whose checkout still exists, 0 with a container attached, 0 inside the 6h grace window; left alone 0 that record no readable checkout path and 0 whose age could not be read.","scanned":"0","live":"0","attached":"0","young":"0","unattributable":"0","age_unreadable":"0"}}
+{"timestamp":"2026-12-08T15:52:47.335695Z","severity_text":"INFO","severity_number":9,"body":"reclaim_image_scan","attributes":{"service.name":"reclaim","service.lang":"bash","code.filepath":"~/verify-r14-claude/gazebo/.base/dist/script/docker/lib/project_reclaim.sh","code.lineno":959,"thread.id":"350600","display":"scoped reclaim: 0 labelled build image(s); keeping 0 whose checkout still exists and 0 inside the grace window; left alone 0 that record no readable checkout path.","scanned":"0","live":"0","young":"0","unattributable":"0"}}

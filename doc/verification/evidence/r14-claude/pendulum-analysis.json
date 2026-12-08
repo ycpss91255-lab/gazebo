@@ -1,0 +1,73 @@
+{
+ "label": "pendulum",
+ "renderer": "ANGLE (AMD, AMD Radeon RX Vega M GH Graphics (radeonsi vegam ACO DRM 3.64 7.0.0-44-generic), OpenGL ES 3.2)",
+ "plain_raf_fps": 60.5,
+ "ffprobe": {
+  "programs": [],
+  "streams": [
+   {
+    "r_frame_rate": "60/1",
+    "avg_frame_rate": "60/1"
+   }
+  ],
+  "format": {
+   "duration": "10.000000"
+  }
+ },
+ "topics": {
+  "/world/pendulum/dynamic_pose/info": 584
+ },
+ "windows": [
+  {
+   "window": "0-5s",
+   "span_s": 5,
+   "raf_fps": 60.0,
+   "raf_gap_ms_max": 16.8,
+   "raf_gaps_over_25ms": 0,
+   "ws_msgs_per_s": 58.4,
+   "pose_topic": "/world/pendulum/dynamic_pose/info",
+   "pose_msgs_per_s": 58.4,
+   "pose_payload_changes_per_s": 58.2,
+   "canvas_samples_per_s": 60.0,
+   "canvas_distinct_per_s": 55.8,
+   "canvas_mean_abs_diff_of_changed_frames": 0.1856,
+   "video_frames": 297,
+   "video_exact_distinct_per_s": 53.2,
+   "mpdecimate_kept_per_s": 51.8
+  },
+  {
+   "window": "5-10s",
+   "span_s": 5,
+   "raf_fps": 60.0,
+   "raf_gap_ms_max": 16.8,
+   "raf_gaps_over_25ms": 0,
+   "ws_msgs_per_s": 58.2,
+   "pose_topic": "/world/pendulum/dynamic_pose/info",
+   "pose_msgs_per_s": 58.2,
+   "pose_payload_changes_per_s": 58.0,
+   "canvas_samples_per_s": 60.0,
+   "canvas_distinct_per_s": 57.8,
+   "canvas_mean_abs_diff_of_changed_frames": 0.1782,
+   "video_frames": 300,
+   "video_exact_distinct_per_s": 57.0,
+   "mpdecimate_kept_per_s": 55.2
+  },
+  {
+   "window": "all",
+   "span_s": 10,
+   "raf_fps": 60.0,
+   "raf_gap_ms_max": 16.8,
+   "raf_gaps_over_25ms": 0,
+   "ws_msgs_per_s": 58.3,
+   "pose_topic": "/world/pendulum/dynamic_pose/info",
+   "pose_msgs_per_s": 58.3,
+   "pose_payload_changes_per_s": 58.2,
+   "canvas_samples_per_s": 60.0,
+   "canvas_distinct_per_s": 56.8,
+   "canvas_mean_abs_diff_of_changed_frames": 0.1818,
+   "video_frames": 597,
+   "video_exact_distinct_per_s": 55.2,
+   "mpdecimate_kept_per_s": 53.5
+  }
+ ]
+}
