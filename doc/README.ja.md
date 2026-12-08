@@ -173,5 +173,7 @@ path = "/dev/video0:/dev/video0"
 
 ## PR チェックリスト
 
+GUI の受け入れ条件と CI の保守については、[コントリビューションガイド（繁体字中国語）](../CONTRIBUTING.md)を参照してください。
+
 - `bash script/ci/record_demo.sh` を実行し、振り子のデモをローカルで録画します。
 - `gh pr create --attach` または `gh pr edit --attach` で `.demo-artifacts/demo.mp4` を添付します。[録画と添付のコマンド](test/TEST.md#pr-demo-recording)を参照してください。

@@ -166,5 +166,7 @@ path = "/dev/video0:/dev/video0"
 
 ## PR 检查清单
 
+GUI 验收与 CI 维护方式请参阅[贡献指南（繁体中文）](../CONTRIBUTING.md)。
+
 - 运行 `bash script/ci/record_demo.sh`，在本地录制摆锤演示视频。
 - 使用 `gh pr create --attach` 或 `gh pr edit --attach` 附上 `.demo-artifacts/demo.mp4`。参见[录制与附件命令](test/TEST.md#pr-demo-recording)。
