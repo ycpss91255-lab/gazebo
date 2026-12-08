@@ -4,7 +4,7 @@ cd "$(dirname "${BASH_SOURCE[0]}")/../.."
 capture=$(mktemp -d)
 trap 'rm -rf "$capture"' EXIT
 if [[ ! -v GZ_VIEWER_IMAGE && ! -v VIEWER_IMAGE && ! -v VIEWER_SRC ]]; then
-  pinned=ghcr.io/ycpss91255-lab/gazebo_web_viewer:0.1.0
+  pinned=ghcr.io/ycpss91255-lab/gazebo_web_viewer:0.1.0-rc1
   if docker pull "$pinned"; then
     export GZ_VIEWER_IMAGE="$pinned"
   else
