@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { measureRates } from './measure_viewer_fps.mjs';
+import { chromiumGraphicsArgs, measureRates } from './measure_viewer_fps.mjs';
 
 test('counts callbacks and matching socket frames in the same ten seconds', async () => {
   let tick;
@@ -24,4 +24,9 @@ test('counts callbacks and matching socket frames in the same ten seconds', asyn
   assert.deepEqual(await result, { seconds: 10, animationFrames: 2, websocketMessages: 2,
     renderFps: 0.2, websocketMessagesPerSecond: 0.2 });
   assert.equal(receive, undefined);
+});
+
+test('selects ANGLE EGL for hardware WebGL and SwiftShader for software WebGL', () => {
+  assert.deepEqual(chromiumGraphicsArgs(true), ['--use-gl=angle', '--use-angle=gl-egl', '--enable-gpu']);
+  assert.deepEqual(chromiumGraphicsArgs(false), ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']);
 });
