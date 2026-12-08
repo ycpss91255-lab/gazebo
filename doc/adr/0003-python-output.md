@@ -12,3 +12,11 @@ before unpause. The reference plugin starts `ros_gz_bridge` using discovered
 sensor topics and command endpoints. For Gazebo-only callbacks, ROS stays
 out of the Python process. If the plugin is absent, an explicit
 `GZ_BRIDGE_CONFIG` supplies the bridge configuration.
+
+The Harmonic `gz-launch 7` WebSocket server builds its text schema using
+message descriptors. The file-level `PixelFormatType` enum lives outside
+the Image message, and a viewer loading a CameraSensor references it when
+it decodes the scene. The image builds a small compatibility library against
+its own Protobuf headers. Only `gz launch` preloads it, and it appends the
+official enum descriptor to the Image message schema. The binary protocol
+and Gazebo Transport subscriptions use the original message descriptors.

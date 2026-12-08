@@ -404,6 +404,10 @@ RUN /usr/local/libexec/base/apt-retry.sh 4 15 -- apt-get install -y --no-install
 # COPY creates (0644, no search bit) and lock the container user out.
 COPY --chmod=0755 script/gz-up.sh /usr/local/bin/gz-up
 COPY script/host_yaml.sh /usr/local/lib/host_yaml.sh
+COPY framework/native/websocket_schema.cc /tmp/websocket_schema.cc
+RUN g++ -std=c++17 -Wall -Wextra -shared -fPIC /tmp/websocket_schema.cc \
+        -o /usr/local/lib/libgz-websocket-schema.so -lprotobuf && \
+    rm /tmp/websocket_schema.cc
 COPY config/gazebo/websocket.gzlaunch.tmpl /etc/gazebo/websocket.gzlaunch.tmpl
 
 # The repo's BRINGUP -- not the container ENTRYPOINT. base's orchestrator
