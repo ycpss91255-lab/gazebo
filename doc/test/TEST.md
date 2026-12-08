@@ -110,3 +110,31 @@ ROS bridge before creating the container, then run the ROS example publisher
 and subscriber. With the active stack's viewer and WebSocket ports, set
 `GZ_DEMO_TARGET=camera_bot`, `GZ_DEMO_SERVE_PORT`, and `GZ_DEMO_WS_PORT`
 when invoking `bash script/ci/record_demo.sh`.
+
+## Pendulum viewer frame rates
+
+Start the stream and run the pendulum world using the README viewer flow.
+Set `GZ_VIEWER_IMAGE=ghcr.io/ycpss91255-lab/gazebo_web_viewer:0.1.0-rc1` when
+starting the stream to reproduce the RC1 measurement.
+
+The probe requires Node.js, Playwright Chromium, Xvfb and FFmpeg with
+`x11grab` and `libx264`. Supply the viewer URL and its WebSocket URL using
+the ports configured on the host.
+
+```bash
+node --test script/ci/measure_viewer_fps.test.mjs
+mkdir -p .demo-artifacts
+cp script/ci/stream_probe/package{,-lock}.json script/ci/measure_viewer_fps.mjs .demo-artifacts/
+(
+  cd .demo-artifacts
+  npm ci --ignore-scripts
+  npx playwright install chromium
+  xvfb-run -a -s '-screen 0 800x600x24' node measure_viewer_fps.mjs \
+    "http://127.0.0.1:$serve_port/" "ws://127.0.0.1:$ws_port/" pendulum-60fps.mp4
+)
+```
+
+Set `VIEWER_GPU=1` to request hardware WebGL through ANGLE EGL. The probe
+prints the detected renderer, animation callbacks per second and incoming
+WebSocket messages per second over the same ten-second window. Pass `-` as
+the final argument for a run without video capture.
