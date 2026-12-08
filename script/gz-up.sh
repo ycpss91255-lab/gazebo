@@ -15,7 +15,6 @@
 #   GZ_BRIDGE_CONFIG         ros_gz_bridge YAML; when set, a
 #                            parameter_bridge runs next to the server
 #   GZ_WS_PORT               websocket port                            (9002)
-#   GZ_WS_PUBLICATION_HZ     max websocket publish rate                (60)
 #   GZ_WS_MAX_CONNECTIONS    max simultaneous clients, -1 = unlimited  (-1)
 #   GZ_WS_AUTH_KEY           if set, clients must `auth` with this key
 #   GZ_WS_ADMIN_AUTH_KEY     if set, admin key (may also connect)
@@ -71,7 +70,7 @@ _source_ros() {
 
 render_launch() {
   local port="${GZ_WS_PORT:-9002}"
-  local hz="${GZ_WS_PUBLICATION_HZ:-60}"
+  local hz="${GZ_WS_PUBLICATION_HZ:-120}"
   local maxc="${GZ_WS_MAX_CONNECTIONS:--1}"
   local auth=""
 
