@@ -8,6 +8,18 @@
 
 系统由仿真和查看器两层组成。本仓库运行仿真，由 `stream` 阶段提供 WebSocket 协议。静态的 `gazebo_web_viewer` 在浏览器中渲染场景，查看器容器无需 GPU。
 
+<a name="official-image"></a>
+
+## 与官方镜像的差异
+
+`osrf/ros:jazzy-desktop-full` 提供 ROS 2 Jazzy 和 Gazebo Harmonic 的 vendor 库。本项目的 [Dockerfile](../Dockerfile) 增加以下功能。
+
+| 项目 | 本项目的变更 |
+|---|---|
+| 启动 | 加入 `gz-up`。`gui`、`headless` 和 `stream` 阶段启动后等待命令。Compose 只为 `gui` 启用 X11。 |
+| 仿真与串流 | 安装 `ros-jazzy-ros-gz` 和 `ros-jazzy-gz-launch-vendor`，并提供串流阶段使用的 WebSocket 启动模板。 |
+| 开发 | 创建 UID/GID 与主机一致的非 root 账户。`test` 服务另含 pytest、Bats、ShellCheck 和 Hadolint。 |
+
 <a name="prerequisites"></a>
 
 ## 系统要求
@@ -41,11 +53,30 @@ GZ_WORLD=/opt/gazebo/example/worlds/pendulum.sdf
 
 使用 `just docker stop` 停止项目。
 
+<a name="checkout-cleanup"></a>
+
+### 清理独立工作副本
+
+删除独立工作副本前，先生成 Compose 配置，再运行 `./script/checkout_identity.sh show` 确认项目名和镜像仓库。在该副本中运行 `just docker stop`。如需一并移除镜像标签，将输出中的完整仓库名去掉 `:<stage>`，用 `docker image ls <repository>` 列出标签，再用 `docker image rm <repository>:<stage>` 移除指定标签。
+
 <a name="models"></a>
 
 ## 本地模型与网格
 
 如果 URDF 引用 `package://my_robot/meshes/body.dae`，请将文件放在 `models/my_robot/meshes/body.dae`。Gazebo 会将 URI 改写为 `model://my_robot/meshes/body.dae`。Gazebo 和 WebSocket 服务器的 `GZ_SIM_RESOURCE_PATH` 都必须包含 `my_robot` 的**父目录**，多个目录用冒号分隔。Compose 默认包含 `/opt/gazebo/models` 和 `/opt/gazebo/example/worlds`。
+
+<a name="cache-layout"></a>
+
+## 缓存与日志目录
+
+默认的 [setup.toml](../setup.toml) 会绑定挂载这些目录。查看 `.env.generated` 中的 `WS_PATH` 确认主机上的实际根目录。即使 Compose 项目不同，指向同一工作区的副本仍会共享这些目录。运行 `just docker stop` 后，主机目录仍会保留。
+
+| 主机目录 | 容器目录 | 用途 |
+|---|---|---|
+| `${WS_PATH}/gz-sim/fuel` | `~/.gz/fuel` | Gazebo Fuel 资源缓存 |
+| `${WS_PATH}/gz-sim/gui` | `~/.gz/gui` | Gazebo GUI 设置 |
+| `${WS_PATH}/gz-sim/log` | `~/.gz/sim/log` | Gazebo 仿真日志 |
+| `${WS_PATH}/ros/log` | `~/.ros/log` | ROS 日志 |
 
 <a name="browser-viewer"></a>
 
@@ -55,6 +86,8 @@ GZ_WORLD=/opt/gazebo/example/worlds/pendulum.sdf
 
 启动 `stream`，将 [gazebo_web_viewer](https://github.com/ycpss91255-lab/gazebo_web_viewer) 连接到 `ws://<仿真主机>:9002`。使用浏览器能访问的地址，并让仿真容器使用 host 网络，供 Gazebo Transport 发现服务。查看器通过 gzweb 和 WebGL 在浏览器中渲染场景、姿态和网格。
 若要达到 60 fps，请使用支持 GPU 硬件加速 WebGL 的浏览器。软件 WebGL 的帧率可能较低。
+
+浏览器查看器使用 WebSocket 数据绘制场景，无法显示 Gazebo 桌面菜单或面板，也不支持 `livestream.ui: ui` 模式。要使用桌面界面，请启动 `gui` 阶段。
 
 <a name="launcher"></a>
 
@@ -111,6 +144,28 @@ ros2 topic echo /clock --once
 设置 `physics_engine` 或 `GZ_PHYSICS_ENGINE` 时，启动流程会验证 Gazebo
 加载的引擎。验证失败时，`gz-up` 和场景驱动程序均以非零状态退出。
 
+<a name="stopping-a-driver"></a>
+
+### 停止驱动程序
+
+在运行 `just run scene` 的交互式终端中按 Ctrl+C 即可停止场景。如果 exec 客户端被终止，驱动程序可能仍在容器内运行。如需从另一终端停止，请在启动时记录 PID。以下示例假设 headless 容器已启动并等待命令。
+
+```bash
+just docker exec -t headless -T -- bash -ec '
+  if [[ ! -f script/run_scene.sh ]]; then cd src/gazebo; fi
+  echo "$$" > /tmp/gazebo-driver.pid
+  exec bash script/run_scene.sh /opt/gazebo/example/worlds/pendulum.sdf
+'
+```
+
+在同一工作副本的另一个主机终端中，向同一容器内的驱动程序发送信号。PID 文件仅用于当前这次运行。
+
+```bash
+just docker exec -t headless -T -- bash -ec 'kill -INT "$(cat /tmp/gazebo-driver.pid)"'
+```
+
+驱动程序收到 SIGINT 后会关闭自己启动的 Gazebo 进程，容器可继续运行下一个场景。要停止此工作副本的整个项目并移除查看器，请运行 `just docker stop`。
+
 <a name="python-output"></a>
 
 ### Python 输出 API
@@ -152,6 +207,8 @@ path = "/dev/video0:/dev/video0"
 运行 `git config core.hooksPath .githooks` 可启用可选的 pre-push hook。它会在临时工作树中对即将推送的提交运行 `script/test --changed`。
 推送新分支时，hook 会使用该远程的本地 main 跟踪引用，找不到时则使用 `origin/main`。
 
+如需复现物理实验，或比较 Gazebo、Isaac Sim 与 MuJoCo，请参阅 [Gazebo 物理测试](https://github.com/ycpss91255-lab/gazebo_physics_test)。
+
 CI 会扫描 `.base` 以外由 Git 跟踪的文本文件，检查组织密钥
 `FORBIDDEN_NAMES` 所列的名称。只有来自 fork 的 PR 可以在无法获取密钥时通过。
 
@@ -166,6 +223,22 @@ CI 会扫描 `.base` 以外由 Git 跟踪的文本文件，检查组织密钥
 ## 将候选版本提升为正式版本
 
 推送 `vX.Y.Z-rcN` 标签，并等待 Main CI/CD 成功。然后将 `vX.Y.Z` 标签推送到与该版本编号最高的候选版本具有相同 Git 树的提交。如果 Git 树有变化，请推送编号更高的候选版本，并再次等待 CI 成功。
+
+<a name="upstream-version-tracking"></a>
+
+## 上游版本跟踪
+
+**Bot: Gazebo Upstream Versions** 工作流于每周一 05:17 UTC 运行。
+它比较 Docker Hub 的 `osrf/ros:jazzy-desktop-full` 及其变体标签摘要、
+OSRF Noble amd64 的 `gz-harmonic` 和 `libgz-sim8` 候选版本，以及
+ROS Noble amd64 的 `ros-jazzy-ros-gz` 候选版本。Dockerfile 使用 ROS vendor 库，
+OSRF 软件包提供上游比较数据。
+
+机器人维护一条跟踪议题，并在上游版本重新一致时关闭议题。
+审查变更后，请更新
+`config/upstream-versions.json` 中会变动的条目，并检查 Dockerfile 中固定的版本。
+可手动运行工作流并启用 dry-run，或在本地执行
+`python3 script/ci/track_upstream.py run --dry-run` 预览结果。
 
 <a name="pr-checklist"></a>
 

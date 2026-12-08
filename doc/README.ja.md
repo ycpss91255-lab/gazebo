@@ -8,6 +8,18 @@
 
 システムはシミュレーターとビューアーの二層構成です。このリポジトリはシミュレーションを実行し、`stream` ステージが WebSocket プロトコルを提供します。静的な `gazebo_web_viewer` はブラウザー内でシーンを描画し、ビューアーのコンテナに GPU は不要です。
 
+<a name="official-image"></a>
+
+## 公式イメージとの違い
+
+`osrf/ros:jazzy-desktop-full` には ROS 2 Jazzy と Gazebo Harmonic の vendor ライブラリが含まれます。このリポジトリの [Dockerfile](../Dockerfile) には次の追加設定があります。
+
+| 項目 | このリポジトリでの変更 |
+|---|---|
+| 起動 | `gz-up` を追加します。`gui`、`headless`、`stream` ステージは起動後にコマンドを待ちます。Compose で X11 を有効にするのは `gui` のみです。 |
+| シミュレーションと配信 | `ros-jazzy-ros-gz` と `ros-jazzy-gz-launch-vendor` をインストールし、配信ステージ用の WebSocket 起動テンプレートを用意します。 |
+| 開発 | ホストと UID/GID が一致する非 root アカウントを作成します。`test` サービスには pytest、Bats、ShellCheck、Hadolint も含まれます。 |
+
 <a name="prerequisites"></a>
 
 ## 前提条件
@@ -41,11 +53,30 @@ GZ_WORLD=/opt/gazebo/example/worlds/pendulum.sdf
 
 停止するには `just docker stop` を実行します。
 
+<a name="checkout-cleanup"></a>
+
+### チェックアウトの後片付け
+
+分離したチェックアウトを削除する前に、Compose 設定を生成した状態で `./script/checkout_identity.sh show` を実行し、プロジェクト名とイメージのリポジトリ名を確認します。そのチェックアウトで `just docker stop` を実行します。イメージのタグも削除する場合は、表示された完全なリポジトリ名から `:<stage>` を除いて `docker image ls <repository>` でタグを確認し、`docker image rm <repository>:<stage>` で対象のタグを削除します。
+
 <a name="models"></a>
 
 ## ローカルのモデルとメッシュ
 
 URDF が `package://my_robot/meshes/body.dae` を参照する場合は、ファイルを `models/my_robot/meshes/body.dae` に配置します。Gazebo は URI を `model://my_robot/meshes/body.dae` に書き換えます。Gazebo と WebSocket サーバーの両方の `GZ_SIM_RESOURCE_PATH` に `my_robot` の**親ディレクトリ**を含めてください。複数のディレクトリはコロンで区切ります。Compose の既定値には `/opt/gazebo/models` と `/opt/gazebo/example/worlds` が含まれます。
+
+<a name="cache-layout"></a>
+
+## キャッシュとログの配置
+
+既定の [setup.toml](../setup.toml) は以下のディレクトリをバインドマウントします。ホスト側の実際のルートは `.env.generated` の `WS_PATH` で確認できます。Compose プロジェクトが別でも、同じワークスペースを参照するチェックアウトはこれらのディレクトリを共有します。`just docker stop` の後もホスト側に残ります。
+
+| ホスト側 | コンテナ側 | 用途 |
+|---|---|---|
+| `${WS_PATH}/gz-sim/fuel` | `~/.gz/fuel` | Gazebo Fuel のアセットキャッシュ |
+| `${WS_PATH}/gz-sim/gui` | `~/.gz/gui` | Gazebo GUI の設定 |
+| `${WS_PATH}/gz-sim/log` | `~/.gz/sim/log` | Gazebo のシミュレーションログ |
+| `${WS_PATH}/ros/log` | `~/.ros/log` | ROS のログ |
 
 <a name="browser-viewer"></a>
 
@@ -55,6 +86,8 @@ stream ステージをバックグラウンド起動すると、ビューアー�
 
 `stream` を起動し、[gazebo_web_viewer](https://github.com/ycpss91255-lab/gazebo_web_viewer) を `ws://<シミュレーションホスト>:9002` に接続します。ブラウザーから到達できるアドレスを使い、Gazebo Transport のサービス検出のためにコンテナをホストネットワークで実行します。ビューアーは gzweb と WebGL を使い、シーン、姿勢、メッシュをブラウザー内で描画します。
 60 fps を目指す場合は、GPU による WebGL のハードウェアアクセラレーションを有効にしたブラウザーを使用してください。ソフトウェア WebGL ではフレームレートが下がることがあります。
+
+ブラウザービューアーは WebSocket のデータからシーンを描画します。Gazebo デスクトップのメニューやパネルは表示できず、`livestream.ui: ui` モードにも対応していません。デスクトップの操作画面を使うには `gui` ステージを起動してください。
 
 <a name="launcher"></a>
 
@@ -115,6 +148,28 @@ ros2 topic echo /clock --once
 Gazebo が読み込んだエンジンを検証します。検証に失敗した場合、
 `gz-up` とシーンドライバーは非ゼロの終了コードを返します。
 
+<a name="stopping-a-driver"></a>
+
+### ドライバースクリプトの停止
+
+`just run scene` を実行中の対話ターミナルで Ctrl+C を押すとシーンが停止します。exec クライアントを終了した場合は、ドライバーがコンテナ内で動き続けることがあります。別のターミナルから停止する必要がある場合は、起動時に PID を記録します。以下は headless コンテナが起動して待機している場合の例です。
+
+```bash
+just docker exec -t headless -T -- bash -ec '
+  if [[ ! -f script/run_scene.sh ]]; then cd src/gazebo; fi
+  echo "$$" > /tmp/gazebo-driver.pid
+  exec bash script/run_scene.sh /opt/gazebo/example/worlds/pendulum.sdf
+'
+```
+
+ホストの別ターミナルで同じチェックアウトを開き、同じコンテナ内のドライバーにシグナルを送ります。PID ファイルは現在のセッションに限って使用してください。
+
+```bash
+just docker exec -t headless -T -- bash -ec 'kill -INT "$(cat /tmp/gazebo-driver.pid)"'
+```
+
+ドライバーは SIGINT を受け取ると、自分が起動した Gazebo プロセスを終了します。コンテナは次のシーンに再利用できます。チェックアウトのプロジェクト全体を停止してビューアーを削除するには `just docker stop` を実行します。
+
 <a name="python-output"></a>
 
 ### Python 出力 API
@@ -159,6 +214,8 @@ path = "/dev/video0:/dev/video0"
 任意の pre-push フックを有効にするには `git config core.hooksPath .githooks` を実行します。フックは一時的なワークツリーで、プッシュ対象のコミットに対して `script/test --changed` を実行します。
 新しいブランチのプッシュ時は、リモートの main を追跡するローカル参照を使い、見つからない場合は `origin/main` を使います。
 
+物理実験の再現手順や Isaac Sim および MuJoCo との比較は、[Gazebo の物理テスト](https://github.com/ycpss91255-lab/gazebo_physics_test)を参照してください。
+
 CI は `.base` の外にある Git 管理下のテキストをスキャンし、組織シークレット
 `FORBIDDEN_NAMES` に登録された名前を検出します。シークレットを取得できない場合に
 通過できるのは、フォークからのプルリクエストだけです。
@@ -174,6 +231,22 @@ CI は `.base` の外にある Git 管理下のテキストをスキャンし、
 ## リリース候補から正式版への昇格
 
 `vX.Y.Z-rcN` タグをプッシュし、Main CI/CD の成功を待ちます。そのバージョンで番号が最大のリリース候補と Git ツリーが同じコミットに `vX.Y.Z` タグを付けてプッシュします。ツリーが変わった場合は、番号を上げたリリース候補をプッシュし、再度 CI の成功を待ちます。
+
+<a name="upstream-version-tracking"></a>
+
+## アップストリームのバージョン追跡
+
+**Bot: Gazebo Upstream Versions** ワークフローは毎週月曜日の 05:17 UTC に実行されます。
+Docker Hub の `osrf/ros:jazzy-desktop-full` とその派生タグのダイジェスト、
+OSRF Noble amd64 の `gz-harmonic` と `libgz-sim8` の候補バージョン、
+ROS Noble amd64 の `ros-jazzy-ros-gz` の候補バージョンを比較します。
+Dockerfile は ROS vendor ライブラリを使用し、OSRF パッケージは比較用に追跡します。
+
+ボットは追跡用 Issue を 1 件管理し、アップストリームのバージョンが再び一致すると閉じます。
+変更を確認したら、可変の参照は
+`config/upstream-versions.json` で更新し、Dockerfile の固定バージョンも確認してください。
+ワークフローの手動実行で dry-run を有効にするか、ローカルで
+`python3 script/ci/track_upstream.py run --dry-run` を実行すると結果をプレビューできます。
 
 <a name="pr-checklist"></a>
 
