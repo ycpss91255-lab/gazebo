@@ -43,3 +43,14 @@ class WarehousePushbackTest(unittest.TestCase):
         height = float(pusher.findtext("geometry/box/size").split()[2])
         self.assertGreater(robot.xyz[2] + z - height / 2, .76)
         self.assertAlmostEqual(robot.xyz[2] + z, first_pallet.xyz[2], delta=.05)
+
+    def test_deck_and_pallet_feet_allow_the_robot_to_slide_the_load(self):
+        models = EXAMPLE / "models"
+        for model, contacts in (("push_back.sdf", ("deck",)),
+                                ("warehouse_pallet.sdf", ("left_foot", "right_foot"))):
+            root = ET.parse(models / model)
+            for name in contacts:
+                contact = root.find(f'.//collision[@name="{name}"]')
+                friction = contact.findtext("surface/friction/ode/mu")
+                self.assertIsNotNone(friction)
+                self.assertLessEqual(float(friction), .15)
