@@ -284,7 +284,8 @@ main() {
     sim_log=$(mktemp)
     exec {sim_output}> >(_capture_sim_boot)
     SIM_LOG_PID=$!
-    "${server[@]}" "${sim_args[@]}" >&"$sim_output" 2>&1 &
+    # The readiness message must arrive while the server is still running.
+    stdbuf -oL -eL "${server[@]}" "${sim_args[@]}" >&"$sim_output" 2>&1 &
     SIM_PID=$!
     exec {sim_output}>&-
   else
