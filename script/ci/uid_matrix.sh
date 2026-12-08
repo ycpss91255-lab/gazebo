@@ -27,7 +27,7 @@ docker_cmd() {
 
 scratch=$(mktemp -d)
 run_id=${scratch##*.}
-label=${UID_MATRIX_OWNER:-gazebo-48}
+label=${UID_MATRIX_OWNER:-gazebo-uid-matrix}
 tag=
 name=
 
@@ -68,6 +68,8 @@ docker_cmd run --rm --label "owner=$label" --entrypoint /bin/bash "$base_image" 
   elif [[ "$1" == osrf/ros:jazzy-desktop-full ]]; then
     echo "Expected the default base to ship an account at UID 1000" >&2
     exit 1
+  else
+    printf "Warning: %s has no account at UID 1000. The 1000:1000 case will exercise account creation without a UID collision.\n" "$1" >&2
   fi
 ' uid-matrix "$base_image"
 

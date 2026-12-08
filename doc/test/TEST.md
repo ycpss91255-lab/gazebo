@@ -100,6 +100,9 @@ paragraph, and pass `--body-file .demo-artifacts/pr-body.md` with the attachment
 - `bash script/ci/stream_visual_e2e.sh` opens the viewer in Chromium and
   requires changes in multiple canvas samples and Gazebo entity poses.
 - `bash script/ci/ros_example.sh` builds and tests the Python and C++ Jazzy examples.
+- `bash script/ci/uid_matrix.sh --no-gpu` checks account setup, workspace
+  writes, and bind-mounted file ownership for three UID/GID pairs in the
+  required `uid-matrix` job.
 - The headless and visual jobs rerun their gates with `GZ_RUN=0`.
   `script/ci/expect_frozen_failure.sh` requires the clock or canvas assertion
   to fail. Each job is required by `ci-rollup`.
