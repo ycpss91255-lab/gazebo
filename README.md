@@ -18,6 +18,8 @@ and owns the WebSocket protocol in the `stream` stage. The static
 ## Prerequisites
 
 - Linux with Docker Engine, the Compose plugin, and `just`.
+- Git and Bash for checkout and launch scripts. The WebSocket smoke test also
+  uses Python 3 and Node.js with npm on the host.
 - An X11 display for the `gui` stage. Headless physics and the stream server run on CPU.
 
 <a name="quick-start"></a>
@@ -84,6 +86,8 @@ Copy `config/host.yaml.example` to `config/host.yaml` to set the browser-facing
 `network.public_ip` and `stream.ports.ws` or `stream.ports.serve`.
 Keep the simulation container on the host network for Gazebo Transport discovery.
 The viewer renders the scene, poses and meshes locally with gzweb and WebGL.
+For a 60 fps target, use a browser with hardware-accelerated WebGL and a GPU.
+Software WebGL can render the scene at a lower frame rate.
 
 <a name="launcher"></a>
 
