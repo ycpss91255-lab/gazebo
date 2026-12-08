@@ -8,6 +8,7 @@ Tested on 2026-12-08 against Gazebo main at `4f5bb783c0c41cfa233bec6954283f23aea
 | 1. Clear viewer images | `docker image ls`, filtered by Gazebo viewer repository, and one `docker image rm` per tag | 0 | Pass. Removed 20 tags. The filtered list was empty afterward. |
 | 1. Clear published RC1 | `docker image rm ghcr.io/ycpss91255-lab/gazebo_web_viewer:0.1.0-rc1` | 1 | Already absent. Docker reported no such image before the stream hook ran. |
 | 2. First README attempt | `just docker build -t stream` and `just docker run -t stream -d` | 1, 1 | Failed before the viewer hook. Buildx could not write its activity file under the read-only Docker client directory. |
+| 2. First writable-client retry | `just docker build -t stream` and `just docker run -t stream -d` on Docker’s default daemon | 0, 143 (session) | Incomplete. The sim container started and the command session ended before a pull was observed. The container was removed. |
 | 2. Build and boot after moving client state | `just docker build -t stream` and `just docker run -t stream -d` | 0, 0 | Pass. The hook reported the GHCR pull and both containers came up. |
 | 2. Launch pendulum | `just docker exec -t stream gz-up stream` | 137 at stop | Pass. The foreground workload served the world throughout the browser capture, then exited when the container stopped. |
 | 2. Chromium scene and motion | `bash capture.sh pendulum` | 0 | Pass. Two screenshots 4,152 ms apart changed. The tracked arm moved 0.7696 m across 1,334 streamed poses. |
@@ -208,7 +209,7 @@ Error response from daemon: No such image: ghcr.io/ycpss91255-lab/gazebo_web_vie
 
 $ just docker run -t stream -d
 ./script/run.sh "$@"
- Image cyc/gazebo-clean-64a2fa03:stream pull access denied for cyc/gazebo-clean-64a2fa03, repository does not exist or may require 'docker login' 
+ Image cyc/gazebo-clean-64a2fa03:stream pull access denied for cyc/gazebo-clean-64a2fa03, repository does not exist or may require 'docker login'
 failed to update builder last activity time: open /home/cyc/.docker/buildx/activity/.tmp-default4150230305: read-only file system
 error: recipe `run` failed on line 93 with exit code 1
 [exit 1]
@@ -226,7 +227,7 @@ Error response from daemon: No such image: ghcr.io/ycpss91255-lab/gazebo_web_vie
 
 $ just docker build -t stream
 ./script/build.sh "$@"
- Image cyc/gazebo-clean-64a2fa03:stream Building 
+ Image cyc/gazebo-clean-64a2fa03:stream Building
 
 
 
@@ -252,15 +253,15 @@ $ just docker build -t stream
 
 
 
- Image cyc/gazebo-clean-64a2fa03:stream Built 
+ Image cyc/gazebo-clean-64a2fa03:stream Built
 [exit 0]
 
 $ just docker run -t stream -d
 ./script/run.sh "$@"
- Container gazebo-clean-64a2fa03-stream-1 Creating 
- Container gazebo-clean-64a2fa03-stream-1 Created 
- Container gazebo-clean-64a2fa03-stream-1 Starting 
- Container gazebo-clean-64a2fa03-stream-1 Started 
+ Container gazebo-clean-64a2fa03-stream-1 Creating
+ Container gazebo-clean-64a2fa03-stream-1 Created
+ Container gazebo-clean-64a2fa03-stream-1 Starting
+ Container gazebo-clean-64a2fa03-stream-1 Started
 0.1.0-rc1: Pulling from ycpss91255-lab/gazebo_web_viewer
 Digest: sha256:2cf4e5fe5f7d7f7a2d8fce52b332d52604a0c36c074d564f06330b9536347725
 Status: Downloaded newer image for ghcr.io/ycpss91255-lab/gazebo_web_viewer:0.1.0-rc1
@@ -285,7 +286,7 @@ $ just docker exec -t stream gz-up stream
 ./script/exec.sh "$@"
 [Msg] Gazebo Sim Server v8.11.0
 [Msg] Loading SDF world file[/opt/gazebo/example/worlds/pendulum.sdf].
-[Msg] Serving GUI information on [[error: recipe `exec` failed on line 137 with exit code 137
+error: recipe `exec` failed on line 137 with exit code 137
 [exit 137]
 ```
 
@@ -301,10 +302,10 @@ scene-ready; canvas variance 127.41; 5 changed canvas samples; pendulum moved 0.
 
 $ just docker stop
 ./script/stop.sh "$@"
- Container gazebo-clean-64a2fa03-stream-1 Stopping 
- Container gazebo-clean-64a2fa03-stream-1 Stopped 
- Container gazebo-clean-64a2fa03-stream-1 Removing 
- Container gazebo-clean-64a2fa03-stream-1 Removed 
+ Container gazebo-clean-64a2fa03-stream-1 Stopping
+ Container gazebo-clean-64a2fa03-stream-1 Stopped
+ Container gazebo-clean-64a2fa03-stream-1 Removing
+ Container gazebo-clean-64a2fa03-stream-1 Removed
 {"timestamp":"2026-12-08T11:16:58.960882Z","severity_text":"INFO","severity_number":9,"body":"reclaim_scan","attributes":{"service.name":"reclaim","service.lang":"bash","code.filepath":"/tmp/claude-1000/s/679669791909/scratchpad/codex/rc1-gazebo/clean/.base/dist/script/docker/lib/project_reclaim.sh","code.lineno":791,"thread.id":"208","display":"scoped reclaim: 15 labelled network(s); keeping 15 whose checkout still exists, 0 with a container attached, 0 inside the 6h grace window; left alone 0 that record no readable checkout path and 0 whose age could not be read.","scanned":"15","live":"15","attached":"0","young":"0","unattributable":"0","age_unreadable":"0"}}
 {"timestamp":"2026-12-08T11:16:59.571215Z","severity_text":"INFO","severity_number":9,"body":"reclaim_image_scan","attributes":{"service.name":"reclaim","service.lang":"bash","code.filepath":"/tmp/claude-1000/s/679669791909/scratchpad/codex/rc1-gazebo/clean/.base/dist/script/docker/lib/project_reclaim.sh","code.lineno":959,"thread.id":"208","display":"scoped reclaim: 0 labelled build image(s); keeping 0 whose checkout still exists and 0 inside the grace window; left alone 0 that record no readable checkout path.","scanned":"0","live":"0","young":"0","unattributable":"0"}}
 [exit 0]
@@ -315,10 +316,10 @@ $ assert_stopped
 
 $ just docker run -t stream -d
 ./script/run.sh "$@"
- Container gazebo-clean-64a2fa03-stream-1 Creating 
- Container gazebo-clean-64a2fa03-stream-1 Created 
- Container gazebo-clean-64a2fa03-stream-1 Starting 
- Container gazebo-clean-64a2fa03-stream-1 Started 
+ Container gazebo-clean-64a2fa03-stream-1 Creating
+ Container gazebo-clean-64a2fa03-stream-1 Created
+ Container gazebo-clean-64a2fa03-stream-1 Starting
+ Container gazebo-clean-64a2fa03-stream-1 Started
 63c5a2c30d861842a92b4059d570641e18c276a26f05ac27f2eb9a04dd9d9760
 [exit 0]
 
@@ -335,10 +336,10 @@ camera_demo scene-ready; camera_bot entity 8; canvas variance 308.04
 
 $ just docker stop
 ./script/stop.sh "$@"
- Container gazebo-clean-64a2fa03-stream-1 Stopping 
- Container gazebo-clean-64a2fa03-stream-1 Stopped 
- Container gazebo-clean-64a2fa03-stream-1 Removing 
- Container gazebo-clean-64a2fa03-stream-1 Removed 
+ Container gazebo-clean-64a2fa03-stream-1 Stopping
+ Container gazebo-clean-64a2fa03-stream-1 Stopped
+ Container gazebo-clean-64a2fa03-stream-1 Removing
+ Container gazebo-clean-64a2fa03-stream-1 Removed
 {"timestamp":"2026-12-08T11:17:22.836692Z","severity_text":"INFO","severity_number":9,"body":"reclaim_scan","attributes":{"service.name":"reclaim","service.lang":"bash","code.filepath":"/tmp/claude-1000/s/679669791909/scratchpad/codex/rc1-gazebo/clean/.base/dist/script/docker/lib/project_reclaim.sh","code.lineno":791,"thread.id":"1787","display":"scoped reclaim: 15 labelled network(s); keeping 15 whose checkout still exists, 0 with a container attached, 0 inside the 6h grace window; left alone 0 that record no readable checkout path and 0 whose age could not be read.","scanned":"15","live":"15","attached":"0","young":"0","unattributable":"0","age_unreadable":"0"}}
 {"timestamp":"2026-12-08T11:17:23.435789Z","severity_text":"INFO","severity_number":9,"body":"reclaim_image_scan","attributes":{"service.name":"reclaim","service.lang":"bash","code.filepath":"/tmp/claude-1000/s/679669791909/scratchpad/codex/rc1-gazebo/clean/.base/dist/script/docker/lib/project_reclaim.sh","code.lineno":959,"thread.id":"1787","display":"scoped reclaim: 0 labelled build image(s); keeping 0 whose checkout still exists and 0 inside the grace window; left alone 0 that record no readable checkout path.","scanned":"0","live":"0","young":"0","unattributable":"0"}}
 [exit 0]
@@ -356,7 +357,7 @@ $ just run scene example/camera_bot.yaml
 [Msg] Loading SDF world file[/tmp/gz-scene-w_7mzfmz/scene.sdf].
 [Msg] Serving world controls on [/world/camera_demo/control], [/world/camera_demo/control/state] and [/world/camera_demo/playback/control]
 [Msg] Serving GUI information on [/world/camera_demo/gui/info]
-[Msg] World [cerror: recipe `scene` failed on line 6 with exit code 137
+error: recipe `scene` failed on line 6 with exit code 137
 [exit 137]
 ```
 
@@ -397,5 +398,190 @@ $ wc -c media/pendulum-01.png media/pendulum-02.png media/demo.mp4
  7420 media/pendulum-02.png
 43421 media/demo.mp4
 58422 total
+[exit 0]
+```
+
+### First writable-client retry on Docker’s default daemon
+
+The initial writable client directory selected Docker’s default daemon. The container was cleaned up on that daemon, and the browser test used the original rootless daemon.
+
+```text
+$ docker image rm ghcr.io/ycpss91255-lab/gazebo_web_viewer:0.1.0-rc1
+Error response from daemon: No such image: ghcr.io/ycpss91255-lab/gazebo_web_viewer:0.1.0-rc1
+[exit 1]
+
+$ just docker build -t stream
+./script/build.sh "$@"
+ Image cyc/gazebo-clean-64a2fa03:stream Building
+
+
+
+
+
+
+
+
+(Reading database ... 5%
+(Reading database ... 10%
+(Reading database ... 15%
+(Reading database ... 20%
+(Reading database ... 25%
+(Reading database ... 30%
+(Reading database ... 35%
+(Reading database ... 40%
+(Reading database ... 45%
+(Reading database ... 50%
+(Reading database ... 55%
+(Reading database ... 60%
+(Reading database ... 65%
+(Reading database ... 70%
+(Reading database ... 75%
+(Reading database ... 80%
+(Reading database ... 85%
+(Reading database ... 90%
+(Reading database ... 95%
+(Reading database ... 100%
+(Reading database ... 137596 files and directories currently installed.)
+(Reading database ... 5%
+(Reading database ... 10%
+(Reading database ... 15%
+(Reading database ... 20%
+(Reading database ... 25%
+(Reading database ... 30%
+(Reading database ... 35%
+(Reading database ... 40%
+(Reading database ... 45%
+(Reading database ... 50%
+(Reading database ... 55%
+(Reading database ... 60%
+(Reading database ... 65%
+(Reading database ... 70%
+(Reading database ... 75%
+(Reading database ... 80%
+(Reading database ... 85%
+(Reading database ... 90%
+(Reading database ... 95%
+(Reading database ... 100%
+(Reading database ... 137596 files and directories currently installed.)
+(Reading database ... 5%
+(Reading database ... 10%
+(Reading database ... 15%
+(Reading database ... 20%
+(Reading database ... 25%
+(Reading database ... 30%
+(Reading database ... 35%
+(Reading database ... 40%
+(Reading database ... 45%
+(Reading database ... 50%
+(Reading database ... 55%
+(Reading database ... 60%
+(Reading database ... 65%
+(Reading database ... 70%
+(Reading database ... 75%
+(Reading database ... 80%
+(Reading database ... 85%
+(Reading database ... 90%
+(Reading database ... 95%
+(Reading database ... 100%
+(Reading database ... 137596 files and directories currently installed.)
+
+
+(Reading database ... 5%
+(Reading database ... 10%
+(Reading database ... 15%
+(Reading database ... 20%
+(Reading database ... 25%
+(Reading database ... 30%
+(Reading database ... 35%
+(Reading database ... 40%
+(Reading database ... 45%
+(Reading database ... 50%
+(Reading database ... 55%
+(Reading database ... 60%
+(Reading database ... 65%
+(Reading database ... 70%
+(Reading database ... 75%
+(Reading database ... 80%
+(Reading database ... 85%
+(Reading database ... 90%
+(Reading database ... 95%
+(Reading database ... 100%
+(Reading database ... 138225 files and directories currently installed.)
+
+
+(Reading database ... 5%
+(Reading database ... 10%
+(Reading database ... 15%
+(Reading database ... 20%
+(Reading database ... 25%
+(Reading database ... 30%
+(Reading database ... 35%
+(Reading database ... 40%
+(Reading database ... 45%
+(Reading database ... 50%
+(Reading database ... 55%
+(Reading database ... 60%
+(Reading database ... 65%
+(Reading database ... 70%
+(Reading database ... 75%
+(Reading database ... 80%
+(Reading database ... 85%
+(Reading database ... 90%
+(Reading database ... 95%
+(Reading database ... 100%
+(Reading database ... 142404 files and directories currently installed.)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ Image cyc/gazebo-clean-64a2fa03:stream Built
+[exit 0]
+
+$ just docker run -t stream -d
+./script/run.sh "$@"
+ Container gazebo-clean-64a2fa03-stream-1 Creating
+ Container gazebo-clean-64a2fa03-stream-1 Created
+ Container gazebo-clean-64a2fa03-stream-1 Starting
+ Container gazebo-clean-64a2fa03-stream-1 Started
+[session exit 143 during just docker run -t stream -d]
+
+$ just docker stop
+./script/stop.sh "$@"
+ Container gazebo-clean-64a2fa03-stream-1 Stopping
+ Container gazebo-clean-64a2fa03-stream-1 Stopped
+ Container gazebo-clean-64a2fa03-stream-1 Removing
+ Container gazebo-clean-64a2fa03-stream-1 Removed
+{"timestamp":"2026-12-08T11:18:44.359418Z","severity_text":"INFO","severity_number":9,"body":"reclaim_scan","attributes":{"service.name":"reclaim","service.lang":"bash","code.filepath":"/tmp/claude-1000/s/679669791909/scratchpad/codex/rc1-gazebo/clean/.base/dist/script/docker/lib/project_reclaim.sh","code.lineno":791,"thread.id":"68","display":"scoped reclaim: 0 labelled network(s); keeping 0 whose checkout still exists, 0 with a container attached, 0 inside the 6h grace window; left alone 0 that record no readable checkout path and 0 whose age could not be read.","scanned":"0","live":"0","attached":"0","young":"0","unattributable":"0","age_unreadable":"0"}}
+{"timestamp":"2026-12-08T11:18:44.450908Z","severity_text":"INFO","severity_number":9,"body":"reclaim_image_scan","attributes":{"service.name":"reclaim","service.lang":"bash","code.filepath":"/tmp/claude-1000/s/679669791909/scratchpad/codex/rc1-gazebo/clean/.base/dist/script/docker/lib/project_reclaim.sh","code.lineno":959,"thread.id":"68","display":"scoped reclaim: 0 labelled build image(s); keeping 0 whose checkout still exists and 0 inside the grace window; left alone 0 that record no readable checkout path.","scanned":"0","live":"0","young":"0","unattributable":"0"}}
+[exit 0]
+
+$ docker ps -a --filter name=gazebo-clean-64a2fa03 --format \{\{.Names\}\}\ \{\{.Image\}\}\ \{\{.Status\}\}
+[exit 0]
+
+$ docker image rm cyc/gazebo-clean-64a2fa03:stream ghcr.io/ycpss91255-lab/gazebo_web_viewer:0.1.0-rc1
+Untagged: cyc/gazebo-clean-64a2fa03:stream
+Deleted: sha256:88e6747955b62aa701c50e7b6955495750b30a6c7581ba7c98bbac0a42365c3b
+Error response from daemon: No such image: ghcr.io/ycpss91255-lab/gazebo_web_viewer:0.1.0-rc1
+[exit 1]
+```
+
+### Rootless test image cleanup
+
+```text
+$ docker image rm cyc/gazebo-clean-64a2fa03:stream ghcr.io/ycpss91255-lab/gazebo_web_viewer:0.1.0-rc1
+Untagged: cyc/gazebo-clean-64a2fa03:stream
+Deleted: sha256:b1def607f5285f6aa82f295ed0058fbb4f0d3458e6fd945821f59380f43ec899
+Untagged: ghcr.io/ycpss91255-lab/gazebo_web_viewer:0.1.0-rc1
+Deleted: sha256:2cf4e5fe5f7d7f7a2d8fce52b332d52604a0c36c074d564f06330b9536347725
 [exit 0]
 ```
