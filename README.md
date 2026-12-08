@@ -310,6 +310,19 @@ See [TEST.md](doc/test/TEST.md) and [organization setup](doc/ORG_SETUP.md).
 
 Run `bash script/ci/gui_runtime.sh` to verify that Gazebo renders the pendulum world under Xvfb with software OpenGL. The script saves the GUI screenshot and logs to `.demo-artifacts/gui-runtime/`. CI uploads them as the `gazebo-gui-runtime` artifact.
 
+Install Python 3, pytest, NumPy, and PyYAML to run the hosted checks locally.
+Run `./script/test --changed` to select checks from the merge base with
+`origin/main`, including uncommitted changes, or `./script/test --all` to run
+all hosted checks. Set `GZ_TEST_BASE` to compare against another ref.
+The command lists the selected groups and runs the Python unit and README
+checks locally. The build, Bats, and integration groups run in CI.
+
+Enable the optional pre-push hook with `git config core.hooksPath .githooks`.
+It runs `script/test --changed` on the commits being pushed in a temporary
+worktree.
+For a new branch, the hook uses the remote’s local main tracking ref and
+falls back to `origin/main`.
+
 See [Gazebo physics tests](https://github.com/ycpss91255-lab/gazebo_physics_test) for reproducible physics experiments and comparisons with Isaac Sim and MuJoCo.
 
 <a name="release-tags"></a>
@@ -317,6 +330,12 @@ See [Gazebo physics tests](https://github.com/ycpss91255-lab/gazebo_physics_test
 ## Release tags
 
 Pushing a tag that starts with `v` runs CI. Only `vX.Y.Z` and `vX.Y.Z-rcN` can start the release job after CI passes. A malformed tag fails CI.
+
+<a name="release-promotion"></a>
+
+## Promoting a release candidate
+
+Push a `vX.Y.Z-rcN` tag and wait for its Main CI/CD run to succeed. Then push `vX.Y.Z` on a commit with the same Git tree as the highest-numbered RC for that version. If the tree changes, push a new RC with a higher number and wait for CI again.
 
 <a name="pr-checklist"></a>
 

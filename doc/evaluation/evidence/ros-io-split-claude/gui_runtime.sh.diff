@@ -1,0 +1,25 @@
+--- a/script/ci/gui_runtime.sh
++++ b/script/ci/gui_runtime.sh
+@@ -15,12 +15,12 @@
+ trap 'exit 130' INT
+ trap 'exit 143' TERM
+ 
+-docker build --target gui --build-arg TEST_TOOLS_IMAGE=scratch \
++docker build --label owner=claude-r19-eval --target gui --build-arg TEST_TOOLS_IMAGE=scratch \
+   --build-arg APT_MIRROR_UBUNTU=archive.ubuntu.com \
+   --build-arg USER_NAME="$(id -un)" --build-arg USER_UID="$(id -u)" \
+   --build-arg USER_GROUP="$(id -gn)" --build-arg USER_GID="$(id -g)" \
+   --tag "${run_id}:gui" .
+-docker build --build-arg "GUI_IMAGE=${run_id}:gui" --build-arg "RUN_USER=$(id -un)" \
++docker build --label owner=claude-r19-eval --build-arg "GUI_IMAGE=${run_id}:gui" --build-arg "RUN_USER=$(id -un)" \
+   --tag "${run_id}:test" test/gui
+ 
+ docker run --rm --init --name "$run_id" --label "owner=${GUI_TEST_OWNER:-$run_id}" --shm-size=512m \
+@@ -30,6 +30,6 @@
+   -v "${PWD}/example/worlds:/workspace/example/worlds:ro" \
+   -v "${artifacts}:/evidence" --entrypoint xvfb-run "${run_id}:test" \
+   -a -s '-screen 0 1280x960x24 +extension GLX +render -noreset' \
+-  bash -ec 'source "/opt/ros/${ROS_DISTRO}/setup.bash"; exec "$@"' bash \
++  bash -ec 'if [[ -n "${ROS_DISTRO:-}" && -r "/opt/ros/${ROS_DISTRO}/setup.bash" ]]; then source "/opt/ros/${ROS_DISTRO}/setup.bash"; fi; exec "$@"' bash \
+   timeout -k 10s 150s /usr/bin/python3 -m pytest -p no:cacheprovider -qs \
+   /workspace/test/gui/test_gui_runtime.py

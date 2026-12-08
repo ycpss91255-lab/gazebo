@@ -205,6 +205,13 @@ path = "/dev/video0:/dev/video0"
 
 `bash script/ci/gui_runtime.sh` を実行すると、Gazebo が Xvfb 上でソフトウェア OpenGL を使って振り子のワールドを描画できることを確認できます。GUI のスクリーンショットとログは `.demo-artifacts/gui-runtime/` に保存され、CI では `gazebo-gui-runtime` アーティファクトとしてアップロードされます。
 
+ローカルで検査を実行するには Python 3、pytest、NumPy、PyYAML をインストールします。
+`./script/test --changed` は `origin/main` との共通祖先からの差分（未コミットの変更も含む）に応じて検査を選択し、`./script/test --all` はローカルで実行できる検査をすべて実行します。`GZ_TEST_BASE` で比較対象を指定できます。
+コマンドは選択したグループを表示し、Python の単体テストと README の検査をローカルで実行します。ビルド、Bats、統合テストは CI で実行します。
+
+任意の pre-push フックを有効にするには `git config core.hooksPath .githooks` を実行します。フックは一時的なワークツリーで、プッシュ対象のコミットに対して `script/test --changed` を実行します。
+新しいブランチのプッシュ時は、リモートの main を追跡するローカル参照を使い、見つからない場合は `origin/main` を使います。
+
 物理実験の再現手順や Isaac Sim および MuJoCo との比較は、[Gazebo の物理テスト](https://github.com/ycpss91255-lab/gazebo_physics_test)を参照してください。
 
 <a name="release-tags"></a>
@@ -212,6 +219,12 @@ path = "/dev/video0:/dev/video0"
 ## リリースタグ
 
 `v` で始まるタグをプッシュすると CI が実行されます。CI の成功後にリリースジョブを開始できるのは、`vX.Y.Z` と `vX.Y.Z-rcN` の形式だけです。タグの形式が無効な場合、CI は失敗します。
+
+<a name="release-promotion"></a>
+
+## リリース候補から正式版への昇格
+
+`vX.Y.Z-rcN` タグをプッシュし、Main CI/CD の成功を待ちます。そのバージョンで番号が最大のリリース候補と Git ツリーが同じコミットに `vX.Y.Z` タグを付けてプッシュします。ツリーが変わった場合は、番号を上げたリリース候補をプッシュし、再度 CI の成功を待ちます。
 
 <a name="pr-checklist"></a>
 

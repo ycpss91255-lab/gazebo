@@ -1,0 +1,57 @@
+#1 [internal] load build definition from Dockerfile
+#2 [internal] load metadata for docker.io/osrf/ros:jazzy-desktop-full
+#3 [internal] load .dockerignore
+#4 [sys 1/5] FROM docker.io/osrf/ros:jazzy-desktop-full@sha256:ae7ad3ac243da1dfd8bd402a2fa08e149ffbf7a385013bd8ef798d0800accdc8
+#5 [internal] load build context
+#6 [sys 2/5] COPY --chmod=0755 .base/dist/script/docker/build/apt-retry.sh /usr/local/libexec/base/apt-retry.sh
+#7 [sys 3/5] COPY .base/dist/script/docker/build/80-base-retries /etc/apt/apt.conf.d/80-base-retries
+#8 [sys 4/5] RUN sed -i "s@archive.ubuntu.com@tw.archive.ubuntu.com@g" /etc/apt/sources.list || true;     sed -i "s@archive.ubuntu.com@tw.archive.ubuntu.com@g" 
+#9 [sys 5/5] RUN if getent group "1000" >/dev/null; then         groupmod -n "user" "$(getent group "1000" | cut -d: -f1)";     else         groupadd -g "1000" 
+#10 [devel-base 1/1] RUN /usr/local/libexec/base/apt-retry.sh 4 15 -- apt-get install -y --no-install-recommends         -o Dpkg::Options::="--force-confdef"   
+#11 [devel  1/13] RUN /usr/local/libexec/base/apt-retry.sh 4 15 -- apt-get install -y --no-install-recommends         "ros-jazzy-ros-gz"         "ros-jazzy-gz-l
+#12 [devel  2/13] COPY --chmod=0755 script/gz-up.sh /usr/local/bin/gz-up
+#13 [devel  3/13] COPY script/host_yaml.sh /usr/local/lib/host_yaml.sh
+#14 [devel  4/13] COPY framework/native/websocket_schema.cc /tmp/websocket_schema.cc
+#15 [devel  5/13] RUN g++ -std=c++17 -Wall -Wextra -shared -fPIC /tmp/websocket_schema.cc         -o /usr/local/lib/libgz-websocket-schema.so -lprotobuf &&     
+#16 [devel  6/13] COPY config/gazebo/websocket.gzlaunch.tmpl /etc/gazebo/websocket.gzlaunch.tmpl
+#17 [devel  7/13] COPY --chmod=0755 ./script/entrypoint.sh /entrypoint.sh
+#18 [devel  8/13] COPY --chmod=0755 .base/dist/script/docker/runtime/ /usr/local/lib/base/
+#19 [devel  9/13] COPY --chown=user:user --chmod=0755 .base/dist/config /tmp/config
+#20 [devel 10/13] COPY --chown=user:user --chmod=0755 config /tmp/config
+#1 DONE 0.0s
+#2 DONE 0.0s
+#3 DONE 0.1s
+#4 CACHED
+#5 DONE 0.0s
+#6 DONE 0.8s
+#7 DONE 0.1s
+#8 DONE 36.9s
+#9 DONE 0.3s
+#10 DONE 53.0s
+#11 DONE 31.5s
+#12 DONE 0.0s
+#13 DONE 0.0s
+#14 DONE 0.0s
+#15 DONE 0.9s
+#16 DONE 0.0s
+#17 DONE 0.0s
+#18 DONE 0.0s
+#19 DONE 0.1s
+#20 DONE 0.1s
+#21 DONE 4.2s
+#22 DONE 0.2s
+#23 DONE 0.1s
+#24 DONE 8.0s
+#8 17.97 Fetched 39.3 MB in 18s (2217 kB/s)
+#8 22.02 5 upgraded, 1 newly installed, 0 to remove and 569 not upgraded.
+#8 22.02 Need to get 10.6 MB of archives.
+#8 26.48 Fetched 10.6 MB in 4s (2577 kB/s)
+#10 29.66 Fetched 39.3 MB in 29s (1,334 kB/s)
+#10 32.55 11 upgraded, 29 newly installed, 0 to remove and 558 not upgraded.
+#10 32.55 Need to get 21.2 MB of archives.
+#10 42.04 Fetched 21.2 MB in 9s (2,290 kB/s)
+#11 20.08 Fetched 39.3 MB in 20s (1,977 kB/s)
+#11 23.16 8 upgraded, 12 newly installed, 0 to remove and 550 not upgraded.
+#11 23.16 Need to get 17.9 MB of archives.
+#11 28.33 Fetched 17.9 MB in 5s (3,651 kB/s)
+ELAPSED 136.909069794 rc=0 :: docker build --no-cache --progress=plain --label owner=claude-r19-eval --target stream --build-arg TEST_TOOLS_IMAGE=scratch -f Dockerfile -t local/r19-claude-gazebo:ros .

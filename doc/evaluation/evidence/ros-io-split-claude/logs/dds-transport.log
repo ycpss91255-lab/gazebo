@@ -1,0 +1,6 @@
+round=1 mode=default ipc_host=0 discovered=1 received=0 
+round=1 mode=udpv4-profile ipc_host=0 discovered=1 received=80 
+round=1 mode=shm-ipc-host ipc_host=1 discovered=1 received=78 
+round=2 mode=default ipc_host=0 discovered=1 received=0 
+round=2 mode=udpv4-profile ipc_host=0 discovered=1 received=91 
+round=2 mode=shm-ipc-host ipc_host=1 discovered=1 received=91 
