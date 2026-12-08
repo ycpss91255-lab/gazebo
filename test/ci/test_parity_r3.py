@@ -165,7 +165,8 @@ def test_engine_rejection_reaps_server_that_ignores_term(tmp_path):
     )
     gz.chmod(0o755)
     env = dict(os.environ, PATH=f'{tmp_path}:{os.environ["PATH"]}',
-               GZ_PHYSICS_ENGINE='missing', ROS_DISTRO='')
+               GZ_PHYSICS_ENGINE='missing', ROS_DISTRO='', ROS_DOMAIN_ID='42',
+               GZ_PARTITION='test-engine', ROS_AUTOMATIC_DISCOVERY_RANGE='LOCALHOST')
     process = subprocess.Popen(['bash', 'script/gz-up.sh', 'headless'], cwd=ROOT,
                                env=env, start_new_session=True,
                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)

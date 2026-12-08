@@ -3,6 +3,7 @@ set -euo pipefail
 
 repo_root="${FILE_PATH:-$(pwd -P)}"
 bash "${repo_root}/script/checkout_identity.sh" guard run "${repo_root}"
+bash "${repo_root}/script/checkout_identity.sh" network-defaults "${repo_root}"
 merged_kv() {
   # shellcheck source=/dev/null
   source "${repo_root}/.base/dist/script/docker/lib/toml_bridge.sh" || return 1

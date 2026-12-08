@@ -29,9 +29,13 @@ bash script/ci/ros_example.sh
 
 ## Gazebo への接続
 
-Gazebo コンテナを起動する前に `.env.local` で `GZ_IO_PLUGIN=gz_devkit.ros_bridge:setup` を設定します。`just run scene example/camera_bot.yaml` でシーンを開始します。両パッケージをビルドした Jazzy ワークスペースで `install/setup.bash` を読み込み、別々の端末でノードを起動します。端末とシミュレーターの `ROS_DOMAIN_ID` は同じ値にします。
+Gazebo コンテナを起動する前に `.env.local` で `GZ_IO_PLUGIN=gz_devkit.ros_bridge:setup` を設定し、`just run scene example/camera_bot.yaml` でシーンを開始します。Gazebo のチェックアウトで `just docker exec -t headless printenv ROS_DOMAIN_ID ROS_AUTOMATIC_DISCOVERY_RANGE` を実行し、起動中のシミュレーターの設定を確認します。Jazzy の各端末でビルド済みワークスペースの `install/setup.bash` を読み込み、同じ設定を入力してからノードを一つずつ実行します。既定ではチェックアウト固有のドメインと `LOCALHOST` を使います。別ホストのクライアントを使用する場合は、クライアントとシミュレーターの `.env.local` に同じドメインと `SUBNET` を設定し、コンテナを作り直してください。
 
 ```bash
+read -r -p 'ROS_DOMAIN_ID: ' ROS_DOMAIN_ID
+read -r -p 'ROS_AUTOMATIC_DISCOVERY_RANGE: ' ROS_AUTOMATIC_DISCOVERY_RANGE
+export ROS_DOMAIN_ID ROS_AUTOMATIC_DISCOVERY_RANGE
+
 ros2 run example_app_py camera_subscriber
 ros2 run example_app_py cmd_vel_publisher
 ```
