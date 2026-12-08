@@ -41,13 +41,17 @@ def value(clock):
 def stamp(clock):
     sec, nsec = value(clock)
     return int(sec) * 10**9 + int(nsec)
-assert stamp(second) > stamp(first), (first, second)
+if stamp(second) <= stamp(first):
+    sys.exit(f"Simulation clock did not advance: {first}, {second}")
 print("Simulation clock advanced")
 '
 docker exec "$name" bash -ec 'kill -INT "$(cat /tmp/driver.pid)"'
 wait "$driver"
 echo 'Driver exited 0 after SIGINT'
 if [[ ${GZ_HEADLESS_CLOCK_ONLY:-0} == 1 ]]; then exit 0; fi
+gz timeout 45 bash test/integration/physics_engine.sh
+gz timeout 45 bash script/run_scene.sh example/worlds/pendulum.sdf \
+  --driver test/integration/visibility_driver.py
 gz timeout 75 bash script/run_scene.sh example/camera_bot.yaml \
   --driver test/integration/camera_output_driver.py
 timeout 90 docker exec -e GZ_IO_PLUGIN=gz_devkit.ros_bridge:setup "$name" bash -ec \

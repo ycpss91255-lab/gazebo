@@ -70,7 +70,7 @@ class GzDriver:
         scene = None
         if path.suffix.lower() in ('.yaml', '.yml'):
             scene = load_scene(path)
-            sdf = build_world(scene, roots)
+            sdf = build_world(scene, roots, staging_dir=directory)
             path = directory / 'scene.sdf'
             ET.ElementTree(sdf).write(path, encoding='utf-8')
         else:
@@ -102,12 +102,17 @@ class GzDriver:
         return run.stdout
 
     def _start(self, stack):
-        env = dict(self.env, GZ_WORLD=str(self.world_path), GZ_RUN='0')
+        ready = self.directory / 'launcher-ready'
+        env = dict(self.env, GZ_WORLD=str(self.world_path), GZ_RUN='0',
+                   GZ_UP_READY_FILE=str(ready))
+        # Use the checkout launcher for scene runs so launcher and driver revisions match.
+        launcher = Path(__file__).resolve().parents[2] / 'script/gz-up.sh'
+        command = ['bash', str(launcher)] if launcher.is_file() else ['gz-up']
         env.pop('GZ_BRIDGE_CONFIG', None)
         if any(sensor.kind in ('rgb', 'depth', 'lidar_3d') for sensor in self.sensors):
             extra = env.get('GZ_SIM_EXTRA_ARGS', '')
             env['GZ_SIM_EXTRA_ARGS'] = f'--headless-rendering {extra}'
-        self.process = subprocess.Popen(['gz-up', self.stage], env=env, start_new_session=True)
+        self.process = subprocess.Popen([*command, self.stage], env=env, start_new_session=True)
         stack.callback(stop_process, self.process)
         world = self.world.attrib['name']
         deadline = time.monotonic() + int(self.env.get('GZ_WS_WAIT_TIMEOUT', '120'))
@@ -116,7 +121,7 @@ class GzDriver:
                 raise RuntimeError(f'gz-up exited with status {self.process.returncode}')
             services = subprocess.check_output(['gz', 'service', '-l'], env=self.env,
                                                text=True, timeout=8)
-            if f'/world/{world}/scene/info' in services.splitlines():
+            if ready.is_file() and f'/world/{world}/scene/info' in services.splitlines():
                 return world
         if not self._should_quit:
             raise TimeoutError(f'Gazebo world {world!r} did not become ready')

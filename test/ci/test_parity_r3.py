@@ -4,6 +4,8 @@ from pathlib import Path
 import shutil
 import subprocess
 import sys
+from urllib.parse import unquote, urlparse
+from xml.etree import ElementTree as ET
 
 import numpy as np
 import pytest
@@ -24,7 +26,7 @@ def test_scene_recipe_workspace_layout(tmp_path, nested):
     wrapper = repo / 'script/exec.sh'
     wrapper.write_text(
         '#!/bin/bash\nshift 2\n'
-        'while [[ "$1" == -- || "$1" == -T ]]; do shift; done\n'
+        'while [[ "$1" == -- || "$1" == -T || "$1" == -i ]]; do shift; done\n'
         'cd "$TEST_WORKSPACE"\nexec "$@"\n')
     wrapper.chmod(0o755)
     (repo / 'script/run_scene.sh').write_text('printf "%s\\n" "$PWD" "$@"\n')
@@ -47,12 +49,12 @@ def test_portable_visibility_golden(tmp_path):
         {'model': 'crate.sdf', 'name': 'hidden', 'spawn_overrides': {'visible': False}},
         {'model': 'crate.sdf', 'name': 'shown', 'spawn_overrides': {'visible': True}},
     ]}
-    world = build_world(scene, [tmp_path])
-    hidden = world.find("world/model[@name='hidden']")
-    assert hidden is not None
+    world = build_world(scene, [tmp_path], staging_dir=tmp_path)
+    uri = world.findtext("world/include[name='hidden']/uri")
+    hidden = ET.parse(unquote(urlparse(uri).path)).getroot().find('model')
     assert hidden.find('link/visual') is None
     assert hidden.find('link/collision').attrib == {'name': 'solid'}
-    assert world.findtext('world/include/name') == 'shown'
+    assert world.findtext("world/include[name='shown']/uri") == 'model://crate.sdf'
     assert '<visual' in model.read_text()
 
 
@@ -108,6 +110,8 @@ def test_lidar_2d_frame_contract(scan_message):
         assert vector.shape == (2,) and vector.dtype == np.float32
     np.testing.assert_allclose(scan['angles'], [0, np.pi / 2])
     np.testing.assert_allclose(scan['ranges'], [0.1, 3.])
+    scan_message['ranges'][3] = 'Infinity'
+    np.testing.assert_allclose(frame('lidar_2d', scan_message)['ranges'], [0.1, 9.])
 
 
 def test_lidar_3d_frame_contract(scan_message):
@@ -126,3 +130,19 @@ def test_unit_floor_counts_distinct_functions(tmp_path):
                             capture_output=True, text=True)
     assert result.returncode == 1, result.stderr
     assert '1 distinct' in result.stderr
+
+
+@pytest.mark.parametrize(('status', 'output', 'accepted'), [
+    (1, 'Simulation clock did not advance', True),
+    (0, 'Simulation clock did not advance', False),
+    (1, 'Docker unavailable', False),
+    (124, 'Simulation clock did not advance', False),
+])
+def test_frozen_gate_requires_the_motion_assertion(tmp_path, status, output, accepted):
+    gate = tmp_path / 'script/ci/headless_smoke.sh'
+    gate.parent.mkdir(parents=True)
+    gate.write_text(f'[[ "$GZ_RUN" == 0 && "$GZ_HEADLESS_CLOCK_ONLY" == 1 ]] || exit 99\n'
+                    f'echo "{output}"\nexit {status}\n')
+    result = subprocess.run(['bash', str(ROOT / 'script/ci/expect_frozen_failure.sh'),
+                             'script/ci/headless_smoke.sh'], cwd=tmp_path, capture_output=True)
+    assert (result.returncode == 0) == accepted

@@ -1,0 +1,12 @@
+name: visibility_test
+objects:
+  - name: hidden
+    model: ../../example/models/marker
+    spawn_overrides:
+      visible: false
+  - name: shown
+    model: ../../example/models/marker
+    pose:
+      xyz: [2, 0, 0]
+    spawn_overrides:
+      visible: true

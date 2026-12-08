@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from xml.etree import ElementTree as ET
 
-from .scene import resolve_model
+from .scene import model_file, resolve_model
 
 
 @dataclass(frozen=True)
@@ -58,9 +58,7 @@ def _children(parent, scope, roots):
         except (FileNotFoundError, ValueError):
             # Gazebo can resolve Fuel assets or resources unknown to this checkout.
             continue
-        if path.is_dir():
-            config = ET.parse(path / 'model.config').getroot()
-            path /= config.findtext('sdf', 'model.sdf')
+        path = model_file(path)
         model = ET.parse(path).getroot().find('model')
         if model is not None:
             name = include.findtext('name') or model.attrib['name']

@@ -127,6 +127,15 @@ _sim_args() {
       *) _out+=(--physics-engine "$GZ_PHYSICS_ENGINE") ;;
     esac
   fi
+  local i
+  for ((i = 0; i < ${#_out[@]}; i++)); do
+    case "${_out[i]}" in
+      --physics-engine) requested_engine="${_out[i+1]:?missing --physics-engine value}" ;;
+      --physics-engine=*) requested_engine="${_out[i]#*=}" ;;
+    esac
+  done
+  # Harmonic reports the effective library only at debug verbosity.
+  if [[ -n "$requested_engine" ]]; then _out[1]=4; fi
   if [[ "$world" != /* && ! -e "$world" && -n "${MODEL_PATH:-}" ]]; then
     local -a model_roots
     local root
@@ -153,11 +162,70 @@ _wait_for_world() {
   done
 }
 
+_engine_name() {
+  local name="${1##*/}"
+  name="${name#lib}"
+  printf '%s' "${name%%.so*}"
+}
+
+_capture_sim_boot() {
+  local line
+  while IFS= read -r line; do
+    printf '%s\n' "$line"
+    case "$line" in
+      *Physics.cc:*) printf '%s\n' "$line" >> "$sim_log" ;;
+      *'Serving world names on'*)
+        printf '%s\n' "$line" >> "$sim_log"
+        break
+        ;;
+    esac
+  done
+  cat
+}
+
+_verify_physics_engine() {
+  local timeout="${GZ_WS_WAIT_TIMEOUT:-120}" start=$SECONDS
+  local diagnostic library expected verified
+  _valid_posint "$timeout" || _die "GZ_WS_WAIT_TIMEOUT='$timeout' is not a positive integer"
+  expected=$(_engine_name "$requested_engine")
+  while :; do
+    # Once the server exits, drain the final native messages before inspecting them.
+    if ! kill -0 "$SIM_PID" 2>/dev/null; then wait "$SIM_LOG_PID" || true; fi
+    diagnostic=$(sed -E 's/\x1b\[[0-9;]*m//g' "$sim_log")
+    if grep -Eq '\[Err\] \[Physics.cc:[0-9]+\].*(Failed to find plugin|Unable to load|No physics plugins|Failed to load a valid physics engine)' <<<"$diagnostic"; then
+      _die "Requested physics engine '$requested_engine' could not be loaded by Gazebo"
+    fi
+    if [[ "$diagnostic" == *'Serving world names on'* ]]; then
+      while IFS= read -r library; do
+        [[ -n "$library" ]] || continue
+        if [[ "$requested_engine" == /* ]]; then
+          [[ "$(realpath -- "$library")" == "$(realpath -- "$requested_engine")" ]] ||
+            _die "Requested physics engine '$requested_engine' but Gazebo loaded '$library'"
+        else
+          [[ "$(_engine_name "$library")" == "$expected" ]] ||
+            _die "Requested physics engine '$requested_engine' but Gazebo loaded '$library'"
+        fi
+        verified="$library"
+      done < <(sed -nE 's/.*\[Dbg\] \[Physics.cc:[0-9]+\] Loaded \[[^]]+\] from library \[([^]]+)\].*/\1/p' <<<"$diagnostic")
+      if [[ -n "${verified:-}" ]]; then
+        _log "Verified physics engine '$requested_engine' ($verified)"
+        return
+      fi
+      break
+    fi
+    if ! kill -0 "$SIM_PID" 2>/dev/null || (( SECONDS - start >= timeout )); then break; fi
+    sleep 0.1
+  done
+  _die "Requested physics engine '$requested_engine' was not confirmed by Gazebo"
+}
+
 PIDS=()
+sim_log=""
 _cleanup() {
   local pid
   for pid in "${PIDS[@]}"; do kill -TERM "${pid}" 2>/dev/null || true; done
   wait 2>/dev/null || true
+  if [[ -n "${sim_log:-}" ]]; then rm -f -- "$sim_log"; fi
 }
 
 _start_bridge() {
@@ -179,7 +247,8 @@ _supervise() {
 
 main() {
   local mode="${1:-}"
-  local -a sim_args
+  local -a sim_args server
+  local requested_engine="" sim_output
   _load_host_settings
 
   case "${mode}" in
@@ -208,16 +277,24 @@ main() {
   trap _cleanup EXIT
   trap 'exit 143' TERM INT
 
-  if [[ "${mode}" == "gui" ]]; then
-    _log "gz sim ${sim_args[*]}"
-    gz sim "${sim_args[@]}" &
+  server=(gz sim)
+  if [[ "$mode" != gui ]]; then server+=(-s); fi
+  _log "${server[*]} ${sim_args[*]}"
+  if [[ -n "$requested_engine" ]]; then
+    sim_log=$(mktemp)
+    exec {sim_output}> >(_capture_sim_boot)
+    SIM_LOG_PID=$!
+    "${server[@]}" "${sim_args[@]}" >&"$sim_output" 2>&1 &
+    SIM_PID=$!
+    exec {sim_output}>&-
   else
-    _log "gz sim -s ${sim_args[*]}"
-    gz sim -s "${sim_args[@]}" &
+    "${server[@]}" "${sim_args[@]}" &
+    SIM_PID=$!
   fi
-  SIM_PID=$!
-  PIDS+=("${SIM_PID}")
+  PIDS+=("$SIM_PID")
 
+  if [[ -n "$requested_engine" ]]; then _verify_physics_engine; fi
+  if [[ -n "${GZ_UP_READY_FILE:-}" ]]; then touch -- "$GZ_UP_READY_FILE"; fi
   _start_bridge
 
   if [[ "${mode}" == "stream" ]]; then
@@ -233,7 +310,11 @@ main() {
     PIDS+=("$!")
   fi
 
-  _supervise
+  if (( ${#PIDS[@]} == 1 )); then
+    wait "$SIM_PID"
+  else
+    _supervise
+  fi
 }
 
 main "$@"

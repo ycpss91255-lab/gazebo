@@ -115,7 +115,12 @@ YAML
 @test "dart selects the installed dartsim plugin and resolves a mounted model" {
   mkdir -p "$FILE_PATH/bin" "$FILE_PATH/sim_asset"
   touch "$FILE_PATH/sim_asset/custom.sdf"
-  printf '#!/bin/bash\nprintf "%%s\\n" "$@"\n' > "$FILE_PATH/bin/gz"
+  cat > "$FILE_PATH/bin/gz" <<'SH'
+#!/bin/bash
+printf '%s\n' "$@"
+echo '[Dbg] [Physics.cc:906] Loaded [gz::physics::dartsim::Plugin] from library [/lib/libgz-physics-dartsim-plugin.so]'
+echo '[Msg] Serving world names on [/gazebo/worlds]'
+SH
   chmod +x "$FILE_PATH/bin/gz"
   printf 'physics_engine: dart\n' > "$FILE_PATH/config/host.yaml"
   run env ROS_DISTRO= PATH="$FILE_PATH/bin:$PATH" GZ_WORLD=custom.sdf \

@@ -75,8 +75,29 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           persist-credentials: false
+      - name: Build the headless image
+        run: |
+          docker build --target headless --build-arg TEST_TOOLS_IMAGE=scratch \
+            --build-arg APT_MIRROR_UBUNTU=archive.ubuntu.com \
+            --build-arg USER_NAME="$(id -un)" --build-arg USER_UID="$(id -u)" \
+            --build-arg USER_GROUP="$(id -gn)" --build-arg USER_GID="$(id -g)" \
+            -t gazebo:headless-ci .
+          echo 'GZ_HEADLESS_IMAGE=gazebo:headless-ci' >> "$GITHUB_ENV"
+          echo 'GZ_RECIPE_IMAGE=gazebo:headless-ci' >> "$GITHUB_ENV"
       - name: Verify time, signals, camera frames, and ROS drive
         run: bash script/ci/headless_smoke.sh
+      - name: Reject a frozen headless workload
+        run: bash script/ci/expect_frozen_failure.sh script/ci/headless_smoke.sh
+      - name: Install just
+        run: |
+          archive="$RUNNER_TEMP/just.tar.gz"
+          curl -fsSL https://github.com/casey/just/releases/download/1.44.0/just-1.44.0-x86_64-unknown-linux-musl.tar.gz -o "$archive"
+          echo "892d229432f5ac56f8538ab9e115ce949d20541a5a15b93432687fb62dd21d97  $archive" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/just-bin"
+          tar -xzf "$archive" -C "$RUNNER_TEMP/just-bin" just
+          echo "$RUNNER_TEMP/just-bin" >> "$GITHUB_PATH"
+      - name: Exercise just run scene in both workspace layouts
+        run: bash script/ci/scene_recipe_smoke.sh
 
   stream-visual-e2e:
     runs-on: ubuntu-latest
@@ -89,6 +110,8 @@ jobs:
           persist-credentials: false
       - name: Verify changing Gazebo frames in Chromium
         run: bash script/ci/stream_visual_e2e.sh
+      - name: Reject a frozen stream workload
+        run: bash script/ci/expect_frozen_failure.sh script/ci/stream_visual_e2e.sh
 
   ros-example:
     runs-on: ubuntu-latest
