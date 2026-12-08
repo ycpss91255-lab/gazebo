@@ -27,14 +27,19 @@ export function measureRates({ now, requestFrame, subscribe, socketUrl }) {
   });
 }
 
+export function chromiumGraphicsArgs(useGpu) {
+  return useGpu
+    ? ['--use-gl=angle', '--use-angle=gl-egl', '--enable-gpu']
+    : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
+}
+
 async function main() {
   const [url, socketUrl, movie] = process.argv.slice(2);
   assert(url && socketUrl && movie, 'Usage: measure_viewer_fps.mjs PAGE_URL WEBSOCKET_URL MOVIE.mp4 (or - for metrics only)');
   assert(process.env.DISPLAY, 'Run inside a dedicated Xvfb display');
   const { chromium } = await import('playwright');
   const args = ['--window-position=0,0', '--window-size=800,600'];
-  args.push(...(process.env.VIEWER_GPU === '1' ? ['--use-gl=egl', '--enable-gpu']
-    : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']));
+  args.push(...chromiumGraphicsArgs(process.env.VIEWER_GPU === '1'));
   const browser = await chromium.launch({ headless: false, args });
   try {
     const session = await browser.newBrowserCDPSession();
