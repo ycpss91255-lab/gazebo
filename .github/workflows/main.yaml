@@ -149,6 +149,8 @@ jobs:
             -t gazebo:headless-ci .
           echo 'GZ_HEADLESS_IMAGE=gazebo:headless-ci' >> "$GITHUB_ENV"
           echo 'GZ_RECIPE_IMAGE=gazebo:headless-ci' >> "$GITHUB_ENV"
+      - name: Verify default ROS and Gazebo network isolation
+        run: bash script/ci/network_isolation.sh
       - name: Verify time, signals, camera frames, and ROS drive
         run: bash script/ci/headless_smoke.sh
       - name: Reject a frozen headless workload
@@ -216,10 +218,32 @@ jobs:
       - name: Build and test example packages in ROS Jazzy
         run: bash script/ci/ros_example.sh
 
+  release-tag:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    outputs:
+      valid: ${{ steps.validate.outputs.valid }}
+    steps:
+      - name: Validate release tag
+        id: validate
+        run: |
+          if [[ "$GITHUB_REF" != refs/tags/* ]]; then
+            exit 0
+          fi
+          export LC_ALL=C
+          tag=${GITHUB_REF#refs/tags/}
+          number='(0|[1-9][0-9]*)'
+          if [[ ! "$tag" =~ ^v${number}\.${number}\.${number}(-rc[0-9]+)?$ ]]; then
+            printf 'Unsupported release tag %s. Expected vX.Y.Z or vX.Y.Z-rcN.\n' "$tag" >&2
+            exit 1
+          fi
+          printf 'valid=true\n' >> "$GITHUB_OUTPUT"
+
   ci-rollup:
     name: ci-rollup
     if: always()
-    needs: [changes, docs, commit-attribution, privacy-check, call-docker-build, stream-smoke, unit, headless-smoke, stream-visual-e2e, ros-example, gui-runtime]
+    needs: [changes, docs, commit-attribution, privacy-check, call-docker-build, stream-smoke, unit, headless-smoke, stream-visual-e2e, ros-example, gui-runtime, release-tag]
     runs-on: ubuntu-latest
     permissions: {}
     steps:
@@ -243,9 +267,10 @@ jobs:
           GUI_RUNTIME: ${{ needs.gui-runtime.result }}
           ROS_EXAMPLE_SELECTED: ${{ needs.changes.outputs.ros_example }}
           ROS_EXAMPLE: ${{ needs.ros-example.result }}
+          RELEASE_TAG: ${{ needs.release-tag.result }}
         run: |
           result=0
-          for job in CHANGES DOCS ATTRIBUTION PRIVACY; do
+          for job in CHANGES DOCS ATTRIBUTION PRIVACY RELEASE_TAG; do
             printf '%s=%s\n' "$job" "${!job}"
             if [[ "${!job}" != success ]]; then result=1; fi
           done
@@ -260,8 +285,8 @@ jobs:
           exit "$result"
 
   call-release:
-    needs: ci-rollup
-    if: startsWith(github.ref, 'refs/tags/')
+    needs: [ci-rollup, release-tag]
+    if: github.event_name == 'push' && needs.release-tag.outputs.valid == 'true'
     permissions:
       contents: write
     uses: ycpss91255-lab/base/.github/workflows/release-worker.yaml@v0.43.0-rc9

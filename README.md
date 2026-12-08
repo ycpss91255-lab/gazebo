@@ -28,7 +28,11 @@ and owns the WebSocket protocol in the `stream` stage. The static
 
 Run `./script/checkout_identity.sh isolate` once per checkout before building
 or starting containers. Build and start the stage, then launch the workload
-with `exec`.
+with `exec`. Isolation fills in missing network settings in `.env.local`.
+Each checkout gets its own `GZ_PARTITION` and a reserved `ROS_DOMAIN_ID`
+from 1–101. ROS 2 discovery defaults to `LOCALHOST`. Starting a container
+through `just docker run` also fills in missing settings for existing
+checkouts. Rebuild the stage image and recreate containers created before this change.
 
 
 | Goal | Build | Start container | Launch workload |
@@ -48,8 +52,20 @@ GZ_WORLD=/opt/gazebo/example/worlds/pendulum.sdf
 
 Use `just docker stop` to stop the project and remove its viewer.
 Use `multi_run -p` for multiple instances, with one checkout per instance.
-Give each instance a distinct `GZ_PARTITION` and `ROS_DOMAIN_ID` in `.env.local`,
-and assign separate WebSocket and viewer ports. Set
+The checkout defaults supply distinct ROS domains and Gazebo partitions.
+Assign separate WebSocket and viewer ports. If you override the domains or
+partitions in `.env.local`, keep them distinct for independent instances.
+To opt in to cross-host ROS 2, set `ROS_AUTOMATIC_DISCOVERY_RANGE=SUBNET`
+and the same explicitly chosen `ROS_DOMAIN_ID` on the participating simulator
+and clients. Set `GZ_PARTITION` to the same value on both sides only when
+you also want to share Gazebo Transport topics. Recreate the simulator
+container after modifying `.env.local`.
+
+Automatic domains use host-local reservation links named
+`/tmp/gazebo-ros-domain-<id>`. After stopping and retiring a checkout, you
+can remove its reservation link to free the domain. If a saved automatic
+domain is already reserved when a container is recreated, choose an unused
+domain explicitly in `.env.local`. Set
 `GZ_ALLOW_SHARED_IDENTITY=1` for a controlled build or run on a shared name.
 
 <a name="models"></a>
@@ -162,7 +178,8 @@ may return a cleanup function. See the Jazzy packages below.
 To drive the warehouse pushback example, set the same ROS bridge plugin and run
 `GZ_SCENE_STAGE=stream just run scene example/warehouse_pushback.yaml`.
 Once the scene is running, use a second shell in the stream container with the
-same ROS domain to publish a forward command.
+same ROS domain to publish a forward command. Open that shell with
+`just docker exec -t stream bash` to inherit the container’s network settings.
 
 ```sh
 ros2 topic pub --rate 20 --times 115 /cmd_vel geometry_msgs/msg/Twist '{linear: {x: 0.6}}'
@@ -233,6 +250,12 @@ It runs `script/test --changed` on the commits being pushed in a temporary
 worktree.
 For a new branch, the hook uses the remote’s local main tracking ref and
 falls back to `origin/main`.
+
+<a name="release-tags"></a>
+
+## Release tags
+
+Pushing a tag that starts with `v` runs CI. Only `vX.Y.Z` and `vX.Y.Z-rcN` can start the release job after CI passes. A malformed tag fails CI.
 
 <a name="pr-checklist"></a>
 

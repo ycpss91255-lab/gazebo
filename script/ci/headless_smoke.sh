@@ -17,7 +17,7 @@ if [[ ! -v GZ_HEADLESS_IMAGE ]]; then
 fi
 docker run -d --init --network host --label owner=gazebo-ci --name "$name" \
   -e "GZ_PARTITION=$name" -e "GZ_RUN=${GZ_RUN:-1}"  \
-  -e "ROS_DOMAIN_ID=${GZ_CI_ROS_DOMAIN_ID:-$((RANDOM % 102))}" \
+  -e ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST -e "ROS_DOMAIN_ID=${GZ_CI_ROS_DOMAIN_ID:-$((RANDOM % 102))}" \
   -v "$PWD:/repo:ro" -w /repo "$image"
 gz() {
   docker exec "$name" bash -ec 'source /opt/ros/jazzy/setup.bash; exec "$@"' bash "$@"

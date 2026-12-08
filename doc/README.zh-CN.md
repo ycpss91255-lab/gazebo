@@ -20,7 +20,9 @@
 
 ## 快速开始
 
-先运行 `./script/checkout_identity.sh isolate`，为各工作副本设置独立的镜像与项目名称。容器启动后，通过 `just docker exec -t stream gz-up stream` 启动仿真。多实例使用 `multi_run -p`，并在各自的 `.env.local` 设置不同的 `GZ_PARTITION`、`ROS_DOMAIN_ID` 和端口。
+先运行 `./script/checkout_identity.sh isolate`，为各工作副本设置独立的镜像与项目名称。命令也会将各工作副本专用的 `GZ_PARTITION`、`ROS_DOMAIN_ID`（1–101）和 `ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST` 补入 `.env.local`。启动容器时，`just docker run` 也会补入缺少的设置。接着通过 `just docker exec -t stream gz-up stream` 启动仿真。
+
+多实例使用 `multi_run -p`，每个实例使用自己的工作副本与不同的 WebSocket 和查看器端口。若要启用跨主机 ROS 2，在仿真端的 `.env.local` 及客户端设置 `ROS_AUTOMATIC_DISCOVERY_RANGE=SUBNET`，并使用相同的 `ROS_DOMAIN_ID`。若也要共享 Gazebo Transport 话题，才让两端使用相同的 `GZ_PARTITION`。修改 `.env.local` 后请重新创建容器。
 
 | 用途 | 构建 | 运行 |
 |---|---|---|
@@ -147,6 +149,12 @@ path = "/dev/video0:/dev/video0"
 
 运行 `git config core.hooksPath .githooks` 可启用可选的 pre-push hook。它会在临时工作树中对即将推送的提交运行 `script/test --changed`。
 推送新分支时，hook 会使用该远程的本地 main 跟踪引用，找不到时则使用 `origin/main`。
+
+<a name="release-tags"></a>
+
+## 发布标签
+
+推送以 `v` 开头的标签会运行 CI。只有 `vX.Y.Z` 和 `vX.Y.Z-rcN` 能在 CI 通过后启动发布任务。标签格式错误会导致 CI 失败。
 
 <a name="pr-checklist"></a>
 

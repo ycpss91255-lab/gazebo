@@ -29,9 +29,13 @@ bash script/ci/ros_example.sh
 
 ## 连接 Gazebo
 
-启动 Gazebo 容器前，在 `.env.local` 中设置 `GZ_IO_PLUGIN=gz_devkit.ros_bridge:setup`。用 `just run scene example/camera_bot.yaml` 启动场景。在已构建软件包的 Jazzy 工作区加载 `install/setup.bash`，并在两个终端中分别运行节点。终端和模拟器须使用相同的 `ROS_DOMAIN_ID`。
+启动 Gazebo 容器前，在 `.env.local` 设置 `GZ_IO_PLUGIN=gz_devkit.ros_bridge:setup`，再用 `just run scene example/camera_bot.yaml` 启动场景。在 Gazebo 工作副本执行 `just docker exec -t headless printenv ROS_DOMAIN_ID ROS_AUTOMATIC_DISCOVERY_RANGE`，查看运行中仿真器的设置。在每个 Jazzy 终端加载已构建工作区的 `install/setup.bash`，输入相同的设置，再各自运行一个节点。工作副本默认使用专用的域及 `LOCALHOST`。若客户端在另一台主机，请在客户端和仿真端的 `.env.local` 设置相同的域及 `SUBNET`，修改文件后重新创建容器。
 
 ```bash
+read -r -p 'ROS_DOMAIN_ID: ' ROS_DOMAIN_ID
+read -r -p 'ROS_AUTOMATIC_DISCOVERY_RANGE: ' ROS_AUTOMATIC_DISCOVERY_RANGE
+export ROS_DOMAIN_ID ROS_AUTOMATIC_DISCOVERY_RANGE
+
 ros2 run example_app_py camera_subscriber
 ros2 run example_app_py cmd_vel_publisher
 ```

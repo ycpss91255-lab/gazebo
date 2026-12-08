@@ -283,6 +283,15 @@ main() {
       ;;
   esac
 
+  local script_dir
+  script_dir="$(dirname "${BASH_SOURCE[0]}")"
+  if [[ -r "$script_dir/network_identity.sh" ]]; then
+    source "$script_dir/network_identity.sh"
+  else
+    source /usr/local/lib/network_identity.sh
+  fi
+  gazebo_require_network_identity || return 1
+
   # Validate the websocket config before spending time loading a world.
   local launch_file=""
   if [[ "${mode}" == "stream" ]]; then

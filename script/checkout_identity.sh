@@ -57,6 +57,74 @@ gazebo_checkout_slug() {
   fi
 }
 
+_network_env_entries() {
+  local bom=$'\xef\xbb\xbf'
+  grep -E "^(${bom})?[[:space:]]*(export[[:space:]]+)?${1}([[:space:]]*[:=]|[[:space:]]*(#.*)?$)" "$2"
+}
+
+_reserve_ros_domain() {
+  local root="$1" preferred="$2" attempts="$3"
+  local offset domain reservation
+  for ((offset=0; offset<attempts; offset++)); do
+    domain=$((1 + (preferred - 1 + offset) % 101))
+    reservation="/tmp/gazebo-ros-domain-${domain}"
+    if [[ "$(readlink -- "${reservation}")" == "${root}" ]] ||
+       ln -sT -- "${root}" "${reservation}" 2>/dev/null; then
+      printf '%s\n' "${domain}"
+      return 0
+    fi
+  done
+  printf '[checkout_identity] ERROR: unable to reserve a ROS domain for %s. Set an unused ROS_DOMAIN_ID in .env.local.\n' "${root}" >&2
+  return 1
+}
+
+gazebo_network_defaults() (
+  local root env slug domain previous lock_fd machine partition
+  root="$(_identity_repo_root "${1:-}")"
+  env="${root}/.env.local"
+  slug="$(gazebo_checkout_slug "${root}")"
+  exec {lock_fd}<"${root}" || return 1
+  flock -x "${lock_fd}" || return 1
+  if [[ ! -e "${env}" ]]; then
+    (
+      umask 077
+      source "$(dirname -- "${BASH_SOURCE[0]}")/../.base/dist/script/docker/lib/env_emit.sh" &&
+        _scaffold_env_local "${env}"
+    ) || return 1
+  fi
+  if [[ ! -f "${env}" || ! -r "${env}" ]]; then
+    printf '[checkout_identity] ERROR: cannot read %s as an environment file.\n' "${env}" >&2
+    return 1
+  fi
+
+  local -a defaults=()
+  if ! _network_env_entries ROS_DOMAIN_ID "${env}" >/dev/null; then
+    domain="$(_reserve_ros_domain "${root}" "$((1 + 16#${slug##*-} % 101))" 101)" || return 1
+    defaults+=("GZ_CHECKOUT_ROS_DOMAIN_ID=${domain}" "ROS_DOMAIN_ID=${domain}")
+  else
+    previous="$(sed -n 's/^GZ_CHECKOUT_ROS_DOMAIN_ID=\([1-9][0-9]\{0,2\}\)$/\1/p' "${env}" | tail -n1)"
+    if [[ -n "${previous}" ]] && (( previous <= 101 )) &&
+       [[ "$(_network_env_entries ROS_DOMAIN_ID "${env}" | tail -n1)" == "ROS_DOMAIN_ID=${previous}" ]]; then
+      _reserve_ros_domain "${root}" "${previous}" 1 >/dev/null || return 1
+    fi
+  fi
+  if ! _network_env_entries GZ_PARTITION "${env}" >/dev/null; then
+    if [[ -s /etc/machine-id ]]; then
+      machine="$(< /etc/machine-id)"
+    else
+      machine="$(hostname)" || return 1
+    fi
+    partition="$(printf '%s\n' "${machine}" "${root}" | sha256sum | cut -c1-24)"
+    defaults+=("GZ_PARTITION=gazebo-${partition}")
+  fi
+  if ! _network_env_entries ROS_AUTOMATIC_DISCOVERY_RANGE "${env}" >/dev/null; then
+    defaults+=("ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST")
+  fi
+  if (( ${#defaults[@]} )); then
+    { if [[ -s "${env}" ]]; then printf '\n'; fi; printf '%s\n' "${defaults[@]}"; } >> "${env}"
+  fi
+)
+
 # gazebo_isolate_checkout <repo_root>
 #
 # Appends `[[image.rules]] rule = "string:<slug>"` to
@@ -69,6 +137,7 @@ gazebo_checkout_slug() {
 gazebo_isolate_checkout() {
   local _root
   _root="$(_identity_repo_root "${1:-}")"
+  gazebo_network_defaults "${_root}" || return 1
   local _local="${_root}/setup.local.toml"
   local _slug
   _slug="$(gazebo_checkout_slug "${_root}")"
@@ -204,6 +273,7 @@ _identity_main() {
   case "${_cmd}" in
     slug) gazebo_checkout_slug "${1:-}" ;;
     isolate) gazebo_isolate_checkout "${1:-}" ;;
+    network-defaults) gazebo_network_defaults "${1:-}" ;;
     guard) gazebo_identity_guard "${1:-}" "${2:-}" ;;
     show) gazebo_identity_show "${1:-}" ;;
     -h|--help|"")
