@@ -111,3 +111,17 @@ YAML
   run bash "$repo/script/hooks/pre/run.sh" -t headless -d
   [ "$status" -eq 0 ]
 }
+
+@test "dart selects the installed dartsim plugin and resolves a mounted model" {
+  mkdir -p "$FILE_PATH/bin" "$FILE_PATH/sim_asset"
+  touch "$FILE_PATH/sim_asset/custom.sdf"
+  printf '#!/bin/bash\nprintf "%%s\\n" "$@"\n' > "$FILE_PATH/bin/gz"
+  chmod +x "$FILE_PATH/bin/gz"
+  printf 'physics_engine: dart\n' > "$FILE_PATH/config/host.yaml"
+  run env ROS_DISTRO= PATH="$FILE_PATH/bin:$PATH" GZ_WORLD=custom.sdf \
+    MODEL_PATH="$FILE_PATH/sim_asset" GZ_HOST_CONFIG="$FILE_PATH/config/host.yaml" \
+    bash "$repo/script/gz-up.sh" headless
+  [ "$status" -eq 0 ]
+  [[ "$output" == *$'--physics-engine\ngz-physics-dartsim-plugin\n'* ]]
+  [[ "$output" == *"$FILE_PATH/sim_asset/custom.sdf"* ]]
+}
