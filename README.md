@@ -1,3 +1,5 @@
+<a name="gazebo"></a>
+
 # gazebo
 
 **[English](README.md)** | **[繁體中文](doc/README.zh-TW.md)** | **[简体中文](doc/README.zh-CN.md)** | **[日本語](doc/README.ja.md)**
@@ -11,10 +13,14 @@ The simulator and viewer form two layers. This repository runs the simulation
 and owns the WebSocket protocol in the `stream` stage. The static
 `gazebo_web_viewer` renders in the browser and its container requires no GPU.
 
+<a name="prerequisites"></a>
+
 ## Prerequisites
 
 - Linux with Docker Engine, the Compose plugin, and `just`.
 - An X11 display for the `gui` stage. Headless physics and the stream server run on CPU.
+
+<a name="quick-start"></a>
 
 ## Quick start
 
@@ -44,6 +50,8 @@ Give each instance a distinct `GZ_PARTITION` and `ROS_DOMAIN_ID` in `.env.local`
 and assign separate WebSocket and viewer ports. Set
 `GZ_ALLOW_SHARED_IDENTITY=1` for a controlled build or run on a shared name.
 
+<a name="models"></a>
+
 ## Local models and meshes
 
 For a URDF reference such as `package://my_robot/meshes/body.dae`, put the
@@ -61,6 +69,8 @@ The pre-run hook creates the Gazebo Fuel, GUI and log directories and the ROS
 log directory as your host user. You can also run `./script/init_gazebo_dirs.sh`
 to create them explicitly.
 
+<a name="browser-viewer"></a>
+
 ## Browser viewer
 
 `just docker run -t stream -d` starts the sidecar at
@@ -74,6 +84,8 @@ Copy `config/host.yaml.example` to `config/host.yaml` to set the browser-facing
 `network.public_ip` and `stream.ports.ws` or `stream.ports.serve`.
 Keep the simulation container on the host network for Gazebo Transport discovery.
 The viewer renders the scene, poses and meshes locally with gzweb and WebGL.
+
+<a name="launcher"></a>
 
 ## Launcher configuration
 
@@ -96,6 +108,8 @@ host YAML for the WebSocket port, auth key, publication rate and physics engine.
 | `GZ_WS_ADMIN_AUTH_KEY` | Unset | Administrator authorization key |
 | `GZ_WS_WAIT_TIMEOUT` | `120` | Seconds to wait for the world before starting the WebSocket server |
 
+<a name="ros-bridge"></a>
+
 ### ROS bridge
 
 Add `GZ_BRIDGE_CONFIG=/opt/gazebo/example/ros_gz_bridge/clock.yaml` to `.env.local`
@@ -107,12 +121,62 @@ it from a shell with the ROS environment sourced.
 ros2 topic echo /clock --once
 ```
 
+<a name="driver"></a>
+
+## Driver configuration
+
+Start an idle container with `just docker run -t headless -d`, then run
+`just run scene example/camera_bot.yaml`. Set `GZ_SCENE_STAGE=stream` on
+`just run scene` to use an existing stream container. Use `--driver file.py`
+to load one `GzDriver` subclass. Set its `WORLD` to override the scene argument.
+The driver calls `setup(world_name)`, `main()`, and `shutdown()`.
+
+A scene can be a world SDF or YAML with `robot`, `objects`, and `environment`.
+Specify pose XYZ in meters and RPY in degrees. Objects support `count`,
+`spacing`, and `mobility` (`static` or `dynamic`). Resolve relative model
+paths and `package://` URIs through the colon-separated `MODEL_PATH`.
+Author sensors in SDF. The scene loader rejects a `sensors` key.
+
+Set `GZ_IO_PLUGIN=gz_devkit.ros_bridge:setup` in `.env.local` before starting
+the container to bridge the camera, velocity commands, and joint state.
+Custom plugins take `(world_name, model_name, config)` before unpause and
+may return a cleanup function. See the Jazzy packages below.
+[ROS 2 examples](example/ros2/README.md)
+
+<a name="python-output"></a>
+
+### Python output API
+
+In a driver, call `out = self.setup_output()` and
+`out.register(callback, kinds=["rgb"])`, then call `out.step(stamp)` from
+your loop with the frame timestamp in seconds. A callback receives
+`Frame(name, kind, stamp, data)`. Kinds include RGB uint8 (H,W,3), depth
+float32 (H,W), joint state, IMU (quaternion w,x,y,z), and 2D or 3D lidar.
+Use `GZ_OUTPUT_MODE=python` (default).
+
+<a name="container-permissions"></a>
+
+## Container permissions
+
+Gazebo runs as a non-root user with the host UID. The default leaves Docker
+privileged mode disabled. Add a device mapping to `setup.local.toml` if
+your workload needs a specific device.
+
+```toml
+[[devices.bindings]]
+path = "/dev/video0:/dev/video0"
+```
+
+<a name="smoke-tests"></a>
+
 ## Smoke tests
 
 Run `just docker build -t test` for build-time checks,
 `just docker run -t test -- bash script/ci/unit.sh` for Python tests, and
 `bash script/ci/stream_smoke.sh` for the WebSocket integration test.
 See [TEST.md](doc/test/TEST.md) and [organization setup](doc/ORG_SETUP.md).
+
+<a name="pr-checklist"></a>
 
 ## PR checklist
 

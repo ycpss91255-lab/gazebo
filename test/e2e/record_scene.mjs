@@ -19,7 +19,7 @@ async function waitForPort(port) {
   throw new Error(`Timed out waiting for port ${port}`);
 }
 
-async function assertRendered(canvas) {
+async function sampleCanvas(canvas) {
   const { data, width, height } = PNG.sync.read(await canvas.screenshot());
   let sum = 0;
   let squared = 0;
@@ -31,10 +31,24 @@ async function assertRendered(canvas) {
   const count = width * height;
   const variance = squared / count - (sum / count) ** 2;
   assert(variance > 10, `Expected a rendered scene, got pixel variance ${variance}`);
-  return variance;
+  return { data, variance };
 }
 
-const [servePort, websocketPort, captureDir] = process.argv.slice(2);
+async function assertCanvasChanges(canvas, samples, interval) {
+  const first = await sampleCanvas(canvas);
+  let distinct = 0;
+  for (let i = 1; i < samples; i++) {
+    await delay(interval);
+    const next = await sampleCanvas(canvas);
+    if (!first.data.equals(next.data)) distinct++;
+  }
+  assert(distinct >= 2, `Canvas changed in only ${distinct} of ${samples - 1} samples`);
+  return { distinct, variance: first.variance };
+}
+
+const [servePort, websocketPort, captureDir, verifyOnly, target = 'pendulum'] = process.argv.slice(2);
+const cameraBot = target === 'camera_bot';
+const trackedTopic = cameraBot ? '/world/camera_demo/dynamic_pose/info' : poseTopic;
 await Promise.all([waitForPort(servePort), waitForPort(websocketPort)]);
 const browser = await chromium.launch({
   args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
@@ -46,7 +60,7 @@ try {
   const viewport = { width: 800, height: 600 };
   const context = await browser.newContext({
     viewport,
-    recordVideo: { dir: '/work/recordings', size: viewport },
+    ...(!verifyOnly && { recordVideo: { dir: '/work/recordings', size: viewport } }),
   });
   const page = await context.newPage();
   let root;
@@ -68,8 +82,12 @@ try {
           return;
         }
         const { op, topic, message } = decodeFrame(root, Buffer.from(payload));
-        if (op === 'pub' && topic === 'scene') armId = pendulumArmId(message);
-        if (capturing && armId && op === 'pub' && topic === poseTopic) {
+        if (op === 'pub' && topic === 'scene') {
+          armId = cameraBot
+            ? message.model.find((model) => model.name === 'camera_bot')?.id
+            : pendulumArmId(message);
+        }
+        if (capturing && armId && op === 'pub' && topic === trackedTopic) {
           const position = message.pose.find((pose) => pose.id === armId)?.position;
           if (position) {
             samples++;
@@ -88,31 +106,28 @@ try {
   const ready = page.locator('#status[data-status="scene-ready"]');
   await ready.waitFor({ state: 'attached', timeout: 45000 });
   const canvas = page.locator('#scene canvas');
-  // Look across the hinge axis and frame the pendulum before the recorded interval.
+  // Set the camera before sampling so subsequent changes come from Gazebo.
   await page.mouse.move(400, 260);
   await page.mouse.down();
   await page.mouse.move(550, 260, { steps: 12 });
   await page.mouse.up();
   await page.mouse.move(400, 260);
-  for (let step = 0; step < 10; step++) {
+  for (let step = 0; step < (cameraBot ? 5 : 10); step++) {
     await page.mouse.wheel(0, -100);
     await delay(50);
   }
   await delay(500);
-  const variance = await assertRendered(canvas);
   capturing = true;
-  // Leave the camera fixed so the recorded changes come from the simulation.
-  await delay(10500);
+  const { variance, distinct } = await assertCanvasChanges(canvas, 6, verifyOnly ? 400 : 2100);
   capturing = false;
   assert.equal(await ready.count(), 1, 'viewer lost scene-ready during capture');
-  await assertRendered(canvas);
   assert.deepEqual(sockets, [url]);
   assert.deepEqual(errors, []);
-  assert(movement > 0.001, `Pendulum arm displacement was ${movement} m across ${samples} recorded samples`);
+  assert(movement > (cameraBot ? 0.05 : 0.001), `${target} displacement was ${movement} m across ${samples} recorded samples`);
   const video = page.video();
   await context.close();
-  await video.saveAs(`${captureDir}/demo.webm`);
-  console.log(`scene-ready; canvas variance ${variance.toFixed(2)}; pendulum arm moved ${movement.toFixed(4)} m across ${samples} captured samples`);
+  if (video) await video.saveAs(`${captureDir}/demo.webm`);
+  console.log(`scene-ready; canvas variance ${variance.toFixed(2)}; ${distinct} changed canvas samples; ${target} moved ${movement.toFixed(4)} m across ${samples} captured poses`);
 } catch (error) {
   console.error(error);
   console.error('Browser diagnostics', { errors, sockets });

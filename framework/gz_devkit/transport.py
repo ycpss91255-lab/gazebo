@@ -1,0 +1,120 @@
+"""Read Gazebo Transport messages via the Harmonic CLI's protobuf JSON output."""
+
+import base64
+import json
+import subprocess
+from threading import Thread
+
+
+def _xyz(value):
+    return [value.get(axis, 0) for axis in 'xyz']
+
+
+def decode(kind, msg):
+    if kind in ('rgb', 'depth'):
+        import numpy as np
+
+        width, height = msg['width'], msg['height']
+        encoding = msg['pixelFormatType']
+        payload = base64.b64decode(msg['data'])
+        if kind == 'depth':
+            if encoding != 'R_FLOAT32':
+                raise ValueError(f'Unsupported depth encoding {encoding}')
+            return np.ndarray((height, width), '<f4', payload, strides=(msg['step'], 4))
+        channels = {'RGB_INT8': 3, 'BGR_INT8': 3, 'RGBA_INT8': 4, 'BGRA_INT8': 4}
+        if encoding not in channels:
+            raise ValueError(f'Unsupported RGB encoding {encoding}')
+        count = channels[encoding]
+        frame = np.ndarray((height, width, count), 'u1', payload, strides=(msg['step'], count, 1))
+        return frame[..., 2::-1] if encoding.startswith('BGR') else frame[..., :3]
+    if kind == 'joint_state':
+        joints = msg.get('joint', [])
+        return {
+            'names': [joint['name'] for joint in joints],
+            'positions': [joint.get('axis1', {}).get('position', 0) for joint in joints],
+            'velocities': [joint.get('axis1', {}).get('velocity', 0) for joint in joints],
+            'efforts': [joint.get('axis1', {}).get('force', 0) for joint in joints],
+        }
+    if kind == 'imu':
+        orientation = msg.get('orientation', {})
+        return {
+            'lin_acc': _xyz(msg.get('linearAcceleration', {})),
+            'ang_vel': _xyz(msg.get('angularVelocity', {})),
+            'orientation': [orientation.get('w', 0), *_xyz(orientation)],
+        }
+
+    import numpy as np
+
+    count = msg['count']
+    ranges = np.asarray(msg['ranges'], dtype=np.float32).reshape(-1, count)
+    angles = msg.get('angleMin', 0) + np.arange(count) * msg.get('angleStep', 0)
+    if kind == 'lidar_2d':
+        row = ranges[len(ranges) // 2]
+        return {'ranges': row, 'angles': angles}
+    vertical = msg.get('verticalAngleMin', 0) + np.arange(len(ranges)) * msg.get('verticalAngleStep', 0)
+    horizontal, vertical = np.meshgrid(angles, vertical)
+    mask = np.isfinite(ranges)
+    distance = ranges[mask]
+    yaw, pitch = horizontal[mask], vertical[mask]
+    return np.column_stack((distance * np.cos(pitch) * np.cos(yaw),
+                            distance * np.cos(pitch) * np.sin(yaw),
+                            distance * np.sin(pitch)))
+
+
+class TopicReader:
+    """Subscribe on first read, then retain only the latest packet."""
+
+    def __init__(self, sensor, env, stack):
+        self.sensor = sensor
+        self.env = env
+        self.stack = stack
+        self.process = None
+        self.latest = None
+        self.delivered = None
+        self.error = None
+
+    def _receive(self):
+        decoder = json.JSONDecoder()
+        pending = ''
+        try:
+            for line in self.process.stdout:
+                pending += line
+                pending = pending.lstrip()
+                try:
+                    message, end = decoder.raw_decode(pending)
+                except json.JSONDecodeError:
+                    continue
+                self.latest = message
+                pending = pending[end:]
+        except Exception as exc:
+            self.error = exc
+
+    def _close(self):
+        if self.process.poll() is None:
+            self.process.terminate()
+            try:
+                self.process.wait(timeout=3)
+            except subprocess.TimeoutExpired:
+                self.process.kill()
+                self.process.wait()
+        self.thread.join()
+        self.process.stdout.close()
+
+    def read(self):
+        if self.process is None:
+            self.process = subprocess.Popen(
+                ['stdbuf', '-oL', 'gz', 'topic', '-e', '--json-output', '-t', self.sensor.topic],
+                env=self.env, stdout=subprocess.PIPE, text=True,
+            )
+            self.thread = Thread(target=self._receive, daemon=True)
+            self.stack.callback(self._close)
+            self.thread.start()
+        if self.error:
+            raise self.error
+        if self.process.poll() is not None:
+            raise RuntimeError(f'Gazebo subscription closed for {self.sensor.topic}')
+        message = self.latest
+        if message is self.delivered:
+            return None
+        self.delivered = message
+        return decode(self.sensor.kind, message)

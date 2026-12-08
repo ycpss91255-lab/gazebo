@@ -223,7 +223,13 @@ main() {
   if [[ "${mode}" == "stream" ]]; then
     _wait_for_world
     _log "websocket server on port ${GZ_WS_PORT:-9002}"
-    gz launch -v "${GZ_VERBOSE:-3}" "${launch_file}" &
+    local schema_fix=/usr/local/lib/libgz-websocket-schema.so
+    if [[ -r "$schema_fix" ]]; then
+      LD_PRELOAD="$schema_fix${LD_PRELOAD:+:$LD_PRELOAD}" \
+        gz launch -v "${GZ_VERBOSE:-3}" "${launch_file}" &
+    else
+      gz launch -v "${GZ_VERBOSE:-3}" "${launch_file}" &
+    fi
     PIDS+=("$!")
   fi
 

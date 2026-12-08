@@ -1,0 +1,17 @@
+name: camera_demo
+robot:
+  name: camera_bot
+  model: models/camera_bot
+  pose:
+    xyz: [0, 0, 0.12]
+objects:
+  - name: marker
+    model: models/marker
+    pose:
+      xyz: [2.5, -0.8, 0.35]
+    count: 2
+    spacing: [0, 1.6, 0]
+    mobility: static
+environment:
+  ground_plane: true
+  light: true

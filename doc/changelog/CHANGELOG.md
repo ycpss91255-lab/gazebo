@@ -4,6 +4,10 @@
 
 ### Added
 
+- Python scene drivers, SDF scene assembly, and native sensor callbacks.
+- camera_bot and bidirectional Jazzy example packages.
+- Required headless, visual stream, and Jazzy example CI gates.
+
 - ROS 2 Jazzy and Gazebo Harmonic development, GUI, headless, and WebSocket
   stream stages.
 - Pendulum world, clock bridge configuration, and a stream smoke test that

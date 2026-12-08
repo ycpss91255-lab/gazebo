@@ -51,6 +51,7 @@ try {
       try {
         if (!root) {
           root = protobuf.parse(frame.toString('utf8'), { keepCase: true }).root;
+          assert.equal(root.lookupEnum("gz.msgs.PixelFormatType").values.RGB_INT8, 3);
           send('worlds', '', '', '');
           return;
         }
