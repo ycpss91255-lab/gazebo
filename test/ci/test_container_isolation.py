@@ -41,3 +41,28 @@ def test_simulation_runs_are_isolated_on_the_host_network(tmp_path, command):
         arg.startswith('ROS_DOMAIN_ID=') and 0 <= int(arg.split('=')[1]) < 102
         for arg in args
     )
+
+
+def test_recorder_can_capture_the_stack_started_by_the_operator(tmp_path):
+    docker = tmp_path / 'docker'
+    docker.write_text(
+        '#!/usr/bin/env python3\n'
+        'import json, os, sys\n'
+        'with open(os.environ["LAUNCH_ARGS"], "a") as output:\n'
+        '    output.write(json.dumps(sys.argv[1:]) + "\\n")\n'
+    )
+    docker.chmod(0o755)
+    output = tmp_path / 'launch.json'
+    env = dict(
+        os.environ, PATH=f'{tmp_path}:{os.environ["PATH"]}', LAUNCH_ARGS=str(output),
+        GZ_DEMO_WS_PORT='18002', GZ_DEMO_SERVE_PORT='18173',
+    )
+    run = subprocess.run(
+        ['bash', 'script/ci/record_pendulum.sh', str(tmp_path)],
+        env=env, capture_output=True, text=True,
+    )
+    assert run.returncode == 0, run.stdout + run.stderr
+    calls = [json.loads(line) for line in output.read_text().splitlines()]
+    assert len(calls) == 1
+    assert calls[0][0] == 'run'
+    assert calls[0][-2:] == ['18173', '18002']
