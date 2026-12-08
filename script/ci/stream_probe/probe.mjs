@@ -28,16 +28,24 @@ async function connect() {
 }
 
 const socket = await connect();
-async function expectExistingClientProtected() {
+async function expectIdleConnectionCounts() {
   const newcomer = await connect();
-  const timeout = setTimeout(() => socket.terminate(), 5000);
   try {
-    const closed = once(socket, 'close');
+    const closed = once(socket, 'close', { signal: AbortSignal.timeout(5000) });
     socket.send('worlds,,,');
     const [code, reason] = await closed;
-    assert.notEqual(code, 1008, `Active client rejected after idle newcomer connected: ${code} ${reason}`);
+    assert.equal(code, 1008);
+    assert.equal(reason.toString(), 'max_connections');
+
+    const reply = once(newcomer, 'message', { signal: AbortSignal.timeout(5000) });
+    newcomer.send('worlds,,,');
+    const [frame] = await reply;
+    const { op, topic, message } = decodeFrame(root, frame);
+    assert.equal(op, 'pub');
+    assert.equal(topic, 'worlds');
+    assert.deepEqual(message.data, [world]);
+    console.log('Idle newcomer counted toward the limit, active client received 1008 max_connections, and newcomer exchanged messages');
   } finally {
-    clearTimeout(timeout);
     newcomer.terminate();
   }
 }
@@ -121,7 +129,7 @@ try {
   console.log(`World ${world}, pendulum arm moved ${movement.toFixed(4)} m, fetched ${assetBytes} mesh bytes`);
   if (connectionLimitCheck === '--check-connection-limit') {
     await expectConnectionLimit();
-    await expectExistingClientProtected();
+    await expectIdleConnectionCounts();
   }
 } finally {
   socket.terminate();

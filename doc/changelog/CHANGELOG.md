@@ -22,6 +22,8 @@
 
 ### Changed
 
+- Documented how Harmonic counts idle WebSocket clients and closes the sender when over the limit.
+
 - GUI, headless and stream stages idle until a workload is launched with
   `just docker exec`.
 - Detached stream startup launches the pinned Gazebo viewer and passes
@@ -31,6 +33,8 @@
 - CI requires the Python unit suite and exercises the run-then-exec stream flow.
 
 ### Fixed
+
+- Tilted single-row GPU lidar uses its reported elevation when projecting 3D points.
 - Native planar GPU lidar produces finite 3D points on the sensor’s XY plane.
 - The stream launcher compensates for Harmonic’s WebSocket connection count.
 - Detached stream startup accepts `--target=stream` and reports how to override
