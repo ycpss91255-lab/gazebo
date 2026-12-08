@@ -27,18 +27,18 @@ class WorkflowTests(unittest.TestCase):
         self.assertEqual(self.jobs['ci-rollup']['if'], 'always()')
         self.assertEqual(
             set(self.jobs['ci-rollup']['needs']),
-            {'call-docker-build', 'commit-attribution', 'stream-smoke'},
+            {'call-docker-build', 'commit-attribution', 'stream-smoke', 'unit'},
         )
 
     def test_pr_recording_is_local_and_release_depends_on_rollup(self):
         self.assertNotIn('demo-video', self.jobs, 'record the PR video locally')
         self.assertEqual(self.jobs['call-release']['needs'], 'ci-rollup')
 
-    def test_rollup_requires_all_three_jobs_to_succeed(self):
+    def test_rollup_requires_all_jobs_to_succeed(self):
         self.assertIn('ci-rollup', self.jobs)
         command = self.jobs['ci-rollup']['steps'][0]['run']
         cases = ('success', 'failure', 'skipped', 'cancelled')
-        all_success = dict.fromkeys(('ATTRIBUTION', 'DOCKER_BUILD', 'STREAM'), 'success')
+        all_success = dict.fromkeys(('ATTRIBUTION', 'DOCKER_BUILD', 'STREAM', 'UNIT'), 'success')
         for event, (job, result) in itertools.product(
             ('pull_request', 'merge_group', 'push', 'workflow_dispatch'),
             itertools.product(all_success, cases),

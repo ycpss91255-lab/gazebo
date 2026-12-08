@@ -1,0 +1,113 @@
+setup() {
+  repo=${GZ_TEST_ROOT:-$(cd "$BATS_TEST_DIRNAME/../../../.." && pwd)}
+  export FILE_PATH="$BATS_TEST_TMPDIR/checkout"
+  mkdir -p "$FILE_PATH/config"
+  ln -s "$repo/script" "$FILE_PATH/script"
+  ln -s "$repo/.base" "$FILE_PATH/.base"
+  printf '%s\n' 'USER_NAME=tester' 'IMAGE_NAME=gazebo' 'DOCKER_HUB_USER=local' \
+    'PROJECT_NAME=local-gazebo-demo' "WS_PATH=$FILE_PATH" > "$FILE_PATH/.env.generated"
+  export POST_RUN_DRYRUN=1
+}
+
+@test "detached stream runs the pinned viewer and stop removes the same name" {
+  run bash "$repo/script/hooks/post/run.sh" -t stream -d
+  [ "$status" -eq 0 ]
+  [[ "$output" == *'docker pull ghcr.io/ycpss91255-lab/gazebo_web_viewer:0.1.0'* ]]
+  [[ "$output" == *'--name tester-gazebo-viewer-demo'* ]]
+  [[ "$output" == *'--network=host'* ]]
+  [[ "$output" == *'GZ_WS_HOST=127.0.0.1'* && "$output" == *'GZ_WS_PORT=9002'* ]]
+  [[ "$output" == *'SERVE_PORT=5173'* ]]
+  run bash "$repo/script/hooks/post/stop.sh"
+  [ "$status" -eq 0 ]
+  [ "$output" = 'docker rm -f tester-gazebo-viewer-demo' ]
+}
+
+@test "viewer hook gates on detached stream, explicit workload and opt-out" {
+  for args in '-t headless -d' '-t stream' '-t stream -d -- bash'; do
+    read -r -a argv <<< "$args"
+    run bash "$repo/script/hooks/post/run.sh" "${argv[@]}"
+    [ "$status" -eq 0 ]
+    [ -z "$output" ]
+  done
+  run env GZ_SKIP_STREAM_POST_RUN=1 bash "$repo/script/hooks/post/run.sh" -t stream -d
+  [ "$status" -eq 0 ]
+  [ -z "$output" ]
+}
+
+@test "host yaml handles absent files, quoted IP and invalid port" {
+  source "$repo/script/host_yaml.sh"
+  file="$FILE_PATH/config/host.yaml"
+  run resolve_port "$file" ws
+  [ "$status" -eq 0 ]
+  [ -z "$output" ]
+  printf 'network:\n  public_ip: "192.0.2.10" # comment\nstream:\n  ports:\n    ws: 65536\n' > "$file"
+  run resolve_public_ip "$file"
+  [ "$status" -eq 0 ]
+  [ "$output" = 192.0.2.10 ]
+  run resolve_port "$file" ws
+  [ "$status" -ne 0 ]
+}
+
+@test "host values reach the viewer and gz-up with workload env precedence" {
+  file="$FILE_PATH/config/host.yaml"
+  cat > "$file" <<'YAML'
+network:
+  public_ip: '192.0.2.10'
+physics_engine: dart
+stream:
+  ports:
+    ws: 19002
+    serve: 15173
+  auth_key: test-key
+  publication_hz: 20
+YAML
+  run env GZ_VIEWER_IMAGE=local-viewer GZ_WS_PORT=19003 bash "$repo/script/hooks/post/run.sh" -t stream -d
+  [ "$status" -eq 0 ]
+  [[ "$output" == *'docker pull local-viewer'* && "$output" == *'GZ_WS_HOST=192.0.2.10'* ]]
+  [[ "$output" == *'GZ_WS_PORT=19003'* && "$output" == *'SERVE_PORT=15173'* ]]
+  [[ "$output" == *'GZ_WS_AUTH_KEY=test-key'* && "$output" == *'/etc/host.yaml:ro'* ]]
+  [[ "$output" == *':/etc/gazebo/stream.env'* ]]
+  export GZ_HOST_CONFIG="$file" GZ_UP_LAUNCH_TMPL="$repo/config/gazebo/websocket.gzlaunch.tmpl"
+  run bash "$repo/script/gz-up.sh" render-launch
+  [ "$status" -eq 0 ]
+  [[ "$output" == *'<port>19002</port>'* && "$output" == *'test-key'* && "$output" == *'>20<'* ]]
+  run env GZ_WS_PORT=19003 bash "$repo/script/gz-up.sh" render-launch
+  [ "$status" -eq 0 ]
+  [[ "$output" == *'<port>19003</port>'* ]]
+}
+
+@test "same-basename checkouts get distinct identities and shared identity is guarded" {
+  mkdir -p "$BATS_TEST_TMPDIR"/{a,b}/gazebo
+  one="$BATS_TEST_TMPDIR/a/gazebo"
+  two="$BATS_TEST_TMPDIR/b/gazebo"
+  for checkout in "$one" "$two"; do
+    bash "$repo/script/checkout_identity.sh" isolate "$checkout"
+    slug=$(bash "$repo/script/checkout_identity.sh" slug "$checkout")
+    grep -Fx "rule = \"string:$slug\"" "$checkout/setup.local.toml"
+    grep -Fx "name = \"$slug\"" "$checkout/setup.local.toml"
+  done
+  ! cmp -s "$one/setup.local.toml" "$two/setup.local.toml"
+  sed -i 's/PROJECT_NAME=.*/PROJECT_NAME=local-gazebo/' "$FILE_PATH/.env.generated"
+  for verb in build run stop; do
+    run bash "$repo/script/hooks/pre/$verb.sh"
+    [ "$status" -eq 3 ]
+    [[ "$output" == *'checkout_identity.sh isolate'* ]]
+  done
+  run env GZ_ALLOW_SHARED_IDENTITY=1 bash "$repo/script/hooks/pre/stop.sh"
+  [ "$status" -eq 0 ]
+}
+
+@test "cache directories belong to the host user and a missing bind gets a repair command" {
+  bash "$repo/script/init_gazebo_dirs.sh"
+  for name in gz-sim/{fuel,gui,log} ros/log; do
+    [ "$(stat -c '%u' "$FILE_PATH/$name")" -eq "$(id -u)" ]
+  done
+  cp "$repo/setup.gazebo_sample.toml" "$FILE_PATH/setup.toml"
+  mkdir -p "$FILE_PATH"/{example,models}
+  run bash "$repo/script/hooks/pre/run.sh" -t headless -d
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"mkdir -p $FILE_PATH/sim_asset"* ]]
+  mkdir "$FILE_PATH/sim_asset"
+  run bash "$repo/script/hooks/pre/run.sh" -t headless -d
+  [ "$status" -eq 0 ]
+}
