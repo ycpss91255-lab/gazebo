@@ -25,7 +25,7 @@ def test_merge_queue_runs_the_same_required_checks(workflow):
     assert jobs['unit']['runs-on'] == 'ubuntu-latest'
     assert jobs['ci-rollup']['if'] == 'always()'
     assert set(jobs['ci-rollup']['needs']) == {
-        'call-docker-build', 'commit-attribution', 'privacy-check', 'stream-smoke', 'unit', 'headless-smoke', 'stream-visual-e2e', 'ros-example', 'gui-runtime', 'release-tag',
+        'call-docker-build', 'commit-attribution', 'privacy-check', 'stream-smoke', 'unit', 'headless-smoke', 'stream-visual-e2e', 'ros-example', 'gui-runtime', 'release-tag', 'uid-matrix',
     }
 
 
@@ -35,11 +35,11 @@ def test_pr_recording_is_local(workflow):
 
 
 @pytest.mark.parametrize('event', ['pull_request', 'merge_group', 'push', 'workflow_dispatch'])
-@pytest.mark.parametrize('job', ['ATTRIBUTION', 'PRIVACY', 'DOCKER_BUILD', 'STREAM', 'UNIT', 'HEADLESS', 'VISUAL', 'ROS_EXAMPLE', 'GUI_RUNTIME', 'RELEASE_TAG'])
+@pytest.mark.parametrize('job', ['ATTRIBUTION', 'PRIVACY', 'DOCKER_BUILD', 'STREAM', 'UNIT', 'HEADLESS', 'VISUAL', 'ROS_EXAMPLE', 'GUI_RUNTIME', 'RELEASE_TAG', 'UID_MATRIX'])
 @pytest.mark.parametrize('result', ['success', 'failure', 'skipped', 'cancelled'])
 def test_rollup_requires_all_jobs_to_succeed(workflow, event, job, result):
     command = workflow['jobs']['ci-rollup']['steps'][0]['run']
-    env = dict(os.environ, **dict.fromkeys(('ATTRIBUTION', 'PRIVACY', 'DOCKER_BUILD', 'STREAM', 'UNIT', 'HEADLESS', 'VISUAL', 'ROS_EXAMPLE', 'GUI_RUNTIME', 'RELEASE_TAG'), 'success'))
+    env = dict(os.environ, **dict.fromkeys(('ATTRIBUTION', 'PRIVACY', 'DOCKER_BUILD', 'STREAM', 'UNIT', 'HEADLESS', 'VISUAL', 'ROS_EXAMPLE', 'GUI_RUNTIME', 'RELEASE_TAG', 'UID_MATRIX'), 'success'))
     env.update(EVENT_NAME=event, DEMO='failure')
     env[job] = result
     run = subprocess.run(['bash', '-e', '-c', command], env=env, capture_output=True, text=True)
@@ -116,3 +116,18 @@ def test_release_waits_for_valid_tag_and_green_rollup(workflow):
     assert jobs['call-release']['if'] == (
         "github.event_name == 'push' && needs.release-tag.outputs.valid == 'true'"
     )
+
+
+def test_uid_matrix_is_required_and_runs_without_gpu(workflow):
+    jobs = workflow['jobs']
+    rollup = jobs['ci-rollup']
+    assert 'uid-matrix' in rollup['needs']
+    matrix = jobs['uid-matrix']
+    assert 'if' not in matrix
+    assert any(step.get('run') == 'script/ci/uid_matrix.sh --no-gpu' for step in matrix['steps'])
+    step = rollup['steps'][0]
+    assert step['env']['UID_MATRIX'] == '${{ needs.uid-matrix.result }}'
+    env = dict(os.environ, **dict.fromkeys(step['env'], 'success'))
+    env['UID_MATRIX'] = 'failure'
+    run = subprocess.run(['bash', '-e', '-c', step['run']], env=env, capture_output=True, text=True)
+    assert run.returncode == 1, run.stdout + run.stderr

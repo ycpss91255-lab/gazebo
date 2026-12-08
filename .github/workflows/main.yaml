@@ -183,10 +183,22 @@ jobs:
           fi
           printf 'valid=true\n' >> "$GITHUB_OUTPUT"
 
+  uid-matrix:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Check host UID and GID matrix without a GPU
+        run: script/ci/uid_matrix.sh --no-gpu
+
   ci-rollup:
     name: ci-rollup
     if: always()
-    needs: [commit-attribution, privacy-check, call-docker-build, stream-smoke, unit, headless-smoke, stream-visual-e2e, ros-example, gui-runtime, release-tag]
+    needs: [commit-attribution, privacy-check, call-docker-build, stream-smoke, unit, headless-smoke, stream-visual-e2e, ros-example, gui-runtime, release-tag, uid-matrix]
     runs-on: ubuntu-latest
     permissions: {}
     steps:
@@ -202,9 +214,10 @@ jobs:
           GUI_RUNTIME: ${{ needs.gui-runtime.result }}
           ROS_EXAMPLE: ${{ needs.ros-example.result }}
           RELEASE_TAG: ${{ needs.release-tag.result }}
+          UID_MATRIX: ${{ needs.uid-matrix.result }}
         run: |
           result=0
-          for job in ATTRIBUTION PRIVACY DOCKER_BUILD UNIT STREAM HEADLESS VISUAL ROS_EXAMPLE GUI_RUNTIME RELEASE_TAG; do
+          for job in ATTRIBUTION PRIVACY DOCKER_BUILD UNIT STREAM HEADLESS VISUAL ROS_EXAMPLE GUI_RUNTIME RELEASE_TAG UID_MATRIX; do
             printf '%s=%s\n' "$job" "${!job}"
             if [[ "${!job}" != success ]]; then result=1; fi
           done
