@@ -127,6 +127,26 @@ jobs:
       - name: Reject a frozen stream workload
         run: bash script/ci/expect_frozen_failure.sh script/ci/stream_visual_e2e.sh
 
+  gui-runtime:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Check the Gazebo GUI under Xvfb
+        env:
+          GUI_TEST_ARTIFACTS: ${{ runner.temp }}/gazebo-gui-runtime
+        run: bash script/ci/gui_runtime.sh
+      - name: Upload GUI screenshot and logs
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: gazebo-gui-runtime
+          path: ${{ runner.temp }}/gazebo-gui-runtime
+
   ros-example:
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -142,7 +162,7 @@ jobs:
   ci-rollup:
     name: ci-rollup
     if: always()
-    needs: [commit-attribution, privacy-check, call-docker-build, stream-smoke, unit, headless-smoke, stream-visual-e2e, ros-example]
+    needs: [commit-attribution, privacy-check, call-docker-build, stream-smoke, unit, headless-smoke, stream-visual-e2e, ros-example, gui-runtime]
     runs-on: ubuntu-latest
     permissions: {}
     steps:
@@ -155,10 +175,11 @@ jobs:
           STREAM: ${{ needs.stream-smoke.result }}
           HEADLESS: ${{ needs.headless-smoke.result }}
           VISUAL: ${{ needs.stream-visual-e2e.result }}
+          GUI_RUNTIME: ${{ needs.gui-runtime.result }}
           ROS_EXAMPLE: ${{ needs.ros-example.result }}
         run: |
           result=0
-          for job in ATTRIBUTION PRIVACY DOCKER_BUILD UNIT STREAM HEADLESS VISUAL ROS_EXAMPLE; do
+          for job in ATTRIBUTION PRIVACY DOCKER_BUILD UNIT STREAM HEADLESS VISUAL ROS_EXAMPLE GUI_RUNTIME; do
             printf '%s=%s\n' "$job" "${!job}"
             if [[ "${!job}" != success ]]; then result=1; fi
           done
