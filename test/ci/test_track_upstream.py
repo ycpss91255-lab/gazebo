@@ -83,6 +83,8 @@ def test_issue_is_created_once_then_edited(monkeypatch):
         return "https://github.example/issues/46"
 
     monkeypatch.setattr(tracker, "command", command)
+    tracker.publish("")
+    assert writes == []
     tracker.publish("first")
     tracker.publish("first")
     issues[0]["state"] = "closed"
@@ -91,6 +93,26 @@ def test_issue_is_created_once_then_edited(monkeypatch):
     tracker.publish("second")
     assert writes == ["POST", "PATCH"]
     assert issues[0]["body"] == "second"
+    assert issues[0]["state"] == "open"
+
+    snapshot = {"tags": {}, "packages": {}}
+    monkeypatch.setattr(tracker, "read_current", lambda _: snapshot)
+    monkeypatch.setattr(tracker, "observe", lambda: snapshot)
+    monkeypatch.setattr(sys, "argv", [str(SCRIPT), "run", "--dry-run"])
+    tracker.main()
+    assert writes == ["POST", "PATCH"]
+
+    monkeypatch.setattr(sys, "argv", [str(SCRIPT), "run"])
+    tracker.main()
+    tracker.main()
+    assert writes == ["POST", "PATCH", "PATCH"]
+    assert issues[0]["state"] == "closed"
+    assert issues[0]["state_reason"] == "completed"
+    assert tracker.MARKER in issues[0]["body"]
+    assert "match" in issues[0]["body"]
+
+    tracker.publish("second")
+    assert writes == ["POST", "PATCH", "PATCH", "PATCH"]
     assert issues[0]["state"] == "open"
 
 

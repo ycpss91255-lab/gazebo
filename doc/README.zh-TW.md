@@ -159,7 +159,8 @@ OSRF Noble amd64 的 `gz-harmonic` 與 `libgz-sim8` 候選版本，以及
 ROS Noble amd64 的 `ros-jazzy-ros-gz` 候選版本。Dockerfile 使用 ROS vendor 函式庫，
 OSRF 套件提供上游比對資料。
 
-機器人維護一筆追蹤議題。審查變更後，請更新
+機器人維護一筆追蹤議題，並在上游版本重新一致時關閉議題。
+審查變更後，請更新
 `config/upstream-versions.json` 中會變動的項目，並檢視 Dockerfile 的固定版本。
 可手動執行工作流程並啟用 dry-run，或在本機執行
 `python3 script/ci/track_upstream.py run --dry-run` 預覽結果。

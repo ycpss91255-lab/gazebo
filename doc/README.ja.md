@@ -166,7 +166,8 @@ OSRF Noble amd64 の `gz-harmonic` と `libgz-sim8` の候補バージョン、
 ROS Noble amd64 の `ros-jazzy-ros-gz` の候補バージョンを比較します。
 Dockerfile は ROS vendor ライブラリを使用し、OSRF パッケージは比較用に追跡します。
 
-ボットは追跡用 Issue を 1 件管理します。変更を確認したら、可変の参照は
+ボットは追跡用 Issue を 1 件管理し、アップストリームのバージョンが再び一致すると閉じます。
+変更を確認したら、可変の参照は
 `config/upstream-versions.json` で更新し、Dockerfile の固定バージョンも確認してください。
 ワークフローの手動実行で dry-run を有効にするか、ローカルで
 `python3 script/ci/track_upstream.py run --dry-run` を実行すると結果をプレビューできます。

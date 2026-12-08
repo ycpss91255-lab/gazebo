@@ -20,6 +20,7 @@ APT_INDEXES = {
 }
 ISSUE_TITLE = "Track ROS Jazzy and Gazebo Harmonic upstream updates"
 MARKER = "<!-- gazebo-upstream-versions -->"
+MATCH_MESSAGE = "Upstream versions match the Dockerfile pins and reviewed baseline."
 DIGEST = r"sha256:[0-9a-f]{64}"
 VERSION = r"[0-9][a-zA-Z0-9.+:~\-]*"
 
@@ -160,17 +161,23 @@ def publish(body):
                and (issue["title"] == ISSUE_TITLE or MARKER in (issue["body"] or ""))]
     if len(matches) > 1:
         raise ValueError("Multiple bot tracking issues already exist")
+    if not body and not matches:
+        return
     endpoint = "repos/{owner}/{repo}/issues"
     method = "POST"
     payload = {"title": ISSUE_TITLE, "body": body}
     if matches:
         [issue] = matches
-        if (issue["body"] or "").rstrip() == body.rstrip():
+        payload = {"body": body, "state": "open"}
+        if not body:
+            payload = {"body": f"{MARKER}\n{MATCH_MESSAGE}\n",
+                       "state": "closed", "state_reason": "completed"}
+        same_body = (issue["body"] or "").rstrip() == payload["body"].rstrip()
+        if same_body and (body or issue["state"] == "closed"):
             print(f"Tracking issue #{issue['number']} is current.")
             return
         endpoint += f"/{issue['number']}"
         method = "PATCH"
-        payload = {"body": body, "state": "open"}
     with tempfile.TemporaryDirectory() as tmp:
         body_file = Path(tmp) / "issue.json"
         body_file.write_text(json.dumps(payload))
@@ -191,11 +198,11 @@ def main():
         if args.dry_run:
             print(json.dumps(observed, indent=2, sort_keys=True))
         if not body:
-            print("Upstream versions match the Dockerfile pins and reviewed baseline.")
+            print(MATCH_MESSAGE)
         elif args.dry_run:
             print(ISSUE_TITLE)
             print(body, end="")
-        else:
+        if not args.dry_run:
             publish(body)
     except (OSError, ValueError, LookupError, TypeError, subprocess.CalledProcessError) as error:
         parser.exit(1, f"Upstream version check failed: {error}\n")

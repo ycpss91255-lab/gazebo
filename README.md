@@ -254,7 +254,8 @@ variants, OSRF's Noble amd64 `gz-harmonic` and `libgz-sim8` candidates, and
 the ROS Noble amd64 `ros-jazzy-ros-gz` candidate. The Dockerfile uses ROS vendor
 libraries. The OSRF packages provide upstream comparison data.
 
-The bot keeps one tracking issue. After reviewing a change, update
+The bot keeps one tracking issue and closes it when upstream matches again.
+After reviewing a change, update
 `config/upstream-versions.json` for moving references and review any Dockerfile
 pins. Run `python3 script/ci/track_upstream.py run --dry-run` to preview locally,
 or dispatch the workflow with its dry-run option enabled.
