@@ -1,0 +1,6 @@
+set working-directory := '../../..'
+set positional-arguments
+
+# Play an SDF world or YAML scene in a running container.
+scene +args:
+    @./script/exec.sh -t "${GZ_SCENE_STAGE:-headless}" bash script/run_scene.sh --stage "${GZ_SCENE_STAGE:-headless}" "$@"

@@ -392,6 +392,7 @@ ARG CONFIG_SRC="config"
 RUN /usr/local/libexec/base/apt-retry.sh 4 15 -- apt-get install -y --no-install-recommends \
         "ros-${ROS_DISTRO}-ros-gz" \
         "ros-${ROS_DISTRO}-gz-launch-vendor" \
+        python3-numpy python3-yaml \
         && \
     apt-get clean && \
     rm -rf /var/lib/apt/lists/* && \

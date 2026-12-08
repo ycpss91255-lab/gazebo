@@ -207,6 +207,9 @@ shm_size = ""
 # <repo>/models. Per-task knobs (GZ_WORLD, GZ_BRIDGE_CONFIG, GZ_WS_*) go in
 # the gitignored .env.local overlay.
 env_1 = "GZ_SIM_RESOURCE_PATH=/opt/gazebo/models:/opt/gazebo/example/worlds"
+env_8 = "PYTHONPATH=/home/${USER_NAME}/work/framework"
+env_9 = "MODEL_PATH=/opt/gazebo/models:/opt/gazebo/example/models"
+
 # env_1 = "DISPLAY="
 # env_2 = "NVIDIA_VISIBLE_DEVICES=all"
 # env_3 = "PULSE_SERVER="

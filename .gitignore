@@ -25,3 +25,6 @@ log/
 /config/host.yaml
 /gz-sim/
 /ros/log/
+
+__pycache__/
+.pytest_cache/

@@ -32,6 +32,9 @@ def test_lifecycle_exception_and_signal(tmp_path, capsys):
         def _start(self, stack):
             return 'test'
 
+        def _configure(self, world, plugin, stack):
+            pass
+
         def setup(self, world):
             assert world == 'test'
             raise RuntimeError('setup failed')
@@ -63,7 +66,7 @@ def test_scene_expands_and_resolves(tmp_path):
         ('crate_0', model / 'model.sdf', (1, 2, 3)),
         ('crate_1', model / 'model.sdf', (3, 2, 3)),
     ]
-    assert rpy_to_quat([0, 0, 90]) == pytest.approx((0, 0, 2**-.5, 2**-.5))
+    assert rpy_to_quat([0, 0, 90]) == pytest.approx((2**-.5, 0, 0, 2**-.5))
     world = build_world(scene, [tmp_path])
     assert world.findtext('world/include/uri') == 'model://crate/model.sdf'
     assert world.findtext('world/include/static') == 'true'

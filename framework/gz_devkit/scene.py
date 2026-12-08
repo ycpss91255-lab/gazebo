@@ -1,0 +1,150 @@
+"""Resolve scene assets and assemble an SDF world."""
+
+from dataclasses import dataclass, replace
+from math import cos, radians, sin
+import os
+from pathlib import Path
+from xml.etree import ElementTree as ET
+
+
+@dataclass(frozen=True)
+class SpawnSpec:
+    name: str
+    path: Path
+    uri: str
+    xyz: tuple
+    rpy: tuple
+    mobility: str | None
+
+
+def model_roots():
+    return tuple(dict.fromkeys(
+        Path(root).resolve()
+        for root in (os.environ.get('MODEL_PATH', '') + ':' +
+                     os.environ.get('GZ_SIM_RESOURCE_PATH', '')).split(':')
+        if root
+    ))
+
+
+def resolve_model(model, roots):
+    relative = model.removeprefix('package://').removeprefix('model://')
+    if '://' in relative:
+        raise ValueError(f'Unsupported model URI: {model}')
+    for root in roots:
+        root = Path(root).resolve()
+        path = (root / relative).resolve()
+        if path.is_file() or (path / 'model.config').is_file():
+            uri = ('model://' + path.relative_to(root).as_posix()
+                   if path.is_relative_to(root) else path.as_uri())
+            return path, uri
+    raise FileNotFoundError(f'Model {model!r} not found in roots: {", ".join(map(str, roots))}')
+
+
+def _reject_sensors(value):
+    if isinstance(value, dict):
+        if 'sensors' in value:
+            raise ValueError('Scene YAML sensors must be authored in the model SDF')
+        for child in value.values():
+            _reject_sensors(child)
+    elif isinstance(value, list):
+        for child in value:
+            _reject_sensors(child)
+
+
+def load_scene(path):
+    import yaml
+
+    scene = yaml.safe_load(Path(path).read_text())
+    if not isinstance(scene, dict):
+        raise ValueError(f'Expected a scene mapping in {path}')
+    _reject_sensors(scene)
+    return scene
+
+
+def rpy_to_quat(rpy):
+    """Convert degrees to a quaternion in w, x, y, z order."""
+    cr, cp, cy = [cos(radians(v) / 2) for v in rpy]
+    sr, sp, sy = [sin(radians(v) / 2) for v in rpy]
+    return (cr * cp * cy + sr * sp * sy, sr * cp * cy - cr * sp * sy,
+            cr * sp * cy + sr * cp * sy, cr * cp * sy - sr * sp * cy)
+
+
+def _vector(mapping, key):
+    values = mapping.get(key, [0, 0, 0])
+    if not isinstance(values, (list, tuple)) or len(values) != 3:
+        raise ValueError(f'{key} must contain three numbers')
+    return tuple(map(float, values))
+
+
+def _expand(entry, roots, robot):
+    model = entry['model']
+    if entry.get('variant'):
+        raise ValueError('SDF has no named USD variants. Select the variant through model.')
+    path, uri = resolve_model(model, roots)
+    pose = entry.get('pose', {})
+    xyz, rpy = _vector(pose, 'xyz'), _vector(pose, 'rpy')
+    spacing = _vector(entry, 'spacing')
+    count = 1 if robot else entry.get('count', 1)
+    mobility = entry.get('mobility')
+    if type(count) is not int or count < 1:
+        raise ValueError('count must be a positive integer')
+    if mobility not in (None, 'static', 'dynamic'):
+        raise ValueError('mobility must be static or dynamic')
+    name = entry.get('name', path.parent.name if path.name == 'model.sdf' else path.stem)
+    for index in range(count):
+        instance = name if count == 1 else f'{name}_{index}'
+        yield SpawnSpec(instance, path, uri,
+                        tuple(pos + delta * index for pos, delta in zip(xyz, spacing)),
+                        rpy, mobility)
+
+
+def to_spawn_specs(scene, roots):
+    _reject_sensors(scene)
+    roots = tuple(roots)
+    specs = list(_expand(scene['robot'], roots, True)) if 'robot' in scene else []
+    for entry in scene.get('objects', []):
+        for spec in _expand(entry, roots, False):
+            name = spec.name
+            suffix = 1
+            while any(existing.name == spec.name for existing in specs):
+                spec = replace(spec, name=f'{name}_{suffix}')
+                suffix += 1
+            specs.append(spec)
+    return specs
+
+
+def sun():
+    return ET.fromstring('''<light type="directional" name="sun">
+      <pose>0 0 10 0 0 0</pose><diffuse>0.9 0.9 0.9 1</diffuse>
+      <direction>-0.5 0.1 -0.9</direction><cast_shadows>true</cast_shadows>
+    </light>''')
+
+
+def build_world(scene, roots):
+    sdf = ET.Element('sdf', version='1.9')
+    world = ET.SubElement(sdf, 'world', name=scene.get('name', 'scene'))
+    for system in ('Physics', 'UserCommands', 'SceneBroadcaster', 'Sensors', 'Imu'):
+        filename = ''.join(('-' if c.isupper() else '') + c.lower() for c in system).lstrip('-')
+        plugin = ET.SubElement(world, 'plugin', filename=f'gz-sim-{filename}-system',
+                               name=f'gz::sim::systems::{system}')
+        if system == 'Sensors':
+            ET.SubElement(plugin, 'render_engine').text = 'ogre2'
+    environment = scene.get('environment', {})
+    if environment.get('light', True):
+        world.append(sun())
+    if environment.get('ground_plane', True):
+        world.append(ET.fromstring('''<model name="ground_plane">
+          <static>true</static><link name="ground">
+          <collision name="collision"><geometry><plane><normal>0 0 1</normal>
+          <size>100 100</size></plane></geometry></collision>
+          <visual name="visual"><geometry><plane><normal>0 0 1</normal>
+          <size>100 100</size></plane></geometry></visual></link>
+        </model>'''))
+    for spec in to_spawn_specs(scene, roots):
+        include = ET.SubElement(world, 'include')
+        ET.SubElement(include, 'uri').text = spec.uri
+        ET.SubElement(include, 'name').text = spec.name
+        ET.SubElement(include, 'pose').text = ' '.join(map(str, (*spec.xyz, *map(radians, spec.rpy))))
+        if spec.mobility is not None:
+            ET.SubElement(include, 'static').text = str(spec.mobility == 'static').lower()
+    return sdf

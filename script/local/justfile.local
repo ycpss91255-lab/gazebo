@@ -16,3 +16,4 @@
 #
 #   local-hello:
 #       @./local.sh
+mod? run 'run/justfile.run'
