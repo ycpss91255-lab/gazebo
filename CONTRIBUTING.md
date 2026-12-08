@@ -12,7 +12,21 @@ bash script/ci/gui_runtime.sh
 
 測試在容器內使用支援 GLX 的 Xvfb 與軟體渲染，確認 Gazebo 視窗能顯示擺錘場景，且初次渲染後至少五秒仍能取得場景畫面。截圖與伺服器、GUI 日誌預設寫入 `.demo-artifacts/gui-runtime/`，可用 `GUI_TEST_ARTIFACTS` 指定輸出目錄。
 
-要取得人工驗收畫面，或在沒有該測試腳本的舊版上重跑 GUI 檢查，請在裝有 Gazebo Harmonic 的桌面環境中，從儲存庫根目錄執行 `gz sim -v 4 example/worlds/pendulum.sdf`。若變更涉及其他場景，請載入實際受影響的場景。確認視窗開啟且 3D 場景載入後，再截圖或錄影。
+要取得人工驗收畫面，請在可執行 Docker 並顯示 Gazebo 視窗的桌面環境中，從待驗收版本的儲存庫根目錄操作。依照 [Quick start](README.md#quick-start)，每個 checkout 先執行一次 `./script/checkout_identity.sh isolate`，再於 `.env.local` 將 `GZ_WORLD` 設為受影響的場景在容器內的路徑。以下以擺錘場景為例。
+
+```dotenv
+GZ_WORLD=/opt/gazebo/example/worlds/pendulum.sdf
+```
+
+建置並啟動 `gui` 容器，再開啟 Gazebo。若該 checkout 已有執行中的容器，請先用 `just docker stop` 停止，讓新容器套用本次建置的映像與設定。
+
+```sh
+just docker build -t gui
+just docker run -t gui -d
+just docker exec -t gui gz-up gui
+```
+
+確認 Gazebo 視窗已開啟且 3D 場景已載入，再截圖或錄影。請在 PR 記錄實際指令、`GZ_WORLD` 設定值、GPU 型號與驅動程式版本。
 
 ## 維護 CI
 
