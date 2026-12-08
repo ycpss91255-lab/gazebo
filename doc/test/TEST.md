@@ -134,7 +134,7 @@ cp script/ci/stream_probe/package{,-lock}.json script/ci/measure_viewer_fps.mjs 
 )
 ```
 
-Set `VIEWER_GPU=1` to request EGL on a host with a graphics device. The probe
+Set `VIEWER_GPU=1` to request hardware WebGL through ANGLE EGL. The probe
 prints the detected renderer, animation callbacks per second and incoming
 WebSocket messages per second over the same ten-second window. Pass `-` as
 the final argument for a run without video capture.
