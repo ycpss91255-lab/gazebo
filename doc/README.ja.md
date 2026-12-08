@@ -98,6 +98,17 @@ ros2 topic echo /clock --once
 起動前に `.env.local` の `GZ_IO_PLUGIN=gz_devkit.ros_bridge:setup` を設定すると
 カメラ、速度指令、関節状態をブリッジできます。[ROS 2 Jazzy サンプル](../example/ros2/README.ja.md)
 
+`GZ_SCENE_STAGE` の既定値は `headless` です。リポジトリのディレクトリから
+シーンを起動します。リポジトリはワークスペースのルート、または
+`<workspace>/src/gazebo` に配置できます。
+
+ロボットやオブジェクトに `spawn_overrides: {visible: false}` を指定すると、
+衝突形状、関節、センサーを維持したまま外観を非表示にできます。
+`visible` は真偽値で、既定値は `true` です。未対応のキーはエラーになります。
+`physics_engine` または `GZ_PHYSICS_ENGINE` を指定すると、起動時に
+Gazebo が読み込んだエンジンを検証します。検証に失敗した場合、
+`gz-up` とシーンドライバーは非ゼロの終了コードを返します。
+
 <a name="python-output"></a>
 
 ### Python 出力 API
