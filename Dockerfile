@@ -567,6 +567,9 @@ RUN cat "${CONFIG_DIR}"/shell/bashrc >> "${HOME}/.bashrc" && \
 #COPY --chmod=0755 script/docker/build_helper.sh /tmp/build_helper.sh
 #RUN /tmp/build_helper.sh && rm /tmp/build_helper.sh
 
+# Keep mount parents writable when Docker attaches cache subdirectories.
+RUN mkdir -p "${HOME}/.gz/sim" "${HOME}/.ros"
+
 WORKDIR "${HOME}/work"
 
 EXPOSE 22

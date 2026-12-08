@@ -1,6 +1,6 @@
 # TEST.md
 
-The repository has 18 Bats smoke tests and a Python unit suite.
+The repository has 19 Bats smoke tests and a Python unit suite.
 
 ## Build-time checks
 
