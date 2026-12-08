@@ -68,7 +68,7 @@ GZ_WORLD=/opt/gazebo/example/worlds/pendulum.sdf
 | `GZ_SIM_EXTRA_ARGS` | 未设置 | 以空白字符分隔的 `gz sim` 附加参数 |
 | `GZ_BRIDGE_CONFIG` | 未设置 | 容器中的桥接 YAML 路径 |
 | `GZ_WS_PORT` | `9002` | WebSocket 端口，1–65535，开头不能为零 |
-| `GZ_WS_PUBLICATION_HZ` | `60` | WebSocket 发布频率上限 |
+| `GZ_WS_PUBLICATION_HZ` | `120` | WebSocket 发布频率上限 |
 | `GZ_WS_MAX_CONNECTIONS` | `-1` | `-1` 表示无限制。Harmonic 会计入所有已建立的连接，包括空闲连接，并在收到消息时检查上限。超过上限时，会关闭发送该消息的连接，关闭代码为 `1008`，原因为 `max_connections`。上限为 `1` 时，新客户端可以先连接并保持空闲，现有查看器下次发送消息时可能被断开，之后新客户端即可收发消息。 |
 | `GZ_WS_AUTH_KEY` | 未设置 | 客户端认证密钥 |
 | `GZ_WS_ADMIN_AUTH_KEY` | 未设置 | 管理员认证密钥 |

@@ -106,7 +106,7 @@ host YAML for the WebSocket port, auth key, publication rate and physics engine.
 | `GZ_SIM_EXTRA_ARGS` | Unset | Whitespace-separated arguments for `gz sim` |
 | `GZ_BRIDGE_CONFIG` | Unset | Bridge YAML path inside the container |
 | `GZ_WS_PORT` | `9002` | WebSocket port, 1–65535 without leading zeros |
-| `GZ_WS_PUBLICATION_HZ` | `60` | Maximum WebSocket publication rate |
+| `GZ_WS_PUBLICATION_HZ` | `120` | Maximum WebSocket publication rate |
 | `GZ_WS_MAX_CONNECTIONS` | `-1` | `-1` is unlimited. Harmonic counts established sockets, including idle ones, and checks the limit on message receipt. If over the limit, it closes the sending client with code `1008` and reason `max_connections`. With a limit of `1`, an idle newcomer can connect, cause the existing viewer to be closed on its next message, and then exchange messages itself. |
 | `GZ_WS_AUTH_KEY` | Unset | Client authorization key |
 | `GZ_WS_ADMIN_AUTH_KEY` | Unset | Administrator authorization key |
