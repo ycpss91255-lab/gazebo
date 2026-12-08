@@ -228,9 +228,10 @@ _verify_physics_engine() {
 
 PIDS=()
 sim_log=""
+shutdown_signal=TERM
 _cleanup() {
-  local pid deadline=$((SECONDS + 3))
-  for pid in "${PIDS[@]}"; do kill -TERM "$pid" 2>/dev/null || true; done
+  local status=$? pid child_status deadline=$((SECONDS + 3))
+  for pid in "${PIDS[@]}"; do kill -s "$shutdown_signal" "$pid" 2>/dev/null || true; done
   for pid in "${PIDS[@]}"; do
     while kill -0 "$pid" 2>/dev/null; do
       if (( SECONDS >= deadline )); then
@@ -239,13 +240,25 @@ _cleanup() {
       fi
       sleep 0.1
     done
-    wait "$pid" 2>/dev/null || true
+    child_status=0
+    wait "$pid" 2>/dev/null || child_status=$?
+    if [[ "$mode" == stream ]] && (( child_status != 0 )); then
+      _log "child process $pid exited with status $child_status"
+      if (( status == 0 )); then status=$child_status; fi
+    fi
   done
   if [[ -n "${SIM_LOG_PID:-}" ]]; then
     kill -TERM "$SIM_LOG_PID" 2>/dev/null || true
     wait "$SIM_LOG_PID" 2>/dev/null || true
   fi
   if [[ -n "$sim_log" ]]; then rm -f -- "$sim_log"; fi
+  exit "$status"
+}
+
+_shutdown() {
+  shutdown_signal=$1
+  trap '' TERM INT
+  exit 0
 }
 
 _start_bridge() {
@@ -266,7 +279,7 @@ _supervise() {
 }
 
 main() {
-  local mode="${1:-}"
+  mode="${1:-}"
   local -a sim_args server
   local requested_engine="" sim_output
   _load_host_settings
@@ -304,7 +317,13 @@ main() {
   _source_ros
   _sim_args sim_args
   trap _cleanup EXIT
-  trap 'exit 143' TERM INT
+  if [[ "$mode" == stream ]]; then
+    set -m
+    trap '_shutdown TERM' TERM
+    trap '_shutdown INT' INT
+  else
+    trap 'exit 143' TERM INT
+  fi
 
   server=(gz sim)
   if [[ "$mode" != gui ]]; then server+=(-s); fi
@@ -332,7 +351,7 @@ main() {
     _log "websocket server on port ${GZ_WS_PORT:-9002}"
     local schema_fix=/usr/local/lib/libgz-websocket-schema.so
     if [[ -r "$schema_fix" ]]; then
-      LD_PRELOAD="$schema_fix${LD_PRELOAD:+:$LD_PRELOAD}" \
+      LD_PRELOAD="$schema_fix:libgz-transport13.so.13${LD_PRELOAD:+:$LD_PRELOAD}" \
         gz launch -v "${GZ_VERBOSE:-3}" "${launch_file}" &
     else
       gz launch -v "${GZ_VERBOSE:-3}" "${launch_file}" &
