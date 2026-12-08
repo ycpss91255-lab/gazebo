@@ -1,0 +1,167 @@
+#0 building with "default" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 5.30kB done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/test-tools:v0.43.0-rc9
+#2 DONE 0.0s
+
+#3 [internal] load metadata for docker.io/library/node:24-bookworm-slim
+#3 DONE 0.3s
+
+[redacted line]
+[redacted line]
+#4 DONE 0.0s
+
+#5 [internal] load .dockerignore
+#5 transferring context: 438B done
+#5 DONE 0.0s
+
+[redacted line]
+[redacted line]
+#6 DONE 0.0s
+
+#7 [internal] load build context
+#7 transferring context: 102.00kB 0.0s done
+#7 DONE 0.0s
+
+#8 [sys 2/3] RUN groupmod -n "user" -g "1000" node     && usermod -l "user" -u "1000" -g "user" -d "[local path not retained]" -m node     && install -d -o "user" -g "user" "[local path not retained]"
+#8 CACHED
+
+#9 [devel-base 2/6] RUN chown "user:user" /src
+#9 CACHED
+
+#10 [scene-build 3/4] COPY script/ci/prepare-dist.sh script/ci/
+#10 CACHED
+
+#11 [sys 3/3] WORKDIR [local path not retained]
+#11 CACHED
+
+#12 [devel-base 4/6] COPY --chown=user:user packages/gz-core/package.json packages/gz-core/
+#12 CACHED
+
+#13 [devel-base 5/6] COPY --chown=user:user apps/scene-only/package.json apps/scene-only/
+#13 CACHED
+
+#14 [scene-build 1/4] COPY --chown=user:user packages/gz-core packages/gz-core
+#14 CACHED
+
+#15 [scene-build 4/4] RUN npm run build     && bash script/ci/prepare-dist.sh apps/scene-only/dist /src/templates
+#15 CACHED
+
+#16 [example-build 1/2] COPY --chown=user examples/embedded-site-demo examples/embedded-site-demo
+#16 CACHED
+
+#17 [devel-base 6/6] RUN npm ci --no-audit --no-fund
+#17 CACHED
+
+#18 [scene-build 2/4] COPY --chown=user:user apps/scene-only apps/scene-only
+#18 CACHED
+
+#19 [devel-base 1/6] WORKDIR /src
+#19 CACHED
+
+#20 [devel-base 3/6] COPY --chown=user:user package.json package-lock.json ./
+#20 CACHED
+
+#21 [example-build 2/2] RUN node node_modules/vite/bin/vite.js build examples/embedded-site-demo     && bash script/ci/prepare-dist.sh examples/embedded-site-demo/dist /src/example-templates
+#21 CACHED
+
+#22 [devel-test  3/12] COPY --from=test-tools-stage /opt/bats /opt/bats
+#22 CACHED
+
+#23 [devel-test  7/12] COPY test test
+#23 CACHED
+
+#24 [devel-test  2/12] COPY --from=kcov-builder /usr/local/bin/kcov /usr/local/bin/kcov
+#24 CACHED
+
+#25 [devel-test  5/12] COPY script/entrypoint.sh script/read-host-config.mjs script/
+#25 CACHED
+
+#26 [devel-test  4/12] COPY --chmod=0755 script/entrypoint.sh /entrypoint.sh
+#26 CACHED
+
+#27 [devel-test  6/12] COPY script/ci script/ci
+#27 CACHED
+
+#28 [kcov-builder 2/2] RUN apt-get update     && apt-get install -y --no-install-recommends cmake make g++ binutils-dev libiberty-dev        libcurl4-openssl-dev libssl-dev libdw-dev libelf-dev zlib1g-dev python3 git ca-certificates     && git clone --depth 1 --branch v43 https://github.com/SimonKagstrom/kcov [local path not retained]     && cmake -S [local path not retained] -B [local path not retained]     && cmake --build [local path not retained] --parallel 2     && cmake --install [local path not retained]
+#28 CACHED
+
+#29 [devel-test  1/12] RUN apt-get update     && apt-get install -y --no-install-recommends libdw1 libelf1 libcurl4 python3 git     && rm -rf /var/lib/apt/lists/*
+#29 CACHED
+
+#30 [devel-test  8/12] COPY Dockerfile setup.toml README.md ./
+#30 CACHED
+
+#31 [devel-test  9/12] COPY doc/README.*.md doc/
+#31 DONE 0.1s
+
+#32 [devel-test 10/12] COPY .github/workflows/main.yaml .github/workflows/main.yaml
+#32 DONE 0.1s
+
+#33 [devel-test 11/12] COPY --from=example-build /src/examples/embedded-site-demo/README*.md examples/embedded-site-demo/
+#33 DONE 0.1s
+
+#34 [devel-test 12/12] RUN npm test && VIEWER_BUILT_TEMPLATES=/src/templates bash script/ci/shell_coverage.sh
+#34 ...
+
+[redacted line]
+#6 CACHED
+
+#34 [devel-test 12/12] RUN npm test && VIEWER_BUILT_TEMPLATES=/src/templates bash script/ci/shell_coverage.sh
+#34 0.789
+#34 0.789 > test
+#34 0.789 > node --test packages/gz-core/test/*.test.js
+#34 0.789
+#34 0.983 ✔ the patched XML parser preserves attributes and entities used by gzweb SDF parsing (6.742961ms)
+#34 0.996 ✔ reports a five-second stall, recovers on activity, and ends at fifteen seconds (2.026473ms)
+#34 0.996 ✔ recognizes only the WebsocketServer rejection token on the auth handshake (0.86748ms)
+#34 0.996 ✔ builds the default and configured WebSocket targets (2.537033ms)
+#34 0.997 ✔ rejects invalid ports, hosts and authentication keys (1.225578ms)
+#34 0.997 ✔ describes exceptions and opaque WebSocket failures (0.322666ms)
+#34 0.997 ℹ tests 6
+#34 0.997 ℹ suites 0
+#34 0.997 ℹ pass 6
+#34 0.997 ℹ fail 0
+#34 0.997 ℹ cancelled 0
+#34 0.997 ℹ skipped 0
+#34 0.997 ℹ todo 0
+#34 0.997 ℹ duration_ms 144.283667
+#34 2.258 entrypoint: invalid host configuration == *network* ]]
+#34 2.784 GZ_WS_PORT=9002
+#34 2.784 SERVE_PORT=5173 == *\G\Z\_\W\S\_\P\O\R\T\=\9\0\0\2* ]]
+#34 4.794 1..17
+#34 4.794 ok 1 rejects leading-zero WebSocket and serve ports
+#34 4.794 ok 2 rejects unsafe hosts and keys, and unsupported serve endpoints
+#34 4.794 ok 3 renders from the original template on every boot
+#34 4.794 ok 4 uses only network.public_ip and rejects a flat public_ip
+#34 4.794 ok 5 Vite removes the development query override branch from the production bundle
+#34 4.794 ok 6 names each unsupported serve endpoint scheme
+#34 4.794 ok 7 entrypoint.sh is installed and executable
+#34 4.794 ok 8 bash and node are available on PATH
+#34 4.794 ok 9 runtime boot rejects a missing environment entry before invoking Docker
+#34 4.794 ok 10 release gates protect publishing and require both browser tiers
+#34 4.794 ok 11 manual republish requires the exact tag commit and an existing release
+#34 4.794 ok 12 embedded example has a Docker target and documentation in four languages
+#34 4.794 ok 13 delivery checks run in the image stages
+#34 4.794 ok 14 coverage registers shell scripts even when their commands never run
+#34 4.794 ok 15 template preparation requires all three config sentinels
+#34 4.794 ok 16 deployment smoke removes its container when the run wrapper fails after creating it
+#34 4.794 ok 17 README headings and runtime variables match across languages
+#34 4.833 entrypoint.sh: 100.0% shell line coverage (minimum 85%)
+#34 4.833 ci/: 27.1% shell line coverage (minimum 15%)
+#34 DONE 4.9s
+
+#35 exporting to image
+#35 exporting layers
+#35 exporting layers 0.3s done
+#35 exporting manifest sha256:ed7ee99a5198f65da3b0454deddfc50a783d83579bf5c30084f5a0b56c40b681 0.0s done
+#35 exporting config sha256:ac6a89ea801f627c0d512eb2dbe2262e05717c414c89fc3e7123b2f6f2c12101 0.0s done
+#35 exporting attestation manifest sha256:8acad40e3321888c57c5ce43d46a345e13c7b42742b3f30f28b9d892bb71dec3 0.0s done
+#35 exporting manifest list sha256:a4393d089e324ab05b3fa48f8e2b1033eb4d7355fcf9a2165f12964cac9222ca 0.0s done
+#35 naming to docker.io/parity-rv-codex/gazebo_web_viewer:devel-test done
+#35 unpacking to docker.io/parity-rv-codex/gazebo_web_viewer:devel-test
+#35 unpacking to docker.io/parity-rv-codex/gazebo_web_viewer:devel-test 0.3s done
+#35 DONE 0.7s

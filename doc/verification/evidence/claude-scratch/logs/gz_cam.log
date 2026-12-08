@@ -1,0 +1,50 @@
+[Msg] Gazebo Sim Server v8.11.0
+[Msg] Loading SDF world file[[local path not retained]
+[Msg] Serving entity system service on [/entity/system/add]
+[Msg] Create service on [/world/camera_demo/create_multiple] (async)
+[Msg] Create service on [/world/camera_demo/create_multiple/blocking] (blocking)
+[Msg] Remove service on [/world/camera_demo/remove] (async)
+[Msg] Remove service on [/world/camera_demo/remove/blocking] (blocking)
+[Msg] Pose service on [/world/camera_demo/set_pose] (async)
+[Msg] Pose service on [/world/camera_demo/set_pose/blocking] (blocking)
+[Msg] Pose service on [/world/camera_demo/set_pose_vector] (async)
+[Msg] Pose service on [/world/camera_demo/set_pose_vector/blocking] (blocking)
+[Msg] Light configuration service on [/world/camera_demo/light_config] (async)
+[Msg] Light configuration service on [/world/camera_demo/light_config/blocking] (blocking)
+[Msg] Physics service on [/world/camera_demo/set_physics] (async)
+[Msg] Physics service on [/world/camera_demo/set_physics/blocking] (blocking)
+[Msg] SphericalCoordinates service on [/world/camera_demo/set_spherical_coordinates] (async)
+[Msg] SphericalCoordinates service on [/world/camera_demo/set_spherical_coordinates/blocking] (blocking)
+[Msg] Enable collision service on [/world/camera_demo/enable_collision] (async)
+[Msg] Enable collision service on [/world/camera_demo/enable_collision/blocking] (blocking)
+[Msg] Disable collision service on [/world/camera_demo/disable_collision] (async)
+[Msg] Disable collision service on [/world/camera_demo/disable_collision/blocking] (blocking)
+[Msg] Material service on [/world/camera_demo/visual_config] (async)
+[Msg] Material service on [/world/camera_demo/visual_config/blocking] (blocking)
+[Msg] Material service on [/world/camera_demo/wheel_slip] (async)
+[Msg] Material service on [/world/camera_demo/wheel_slip/blocking] (blocking)
+[Msg] DiffDrive subscribing to twist messages on [/cmd_vel]
+[Msg] Loaded level [default]
+[Msg] Serving world controls on [/world/camera_demo/control], [/world/camera_demo/control/state] and [/world/camera_demo/playback/control]
+[Msg] Serving GUI information on [/world/camera_demo/gui/info]
+[Msg] World [cPython RGB 640x480 uint8, nonconstant, without ROS
+amera_demo] initialized with [default_physics] physics profile.
+[Msg] Serving world SDF generation service on [/world/camera_demo/generate_world_sdf]
+[Msg] Serving world names on [/gazebo/worlds]
+[Msg] Resource path add service on [/gazebo/resource_paths/add].
+[Msg] Resource path get service on [/gazebo/resource_paths/get].
+[Msg] Resource path resolve service on [/gazebo/resource_paths/resolve].
+[Msg] Resource paths published on [/gazebo/resource_paths].
+[Msg] Server control service on [/server_control].
+[Msg] Found no publishers on /stats, adding root stats topic
+[Msg] Found no publishers on /clock, adding root clock topic
+[Msg] Loading plugin [gz-rendering-ogre2]
+[Msg] Serving scene information on [/world/camera_demo/scene/info]
+[Msg] Serving graph information on [/world/camera_demo/scene/graph]
+[Msg] Serving full state on [/world/camera_demo/state]
+[Msg] Serving full state (async) on [/world/camera_demo/state_async]
+[Msg] Publishing scene information on [/world/camera_demo/scene/info]
+[Msg] Publishing entity deletions on [/world/camera_demo/scene/deletion]
+[Msg] Publishing state changes on [/world/camera_demo/state]
+[Msg] Publishing pose messages on [/world/camera_demo/pose/info]
+[Msg] Publishing dynamic pose messages on [/world/camera_demo/dynamic_pose/info]

@@ -1,0 +1,50 @@
+[gz-up] gz sim -s -v 3 --headless-rendering /fx/world.sdf
+SENSORS [('planar', 'lidar_2d'), ('planar', 'lidar_3d'), ('tilted', 'lidar_2d'), ('tilted', 'lidar_3d'), ('multi', 'lidar_2d'), ('multi', 'lidar_3d')]
+RESULT ('multi', 'lidar_2d') ranges [2.072 2.028 1.991 1.959] len 16
+RESULT ('multi', 'lidar_3d') shape (64, 3) finite True z[min,max] -0.4196498394012451 0.4196498692035675 x0 1.9067778587341309
+RESULT ('planar', 'lidar_2d') ranges [2.068 2.024 1.986 1.955] len 16
+RESULT ('planar', 'lidar_3d') shape (16, 3) finite True z[min,max] 0.0 0.0 x0 1.9047796726226807
+RESULT ('tilted', 'lidar_2d') ranges [2.164 2.122 2.077 2.047] len 16
+RESULT ('tilted', 'lidar_3d') shape (16, 3) finite True z[min,max] 0.0 0.0 x0 1.9933944940567017
+COUNT 6
+[Msg] Gazebo Sim Server v8.11.0
+[Msg] Loading SDF world file[/fx/world.sdf].
+[Msg] Serving entity system service on [/entity/system/add]
+[Msg] Loaded level [default]
+[Msg] Serving world controls on [/world/r4lidar/control], [/world/r4lidar/control/state] and [/world/r4lidar/playback/control]
+[Msg] Serving GUI information on [/world/r4lidar/gui/info]
+[Msg] World [r4lidar] initialized with [default_physics] physics profile.
+[Msg] Serving world SDF generation service on [/world/r4lidar/generate_world_sdf]
+[Msg] Serving world names on [/gazebo/worlds]
+[Msg] Resource path add service on [/gazebo/resource_paths/add].
+[Msg] Resource path get service on [/gazebo/resource_paths/get].
+[Msg] Resource path resolve service on [/gazebo/resource_paths/resolve].
+[Msg] Resource paths published on [/gazebo/resource_paths].
+[Msg] Server control service on [/server_control].
+[Msg] Found no publishers on /stats, adding root stats topic
+[Msg] Found no publishers on /clock, adding root clock topic
+[Msg] Loading plugin [gz-rendering-ogre2]
+[Msg] Serving scene information on [/world/r4lidar/scene/info]
+[Msg] Serving graph information on [/world/r4lidar/scene/graph]
+[Msg] Serving full state on [/world/r4lidar/state]
+[Msg] Serving full state (async) on [/world/r4lidar/state_async]
+[Msg] Publishing scene information on [/world/r4lidar/scene/info]
+[Msg] Publishing entity deletions on [/world/r4lidar/scene/deletion]
+[Msg] Publishing state changes on [/world/r4lidar/state]
+[Msg] Publishing pose messages on [/world/r4lidar/pose/info]
+[Msg] Publishing dynamic pose messages on [/world/r4lidar/dynamic_pose/info]
+driver_exit=0
+--- repo fixture
+[Msg] Serving graph information on [/world/planar_lidar/scene/graph]
+[Msg] Serving full state on [/world/planar_lidar/state]
+[Msg] Serving full state (async) on [/world/planar_lidar/state_async]
+[Msg] Publishing scene information on [/world/planar_lidar/scene/info]
+[Msg] Publishing entity deletions on [/world/planar_lidar/scene/deletion]
+[Msg] Publishing state changes on [/world/planar_lidar/state]
+[Msg] Publishing pose messages on [/world/planar_lidar/pose/info]
+[Msg] Publishing dynamic pose messages on [/world/planar_lidar/dynamic_pose/info]
+fixture_exit=0
+--- raw tilted msg header
+planar {'count': 16, 'verticalCount': 1, 'verticalAngleMin': None, 'verticalAngleMax': None, 'verticalAngleStep': 'NaN'}
+tilted {'count': 16, 'verticalCount': 1, 'verticalAngleMin': 0.3, 'verticalAngleMax': 0.3, 'verticalAngleStep': 'NaN'}
+multi {'count': 16, 'verticalCount': 4, 'verticalAngleMin': -0.2, 'verticalAngleMax': 0.2, 'verticalAngleStep': 0.13333333333333333}

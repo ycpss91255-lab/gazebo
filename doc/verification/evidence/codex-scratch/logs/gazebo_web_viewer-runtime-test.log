@@ -1,0 +1,107 @@
+#0 building with "default" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 5.30kB done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/node:24-bookworm-slim
+#2 DONE 0.3s
+
+[redacted line]
+[redacted line]
+#3 DONE 0.0s
+
+#4 [internal] load .dockerignore
+#4 transferring context: 438B done
+#4 DONE 0.0s
+
+#5 [internal] load build context
+#5 transferring context: 4.03kB done
+#5 DONE 0.0s
+
+#6 [devel-base 4/6] COPY --chown=user:user packages/gz-core/package.json packages/gz-core/
+#6 CACHED
+
+#7 [runtime 1/8] COPY --from=server-deps /server/node_modules /app/node_modules
+#7 CACHED
+
+#8 [sys 3/3] WORKDIR [local path not retained]
+#8 CACHED
+
+#9 [server-deps 1/3] WORKDIR /server
+#9 CACHED
+
+#10 [scene-build 4/4] RUN npm run build     && bash script/ci/prepare-dist.sh apps/scene-only/dist /src/templates
+#10 CACHED
+
+#11 [devel-base 5/6] COPY --chown=user:user apps/scene-only/package.json apps/scene-only/
+#11 CACHED
+
+#12 [devel-base 6/6] RUN npm ci --no-audit --no-fund
+#12 CACHED
+
+#13 [runtime 8/8] RUN rm -rf /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack
+#13 CACHED
+
+#14 [devel-base 3/6] COPY --chown=user:user package.json package-lock.json ./
+#14 CACHED
+
+#15 [runtime 2/8] COPY --from=scene-build --chown=user:user /src/apps/scene-only/dist /app/dist
+#15 CACHED
+
+#16 [runtime 5/8] COPY config/serve.json /app/serve.json
+#16 CACHED
+
+#17 [runtime 3/8] COPY --from=scene-build /src/templates /app/templates
+#17 CACHED
+
+#18 [runtime 6/8] COPY --chmod=0755 script/entrypoint.sh /entrypoint.sh
+#18 CACHED
+
+#19 [sys 2/3] RUN groupmod -n "user" -g "1000" node     && usermod -l "user" -u "1000" -g "user" -d "[local path not retained]" -m node     && install -d -o "user" -g "user" "[local path not retained]"
+#19 CACHED
+
+#20 [server-deps 3/3] RUN npm ci --omit=dev --workspaces=false --no-audit --no-fund
+#20 CACHED
+
+#21 [devel-base 2/6] RUN chown "user:user" /src
+#21 CACHED
+
+#22 [runtime 4/8] COPY script/read-host-config.mjs /app/script/
+#22 CACHED
+
+#23 [server-deps 2/3] COPY package.json package-lock.json ./
+#23 CACHED
+
+#24 [devel-base 1/6] WORKDIR /src
+#24 CACHED
+
+#25 [runtime 7/8] COPY --chmod=0755 .base/dist/script/docker/runtime/ /usr/local/lib/base/
+#25 CACHED
+
+#26 [scene-build 1/4] COPY --chown=user:user packages/gz-core packages/gz-core
+#26 CACHED
+
+#27 [scene-build 3/4] COPY script/ci/prepare-dist.sh script/ci/
+#27 CACHED
+
+#28 [runtime-test 1/2] COPY script/ci/serve-smoke.sh script/ci/runtime_tools.sh script/ci/serve_parentage.sh script/ci/free_port.mjs [local path not retained]
+#28 CACHED
+
+#29 [scene-build 2/4] COPY --chown=user:user apps/scene-only apps/scene-only
+#29 CACHED
+
+#30 [runtime-test 2/2] RUN bash [local path not retained] && bash [local path not retained]
+#30 CACHED
+
+#31 exporting to image
+#31 exporting layers 0.0s done
+#31 exporting manifest sha256:2ec12434d0ee817651b7d2c6d3eff022cfcbdc01ad2f2468dc83c529071ada89 0.0s done
+#31 exporting config sha256:d30896f4499f5f8333e24926c6eed7b049253d405c45df81205775017656b5a7 0.0s done
+#31 exporting attestation manifest sha256:bdf8a99b1f20ab295992b8c3c99cd90e13597bfc4f0d2eba86c329431ba39b07 0.0s done
+#31 exporting manifest list sha256:4d6bc5054bb9b5b530835535c21e7981ff68fe2a04032c698061351aee555ae0
+#31 exporting manifest list sha256:4d6bc5054bb9b5b530835535c21e7981ff68fe2a04032c698061351aee555ae0 0.0s done
+#31 naming to docker.io/parity-codex-679669/gazebo_web_viewer:runtime-test 0.1s done
+#31 unpacking to docker.io/parity-codex-679669/gazebo_web_viewer:runtime-test
+#31 unpacking to docker.io/parity-codex-679669/gazebo_web_viewer:runtime-test 0.0s done
+#31 DONE 0.3s

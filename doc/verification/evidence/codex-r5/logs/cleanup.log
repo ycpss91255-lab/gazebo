@@ -1,0 +1,15 @@
+Untagged: cyc/mujoco-codex-r5sim-679669:stream
+Deleted: sha256:fb4d14405f6391cbd50db3751c3d2a77cf8e01d9c19ca2a14448d5eb944e39fb
+Untagged: cyc/gazebo-codex-r5sim-679669:stream
+Deleted: sha256:5edfbbbe66442a1cee1a8352942c71671dd1ee49c2d494b168af2eba45f967d7
+Untagged: codex-r5sim-679669/gazebo:stream
+Deleted: sha256:e73488a434f925b487a4b8ff73d39be5122b200c7c61173100dd0314714e7aca
+Untagged: codex-r5sim-679669/gazebo:headless
+Deleted: sha256:e2d46e75fc6b93a627a5f8dd2d5990f7c28336dd4fe435c7f291916df87154e6
+Untagged: codex-r5sim-679669/mujoco:stream
+Deleted: sha256:4c4228c1f5bd252237cb80a8d94e0292740fd4d98351d1cb72c6a8dc7a618bc4
+Untagged: codex-r5sim-679669/mujoco_web_viewer:runtime
+Deleted: sha256:7c69d252bdfed5cd6141df933359f6009fdc6d0d1504a4156fc32740d623c563
+Untagged: codex-r5sim-679669/gazebo_web_viewer:runtime
+Deleted: sha256:71225e82800eb5b568d6f69cf74156259bb0b32ac6802ddeb878587b2359f8e5
+Zero verifier containers, image tags, project networks and project volumes remain.

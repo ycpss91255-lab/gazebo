@@ -1,0 +1,7 @@
+62709a8f4e0095ca93ac76fec83de65db0f3ef5ff81edc39fa6c9d97e83ce196
+limit=1: A exchanged messages, idle B connected, A next send got 1008 max_connections
+limit=1: B exchanged messages after A closed
+codex-r5sim-679669-ws-1
+14530a4c0a71ce0af05c2011ebcbb526bdb64f7a758c3127be09b6c3dad8d159
+limit=-1: three simultaneous clients exchanged messages
+codex-r5sim-679669-ws--1

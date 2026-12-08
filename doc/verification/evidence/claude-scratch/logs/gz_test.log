@@ -1,0 +1,441 @@
+[redacted line]
+[build] ────────────────────────────────────────────────────────────
+[build] Files
+[build]   setup.toml   : [local path not retained]
+[build]   local override: [local path not retained] (overrides in: image, project)
+[build]   .env         : [local path not retained]
+[build]   compose.yaml : [local path not retained]
+[build] Identity
+[build]   user         : cyc (uid=1000)  group=cyc (gid=1000)
+[build]   hardware     : x86_64
+[build]   image / tag  : cyc/gazebo-a221e413
+[build]   project      : gazebo-a221e413
+[build]   workspace    : [local path not retained]
+[build] Variables
+[build]   ${USER_NAME} = cyc
+[build]   ${USER_UID}  = 1000
+[build]   ${USER_GROUP} = cyc
+[build]   ${USER_GID}  = 1000
+[build]   ${WS_PATH}   = [local path not retained]
+[build] setup.toml
+[build]   [[image.rules]]
+[build]     rule = prefix:docker_
+[build]   [[image.rules]]
+[build]     rule = suffix:_ws
+[build]   [[image.rules]]
+[redacted line]
+[build]   [build]
+[build]     network = auto
+[build]   [[build.args]]
+[build]     key = APT_MIRROR_UBUNTU
+[build]     value = tw.archive.ubuntu.com
+[build]   [[build.args]]
+[build]     key = APT_MIRROR_DEBIAN
+[build]     value = mirror.twds.com.tw
+[build]   [[build.args]]
+[build]     key = TZ
+[build]     value = Asia/Taipei
+[build]   [deploy]
+[build]     gpu_mode = auto
+[build]     gpu_count = all
+[build]     gpu_capabilities = gpu compute utility graphics
+[build]     gpu_runtime = auto
+[build]     dri_groups = auto
+[build]   [gui]
+[build]     mode = off
+[build]   [network]
+[build]     mode = host
+[build]     ipc = host
+[build]     pid = private
+[build]   [security]
+[build]     privileged = false
+[build]   [environment]
+[build]     env_1 = GZ_SIM_RESOURCE_PATH=/opt/gazebo/models:/opt/gazebo/example/worlds:/opt/gazebo/example/models
+[build]     env_8 = PYTHONPATH=[local path not retained]
+[build]     env_9 = MODEL_PATH=/opt/gazebo/models:/opt/gazebo/example/models
+[build]   [[volumes]]
+[build]     source = ${WS_PATH}
+[build]     target = [local path not retained]
+[build]   [[volumes]]
+[build]     source = ./example
+[build]     target = /opt/gazebo/example
+[build]     mode = ro
+[build]   [[volumes]]
+[build]     source = ./models
+[build]     target = /opt/gazebo/models
+[build]     mode = ro
+[build]   [[volumes]]
+[build]     source = ${WS_PATH}/gz-sim/fuel
+[build]     target = [local path not retained]
+[build]   [[volumes]]
+[build]     source = ${WS_PATH}/gz-sim/gui
+[build]     target = [local path not retained]
+[build]   [[volumes]]
+[build]     source = ${WS_PATH}/gz-sim/log
+[build]     target = [local path not retained]
+[build]   [[volumes]]
+[build]     source = ${WS_PATH}/ros/log
+[build]     target = [local path not retained]
+[build] Resolved
+[build]   GPU enabled : false  count=all  caps=gpu compute utility graphics
+[build]   GUI enabled : true
+[build]   network     : host  ipc=host  pid=private  privileged=false
+[build]   TZ=Asia/Taipei  apt_ubuntu=tw.archive.ubuntu.com  apt_debian=mirror.twds.com.tw
+[build] Customize: just docker setup-tui  |  just docker build --setup  |  edit setup.toml
+[build] ────────────────────────────────────────────────────────────
+ Image cyc/gazebo-a221e413:test Building
+#1 [internal] load local bake definitions
+#1 reading from stdin 961B done
+#1 DONE 0.0s
+
+#2 [internal] load build definition from Dockerfile
+#2 transferring dockerfile: 51.27kB done
+#2 WARN: InvalidDefaultArgInFrom: Default value for ARG ${TEST_TOOLS_IMAGE} results in empty or invalid base image name (line 613)
+#2 DONE 0.0s
+
+#3 [internal] load metadata for docker.io/osrf/ros:jazzy-desktop-full
+#3 DONE 0.0s
+
+#4 [internal] load metadata for docker.io/library/test-tools:v0.43.0-rc9
+#4 DONE 0.0s
+
+#5 [internal] load .dockerignore
+#5 transferring context: 418B done
+#5 DONE 0.0s
+
+#6 [internal] load build context
+#6 DONE 0.0s
+
+[redacted line]
+[redacted line]
+#7 DONE 0.0s
+
+[redacted line]
+[redacted line]
+#8 DONE 0.1s
+
+#6 [internal] load build context
+#6 transferring context: 1.93MB 0.1s done
+#6 DONE 0.1s
+
+#9 [devel  5/13] RUN g++ -std=c++17 -Wall -Wextra -shared -fPIC [local path not retained]         -o /usr/local/lib/libgz-websocket-schema.so -lprotobuf &&     rm [local path not retained]
+#9 CACHED
+
+#10 [sys 2/5] COPY --chmod=0755 .base/dist/script/docker/build/apt-retry.sh /usr/local/libexec/base/apt-retry.sh
+#10 CACHED
+
+#11 [devel-base 1/1] RUN /usr/local/libexec/base/apt-retry.sh 4 15 -- apt-get install -y --no-install-recommends         -o Dpkg::Options::="--force-confdef"         -o Dpkg::Options::="--force-confold"         sudo         ca-certificates         git         vim         tmux         terminator         curl         wget         bash-completion         python3-pip         python3-colcon-common-extensions         python3-rosdep         python3-vcstool         &&     apt-get clean &&     rm -rf /var/lib/apt/lists/* &&     dpkg-query -W > /usr/local/share/base/packages.txt
+#11 CACHED
+
+#12 [devel 10/13] COPY --chown=cyc:cyc --chmod=0755 config [local path not retained]
+#12 CACHED
+
+#13 [sys 5/5] RUN if getent group "1000" >/dev/null; then         groupmod -n "cyc" "$(getent group "1000" | cut -d: -f1)";     else         groupadd -g "1000" "cyc";     fi &&     if getent passwd "1000" >/dev/null; then         usermod -l "cyc" -d "[local path not retained]" -m             "$(getent passwd "1000" | cut -d: -f1)";     else         useradd -m -l -s /bin/bash -u "1000" -g "1000" "cyc";     fi &&     echo "cyc ALL=(ALL) NOPASSWD:ALL" >> /etc/sudoers
+#13 CACHED
+
+#14 [devel  1/13] RUN /usr/local/libexec/base/apt-retry.sh 4 15 -- apt-get install -y --no-install-recommends         "ros-jazzy-ros-gz"         "ros-jazzy-gz-launch-vendor"         python3-numpy python3-yaml         &&     apt-get clean &&     rm -rf /var/lib/apt/lists/* &&     dpkg-query -W > /usr/local/share/base/packages.txt
+#14 CACHED
+
+#15 [devel  4/13] COPY framework/native/websocket_schema.cc [local path not retained]
+#15 CACHED
+
+#16 [devel 12/13] RUN mkdir -p "[local path not retained]" "[local path not retained]"
+#16 CACHED
+
+[redacted line]
+#17 CACHED
+
+#18 [devel  2/13] COPY --chmod=0755 script/gz-up.sh /usr/local/bin/gz-up
+#18 CACHED
+
+#19 [sys 3/5] COPY .base/dist/script/docker/build/80-base-retries /etc/apt/apt.conf.d/80-base-retries
+#19 CACHED
+
+#20 [devel  7/13] COPY --chmod=0755 ./script/entrypoint.sh /entrypoint.sh
+#20 CACHED
+
+#21 [devel  9/13] COPY --chown=cyc:cyc --chmod=0755 .base/dist/config [local path not retained]
+#21 CACHED
+
+#22 [devel 11/13] RUN cat "[local path not retained]"/shell/bashrc >> "[local path not retained]" &&     chown "cyc":"cyc" "[local path not retained]" &&     mkdir -p "[local path not retained]" &&     cp -n "[local path not retained]"/shell/bashrc.d/*.sh "[local path not retained]" 2>/dev/null || true &&     chown -R "cyc":"cyc" "[local path not retained]" &&     "[local path not retained]"/shell/terminator/setup.sh &&     "[local path not retained]"/shell/tmux/setup.sh &&     sudo rm -rf "[local path not retained]"
+#22 CACHED
+
+#23 [devel  3/13] COPY script/host_yaml.sh /usr/local/lib/host_yaml.sh
+#23 CACHED
+
+#24 [devel  8/13] COPY --chmod=0755 .base/dist/script/docker/runtime/ /usr/local/lib/base/
+#24 CACHED
+
+#25 [devel  6/13] COPY config/gazebo/websocket.gzlaunch.tmpl /etc/gazebo/websocket.gzlaunch.tmpl
+#25 CACHED
+
+[redacted line]
+#8 CACHED
+
+#26 [devel 13/13] WORKDIR [local path not retained]
+#26 CACHED
+
+#27 [devel-test  1/26] RUN /usr/local/libexec/base/apt-retry.sh 4 15 -- apt-get install -y --no-install-recommends       python3-pytest python3-yaml python3-pytest-cov &&     rm -rf /var/lib/apt/lists/*
+#27 0.472 + /usr/local/libexec/base/apt-retry.sh 4 15 -- apt-get install -y --no-install-recommends python3-pytest python3-yaml python3-pytest-cov
+#27 0.586 Get:1 http://tw.archive.ubuntu.com/ubuntu noble InRelease [256 kB]
+#27 0.619 Get:2 http://tw.archive.ubuntu.com/ubuntu noble-updates InRelease [126 kB]
+#27 0.622 Get:3 http://tw.archive.ubuntu.com/ubuntu noble-backports InRelease [126 kB]
+#27 0.712 Get:4 http://tw.archive.ubuntu.com/ubuntu noble/multiverse amd64 Packages [331 kB]
+#27 0.737 Get:5 http://tw.archive.ubuntu.com/ubuntu noble/main amd64 Packages [1,808 kB]
+#27 0.784 Get:6 http://tw.archive.ubuntu.com/ubuntu noble/universe amd64 Packages [19.3 MB]
+#27 0.970 Get:7 http://packages.ros.org/ros2/ubuntu noble InRelease [4,679 B]
+#27 1.229 Get:8 http://security.ubuntu.com/ubuntu noble-security InRelease [126 kB]
+#27 1.297 Get:9 http://tw.archive.ubuntu.com/ubuntu noble/restricted amd64 Packages [117 kB]
+#27 1.303 Get:10 http://tw.archive.ubuntu.com/ubuntu noble-updates/main amd64 Packages [1,914 kB]
+#27 1.316 Get:11 http://packages.ros.org/ros2/ubuntu noble/main Sources [2,278 kB]
+#27 1.358 Get:12 http://tw.archive.ubuntu.com/ubuntu noble-updates/multiverse amd64 Packages [61.2 kB]
+#27 1.358 Get:13 http://tw.archive.ubuntu.com/ubuntu noble-updates/restricted amd64 Packages [2,565 kB]
+#27 1.421 Get:14 http://tw.archive.ubuntu.com/ubuntu noble-updates/universe amd64 Packages [2,232 kB]
+#27 1.484 Get:15 http://tw.archive.ubuntu.com/ubuntu noble-backports/multiverse amd64 Packages [669 B]
+#27 1.485 Get:16 http://tw.archive.ubuntu.com/ubuntu noble-backports/main amd64 Packages [49.0 kB]
+#27 1.485 Get:17 http://tw.archive.ubuntu.com/ubuntu noble-backports/universe amd64 Packages [36.3 kB]
+#27 2.827 Get:18 http://security.ubuntu.com/ubuntu noble-security/multiverse amd64 Packages [68.4 kB]
+#27 3.048 Get:19 http://packages.ros.org/ros2/ubuntu noble/main amd64 Packages [2,154 kB]
+#27 3.544 Get:20 http://security.ubuntu.com/ubuntu noble-security/main amd64 Packages [1,570 kB]
+#27 4.749 Get:21 http://security.ubuntu.com/ubuntu noble-security/universe amd64 Packages [1,628 kB]
+#27 5.169 Get:22 http://security.ubuntu.com/ubuntu noble-security/restricted amd64 Packages [2,369 kB]
+#27 5.363 Fetched 39.1 MB in 5s (8,082 kB/s)
+#27 5.363 Reading package lists...
+#27 6.552 Reading package lists...
+#27 7.758 Building dependency tree...
+#27 8.116 Reading state information...
+#27 8.609 python3-pytest is already the newest version (7.4.4-1).
+#27 8.609 python3-pytest set to manually installed.
+#27 8.609 python3-yaml is already the newest version (6.0.1-2build2).
+#27 8.609 The following additional packages will be installed:
+#27 8.609   libjs-jquery-hotkeys libjs-jquery-isonscreen libjs-jquery-metadata
+#27 8.610   libjs-jquery-tablesorter libjs-jquery-throttle-debounce python3-coverage
+#27 8.612 Suggested packages:
+#27 8.612   python-coverage-doc
+#27 8.612 Recommended packages:
+#27 8.612   javascript-common
+#27 8.694 The following NEW packages will be installed:
+#27 8.694   libjs-jquery-hotkeys libjs-jquery-isonscreen libjs-jquery-metadata
+#27 8.695   libjs-jquery-tablesorter libjs-jquery-throttle-debounce python3-coverage
+#27 8.695   python3-pytest-cov
+#27 8.791 0 upgraded, 7 newly installed, 0 to remove and 550 not upgraded.
+#27 8.791 Need to get 396 kB of archives.
+#27 8.791 After this operation, 2,303 kB of additional disk space will be used.
+#27 8.791 Get:1 http://tw.archive.ubuntu.com/ubuntu noble/universe amd64 libjs-jquery-hotkeys all 0~20130707+git2d51e3a9+dfsg-2ubuntu2 [11.5 kB]
+#27 8.797 Get:2 http://tw.archive.ubuntu.com/ubuntu noble/universe amd64 libjs-jquery-metadata all 12-4 [6,582 B]
+#27 8.798 Get:3 http://tw.archive.ubuntu.com/ubuntu noble/universe amd64 libjs-jquery-tablesorter all 1:2.31.3+dfsg1-3 [193 kB]
+#27 8.815 Get:4 http://tw.archive.ubuntu.com/ubuntu noble/universe amd64 libjs-jquery-throttle-debounce all 1.1+dfsg.1-2 [12.5 kB]
+#27 8.815 Get:5 http://tw.archive.ubuntu.com/ubuntu noble/universe amd64 python3-coverage amd64 7.4.4+dfsg1-0ubuntu2 [147 kB]
+#27 8.821 Get:6 http://tw.archive.ubuntu.com/ubuntu noble/universe amd64 libjs-jquery-isonscreen all 1.2.0-1.1 [3,244 B]
+#27 8.822 Get:7 http://tw.archive.ubuntu.com/ubuntu noble/universe amd64 python3-pytest-cov all 4.1.0-1 [21.5 kB]
+#27 9.175 debconf: delaying package configuration, since apt-utils is not installed
+#27 9.276 Fetched 396 kB in 0s (3,899 kB/s)
+#27 9.414 Selecting previously unselected package libjs-jquery-hotkeys.
+#27 9.414 (Reading database ...
+(Reading database ... 5%
+(Reading database ... 10%
+(Reading database ... 15%
+(Reading database ... 20%
+(Reading database ... 25%
+(Reading database ... 30%
+(Reading database ... 35%
+(Reading database ... 40%
+(Reading database ... 45%
+(Reading database ... 50%
+(Reading database ... 55%
+(Reading database ... 60%
+(Reading database ... 65%
+(Reading database ... 70%
+(Reading database ... 75%
+(Reading database ... 80%
+(Reading database ... 85%
+(Reading database ... 90%
+(Reading database ... 95%
+(Reading database ... 100%
+(Reading database ... 142852 files and directories currently installed.)
+#27 9.597 Preparing to unpack .../0-libjs-jquery-hotkeys_0~20130707+git2d51e3a9+dfsg-2ubuntu2_all.deb ...
+#27 9.610 Unpacking libjs-jquery-hotkeys (0~20130707+git2d51e3a9+dfsg-2ubuntu2) ...
+#27 9.758 Selecting previously unselected package libjs-jquery-metadata.
+#27 9.775 Preparing to unpack .../1-libjs-jquery-metadata_12-4_all.deb ...
+#27 9.789 Unpacking libjs-jquery-metadata (12-4) ...
+#27 9.883 Selecting previously unselected package libjs-jquery-tablesorter.
+#27 9.896 Preparing to unpack .../2-libjs-jquery-tablesorter_1%3a2.31.3+dfsg1-3_all.deb ...
+#27 9.908 Unpacking libjs-jquery-tablesorter (1:2.31.3+dfsg1-3) ...
+#27 10.02 Selecting previously unselected package libjs-jquery-throttle-debounce.
+#27 10.03 Preparing to unpack .../3-libjs-jquery-throttle-debounce_1.1+dfsg.1-2_all.deb ...
+#27 10.04 Unpacking libjs-jquery-throttle-debounce (1.1+dfsg.1-2) ...
+#27 10.10 Selecting previously unselected package python3-coverage.
+#27 10.12 Preparing to unpack .../4-python3-coverage_7.4.4+dfsg1-0ubuntu2_amd64.deb ...
+#27 10.13 Unpacking python3-coverage (7.4.4+dfsg1-0ubuntu2) ...
+#27 10.24 Selecting previously unselected package libjs-jquery-isonscreen.
+#27 10.25 Preparing to unpack .../5-libjs-jquery-isonscreen_1.2.0-1.1_all.deb ...
+#27 10.27 Unpacking libjs-jquery-isonscreen (1.2.0-1.1) ...
+#27 10.33 Selecting previously unselected package python3-pytest-cov.
+#27 10.34 Preparing to unpack .../6-python3-pytest-cov_4.1.0-1_all.deb ...
+#27 10.35 Unpacking python3-pytest-cov (4.1.0-1) ...
+#27 10.52 Setting up python3-coverage (7.4.4+dfsg1-0ubuntu2) ...
+#27 10.76 Setting up libjs-jquery-throttle-debounce (1.1+dfsg.1-2) ...
+#27 10.79 Setting up libjs-jquery-metadata (12-4) ...
+#27 10.81 Setting up libjs-jquery-isonscreen (1.2.0-1.1) ...
+#27 10.82 Setting up libjs-jquery-tablesorter (1:2.31.3+dfsg1-3) ...
+#27 10.83 Setting up libjs-jquery-hotkeys (0~20130707+git2d51e3a9+dfsg-2ubuntu2) ...
+#27 10.85 Setting up python3-pytest-cov (4.1.0-1) ...
+#27 11.07 + rm -rf /var/lib/apt/lists/auxfiles /var/lib/apt/lists/lock /var/lib/apt/lists/packages.ros.org_ros2_ubuntu_dists_noble_InRelease /var/lib/apt/lists/packages.ros.org_ros2_ubuntu_dists_noble_main_binary-amd64_Packages.lz4 /var/lib/apt/lists/packages.ros.org_ros2_ubuntu_dists_noble_main_source_Sources.lz4 /var/lib/apt/lists/partial /var/lib/apt/lists/security.ubuntu.com_ubuntu_dists_noble-security_InRelease /var/lib/apt/lists/security.ubuntu.com_ubuntu_dists_noble-security_main_binary-amd64_Packages.lz4 /var/lib/apt/lists/security.ubuntu.com_ubuntu_dists_noble-security_multiverse_binary-amd64_Packages.lz4 /var/lib/apt/lists/security.ubuntu.com_ubuntu_dists_noble-security_restricted_binary-amd64_Packages.lz4 /var/lib/apt/lists/security.ubuntu.com_ubuntu_dists_noble-security_universe_binary-amd64_Packages.lz4 /var/lib/apt/lists/tw.archive.ubuntu.com_ubuntu_dists_noble-backports_InRelease /var/lib/apt/lists/tw.archive.ubuntu.com_ubuntu_dists_noble-backports_main_binary-amd64_Packages.lz4 /var/lib/apt/lists/tw.archive.ubuntu.com_ubuntu_dists_noble-backports_multiverse_binary-amd64_Packages.lz4 /var/lib/apt/lists/tw.archive.ubuntu.com_ubuntu_dists_noble-backports_universe_binary-amd64_Packages.lz4 /var/lib/apt/lists/tw.archive.ubuntu.com_ubuntu_dists_noble_InRelease /var/lib/apt/lists/tw.archive.ubuntu.com_ubuntu_dists_noble_main_binary-amd64_Packages.lz4 /var/lib/apt/lists/tw.archive.ubuntu.com_ubuntu_dists_noble_multiverse_binary-amd64_Packages.lz4 /var/lib/apt/lists/tw.archive.ubuntu.com_ubuntu_dists_noble_restricted_binary-amd64_Packages.lz4 /var/lib/apt/lists/tw.archive.ubuntu.com_ubuntu_dists_noble_universe_binary-amd64_Packages.lz4 /var/lib/apt/lists/tw.archive.ubuntu.com_ubuntu_dists_noble-updates_InRelease /var/lib/apt/lists/tw.archive.ubuntu.com_ubuntu_dists_noble-updates_main_binary-amd64_Packages.lz4 /var/lib/apt/lists/tw.archive.ubuntu.com_ubuntu_dists_noble-updates_multiverse_binary-amd64_Packages.lz4 /var/lib/apt/lists/tw.archive.ubuntu.com_ubuntu_dists_noble-updates_restricted_binary-amd64_Packages.lz4 /var/lib/apt/lists/tw.archive.ubuntu.com_ubuntu_dists_noble-updates_universe_binary-amd64_Packages.lz4
+#27 DONE 11.2s
+
+#28 [devel-test  2/26] COPY --from=test-tools-stage /usr/local/bin/shellcheck /usr/local/bin/shellcheck
+#28 DONE 0.2s
+
+#29 [devel-test  3/26] COPY --from=test-tools-stage /usr/local/bin/hadolint /usr/local/bin/hadolint
+#29 DONE 0.4s
+
+#30 [devel-test  4/26] COPY --from=test-tools-stage /usr/local/bin/toml-bridge /usr/local/bin/toml-bridge
+#30 DONE 0.1s
+
+#31 [devel-test  5/26] COPY .hadolint.yaml /lint/.hadolint.yaml
+#31 DONE 0.1s
+
+#32 [devel-test  6/26] COPY Dockerfile /lint/Dockerfile
+#32 DONE 0.1s
+
+#33 [devel-test  7/26] COPY script/*.sh /lint/
+#33 DONE 0.1s
+
+#34 [devel-test  8/26] COPY .base/dist/script/docker/lib /lint/lib
+#34 DONE 0.1s
+
+#35 [devel-test  9/26] COPY .base/dist/script/docker/wrapper /lint/wrapper
+#35 DONE 0.1s
+
+#36 [devel-test 10/26] COPY script/hooks/ /lint/hooks/
+#36 DONE 0.1s
+
+#37 [devel-test 11/26] RUN shellcheck -S warning /lint/wrapper/*.sh /lint/lib/*.sh /lint/gz-up.sh       /lint/checkout_identity.sh /lint/host_yaml.sh /lint/init_gazebo_dirs.sh       /lint/viewer_lifecycle.sh /lint/hooks/pre/*.sh /lint/hooks/post/*.sh
+#37 0.469 + shellcheck -S warning /lint/wrapper/build.sh /lint/wrapper/exec.sh /lint/wrapper/prune.sh /lint/wrapper/run.sh /lint/wrapper/setup.sh /lint/wrapper/setup_tui.sh /lint/wrapper/stop.sh /lint/lib/bootstrap.sh /lint/lib/compose_emit.sh /lint/lib/compose.sh /lint/lib/config_gen.sh /lint/lib/config_summary.sh /lint/lib/conf_logging.sh /lint/lib/conf.sh /lint/lib/deploy.sh /lint/lib/dockerfile_migrate.sh /lint/lib/drift.sh /lint/lib/env_emit.sh /lint/lib/env.sh /lint/lib/gitattributes.sh /lint/lib/gitignore.sh /lint/lib/help.sh /lint/lib/hook.sh /lint/lib/i18n.sh /lint/lib/ini_to_toml_migrate.sh /lint/lib/_lib.sh /lint/lib/log.sh /lint/lib/project_reclaim.sh /lint/lib/resolve.sh /lint/lib/schema.sh /lint/lib/setup_cmd.sh /lint/lib/setup_conf_migrate.sh /lint/lib/setup_conf.sh /lint/lib/setup_detect.sh /lint/lib/smoke_migrate.sh /lint/lib/stage.sh /lint/lib/template_guard.sh /lint/lib/toml_bridge.sh /lint/lib/tool_image.sh /lint/lib/transcript.sh /lint/lib/_tui_backend.sh /lint/lib/_tui_conf.sh /lint/lib/version_migrate.sh /lint/lib/wrapper.sh /lint/gz-up.sh /lint/checkout_identity.sh /lint/host_yaml.sh /lint/init_gazebo_dirs.sh /lint/viewer_lifecycle.sh /lint/hooks/pre/build.sh /lint/hooks/pre/exec.sh /lint/hooks/pre/prune.sh /lint/hooks/pre/run.sh /lint/hooks/pre/setup.sh /lint/hooks/pre/setup_tui.sh /lint/hooks/pre/stop.sh /lint/hooks/post/build.sh /lint/hooks/post/exec.sh /lint/hooks/post/prune.sh /lint/hooks/post/run.sh /lint/hooks/post/setup.sh /lint/hooks/post/setup_tui.sh /lint/hooks/post/stop.sh
+#37 DONE 14.5s
+
+#38 [devel-test 12/26] WORKDIR /lint
+#38 DONE 0.0s
+
+#39 [devel-test 13/26] RUN hadolint Dockerfile
+#39 0.358 + hadolint Dockerfile
+#39 DONE 0.6s
+
+#40 [devel-test 14/26] COPY --from=test-tools-stage /opt/bats /opt/bats
+#40 DONE 0.1s
+
+#41 [devel-test 15/26] COPY --from=test-tools-stage /usr/lib/bats /usr/lib/bats
+#41 DONE 0.1s
+
+#42 [devel-test 16/26] RUN ln -sf /opt/bats/bin/bats /usr/local/bin/bats
+#42 0.390 + ln -sf /opt/bats/bin/bats /usr/local/bin/bats
+#42 DONE 0.4s
+
+#43 [devel-test 17/26] COPY .base/dist/test/bats/smoke/shared/     /smoke_test/
+#43 DONE 0.0s
+
+#44 [devel-test 18/26] COPY .base/dist/test/bats/smoke/devel-test/ /smoke_test/
+#44 DONE 0.0s
+
+#45 [devel-test 19/26] COPY test/bats/smoke/shared/                /smoke_test/
+#45 DONE 0.0s
+
+#46 [devel-test 20/26] COPY test/bats/smoke/devel-test/            /smoke_test/
+#46 DONE 0.1s
+
+#47 [devel-test 21/26] COPY script/ /parity-test/script/
+#47 DONE 0.0s
+
+#48 [devel-test 22/26] COPY .base/dist/ /parity-test/.base/dist/
+#48 DONE 0.1s
+
+#49 [devel-test 23/26] COPY config/gazebo/ /parity-test/config/gazebo/
+#49 DONE 0.0s
+
+#50 [devel-test 24/26] COPY setup.gazebo_sample.toml /parity-test/
+#50 DONE 0.0s
+
+#51 [devel-test 25/26] RUN bats /smoke_test/
+#51 0.322 + bats /smoke_test/
+#51 0.735 1..60
+#51 1.001 ok 1 run.sh grants the Wayland host ACL to the configured user
+#51 1.217 ok 2 run.sh grants the X11 host ACL under an X11 session
+#51 1.437 ok 3 run.sh defaults to the X11 host ACL when XDG_SESSION_TYPE is unset
+#51 1.651 ok 4 run.sh grants exactly one host ACL per invocation
+#51 1.861 ok 5 run.sh interpolates USER_NAME into the Wayland ACL, not a fixed name
+#51 1.944 ok 6 the base entrypoint orchestrator is installed and executable
+#51 2.006 ok 7 entrypoint.sh is installed and executable
+#51 2.069 ok 8 bash is available on PATH
+#51 2.171 ok 9 entrypoint.sh is installed and executable
+#51 2.236 ok 10 bash is available on PATH
+#51 2.647 ok 11 gz sim is Gazebo Harmonic (gz-sim 8)
+#51 3.023 ok 12 gz-launch WebsocketServer plugin is installed
+#51 3.083 ok 13 ros_gz_bridge is installed
+#51 3.143 ok 14 gz-up is on PATH and executable
+#51 3.244 ok 15 gz-up render-launch renders defaults
+#51 3.346 ok 16 gz-up render-launch injects port and auth key
+#51 3.428 ok 17 gz-up rejects a port with a leading zero
+#51 3.504 ok 18 gz-up rejects an out-of-range port
+#51 3.581 ok 19 gz-up rejects an auth key that would need XML escaping
+#51 3.658 ok 20 gz-up rejects an unknown mode
+#51 3.718 ok 21 Gazebo and ROS cache mount parents are writable for the runtime user
+#51 3.793 ok 22 detached stream runs the pinned viewer and stop removes the same name
+#51 3.836 ok 23 viewer hook gates on detached stream, explicit workload and opt-out
+#51 3.877 ok 24 host yaml handles absent files, quoted IP and invalid port
+#51 3.979 ok 25 host values reach the viewer and gz-up with workload env precedence
+#51 4.104 ok 26 same-basename checkouts get distinct identities and shared identity is guarded
+#51 4.341 ok 27 cache directories belong to the host user and a missing bind gets a repair command
+#51 4.393 ok 28 dart selects the installed dartsim plugin and resolves a mounted model
+#51 4.510 ok 29 viewer startup calls Docker with effective settings and stops only its project viewer
+#51 4.597 ok 30 the reproducibility manifest is complete
+#51 4.681 ok 31 the manifest names the base image this stage was built from
+#51 4.760 ok 32 the manifest's digest field does not contradict the reference
+#51 4.838 ok 33 the manifest records package versions, not just package names
+#51 5.069 ok 34 build.sh -h exits 0
+#51 5.230 ok 35 build.sh --help exits 0
+#51 5.396 ok 36 build.sh -h prints usage
+#51 5.592 ok 37 build.sh -h describes auto-apply default (no stale 'warn on drift', #365)
+#51 5.791 ok 38 run.sh -h exits 0
+#51 5.989 ok 39 run.sh --help exits 0
+#51 6.158 ok 40 run.sh -h prints usage
+#51 6.358 ok 41 run.sh -h describes auto-apply default (no stale 'warn on drift', #365)
+#51 6.517 ok 42 exec.sh -h exits 0
+#51 6.683 ok 43 exec.sh --help exits 0
+#51 6.863 ok 44 exec.sh -h prints usage
+#51 7.030 ok 45 stop.sh -h exits 0
+#51 7.195 ok 46 stop.sh --help exits 0
+#51 7.361 ok 47 stop.sh -h prints usage
+#51 7.524 ok 48 build.sh detects zh from LANG=zh_TW.UTF-8
+#51 7.676 ok 49 build.sh detects ja from LANG=ja_JP.UTF-8
+#51 7.835 ok 50 build.sh defaults to en for LANG=en_US.UTF-8
+#51 8.005 ok 51 build.sh SETUP_LANG overrides LANG
+#51 8.164 ok 52 build.sh --help --lang zh-TW prints zh-TW usage (#222)
+#51 8.324 ok 53 build.sh --help --lang zh-CN prints zh-CN usage (#222)
+#51 8.484 ok 54 build.sh --help --lang ja prints ja usage (#222)
+#51 8.643 ok 55 run.sh --help --lang zh-TW prints zh-TW usage (#222)
+#51 8.803 ok 56 run.sh --help --lang ja prints ja usage (#222)
+#51 8.963 ok 57 exec.sh --help --lang zh-TW prints zh-TW usage (#222)
+#51 9.130 ok 58 exec.sh --help --lang ja prints ja usage (#222)
+#51 9.301 ok 59 stop.sh --help --lang zh-TW prints zh-TW usage (#222)
+#51 9.469 ok 60 stop.sh --help --lang ja prints ja usage (#222)
+#51 DONE 9.6s
+
+#52 [devel-test 26/26] WORKDIR [local path not retained]
+#52 DONE 0.1s
+
+#53 exporting to image
+#53 exporting layers
+#53 exporting layers 2.0s done
+#53 exporting manifest sha256:18a6358f6d00de9e628198de6e4430d64fa8ed79d54eb7ea253a53641f9a6ce2 0.0s done
+#53 exporting config sha256:6d7de1d245b2e7fb24c86e98ecff8a192837d920a713d392c044277ec76801fc 0.0s done
+#53 exporting attestation manifest sha256:8873b5c9b15359cb98ce9d4a1c0bc4aadc62f9c69a326ef83f00b6fe4992150f 0.0s done
+#53 exporting manifest list sha256:db214257d92df1a375b6075997861a6aa26f416b60d3551778ae7d7647c8f0eb 0.0s done
+#53 naming to docker.io/cyc/gazebo-a221e413:test done
+#53 unpacking to docker.io/cyc/gazebo-a221e413:test
+#53 unpacking to docker.io/cyc/gazebo-a221e413:test 1.4s done
+#53 DONE 3.5s
+
+#54 resolving provenance for metadata file
+#54 DONE 0.0s
+ Image cyc/gazebo-a221e413:test Built
+{"timestamp":"2026-12-08T01:10:05.564806Z","severity_text":"INFO","severity_number":9,"body":"build_verify_all_ran","attributes":{"service.name":"build","service.lang":"bash","code.filepath":"./script/build.sh","code.lineno":1053,"thread.id":"588150","display":"verification: target 'test' executed all 5 step(s) of its verification stage (apt-retry.sh, shellcheck, hadolint, ln, bats).","target":"test","ran":"apt-retry.sh shellcheck hadolint ln bats"}}

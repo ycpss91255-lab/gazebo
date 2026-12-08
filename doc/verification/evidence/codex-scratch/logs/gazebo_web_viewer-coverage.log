@@ -1,0 +1,23 @@
+entrypoint: invalid host configuration == *network* ]]
+GZ_WS_PORT=9002
+SERVE_PORT=5173 == *\G\Z\_\W\S\_\P\O\R\T\=\9\0\0\2* ]]
+1..17
+ok 1 rejects leading-zero WebSocket and serve ports
+ok 2 rejects unsafe hosts and keys, and unsupported serve endpoints
+ok 3 renders from the original template on every boot
+ok 4 uses only network.public_ip and rejects a flat public_ip
+ok 5 Vite removes the development query override branch from the production bundle
+ok 6 names each unsupported serve endpoint scheme
+ok 7 entrypoint.sh is installed and executable
+ok 8 bash and node are available on PATH
+ok 9 runtime boot rejects a missing environment entry before invoking Docker
+ok 10 release gates protect publishing and require both browser tiers
+ok 11 manual republish requires the exact tag commit and an existing release
+ok 12 embedded example has a Docker target and documentation in four languages
+ok 13 delivery checks run in the image stages
+ok 14 coverage registers shell scripts even when their commands never run
+ok 15 template preparation requires all three config sentinels
+ok 16 deployment smoke removes its container when the run wrapper fails after creating it
+ok 17 README headings and runtime variables match across languages
+entrypoint.sh: 100.0% shell line coverage (minimum 85%)
+ci/: 30.3% shell line coverage (minimum 15%)

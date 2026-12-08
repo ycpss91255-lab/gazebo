@@ -1,0 +1,98 @@
+[redacted line]
+[run] ────────────────────────────────────────────────────────────
+[run] Files
+[run]   setup.toml   : [local path not retained]
+[run]   local override: [local path not retained] (overrides in: image, project)
+[run]   .env         : [local path not retained]
+[run]   compose.yaml : [local path not retained]
+[run] Identity
+[run]   user         : cyc (uid=1000)  group=cyc (gid=1000)
+[run]   hardware     : x86_64
+[run]   image / tag  : cyc/gazebo-9165f0b2
+[run]   project      : gazebo-9165f0b2
+[run]   workspace    : [local path not retained]
+[run] Variables
+[run]   ${USER_NAME} = cyc
+[run]   ${USER_UID}  = 1000
+[run]   ${USER_GROUP} = cyc
+[run]   ${USER_GID}  = 1000
+[run]   ${WS_PATH}   = [local path not retained]
+[run] setup.toml
+[run]   [[image.rules]]
+[run]     rule = prefix:docker_
+[run]   [[image.rules]]
+[run]     rule = suffix:_ws
+[run]   [[image.rules]]
+[redacted line]
+[run]   [build]
+[run]     network = auto
+[run]   [[build.args]]
+[run]     key = APT_MIRROR_UBUNTU
+[run]     value = tw.archive.ubuntu.com
+[run]   [[build.args]]
+[run]     key = APT_MIRROR_DEBIAN
+[run]     value = mirror.twds.com.tw
+[run]   [[build.args]]
+[run]     key = TZ
+[run]     value = Asia/Taipei
+[run]   [deploy]
+[run]     gpu_mode = auto
+[run]     gpu_count = all
+[run]     gpu_capabilities = gpu compute utility graphics
+[run]     gpu_runtime = auto
+[run]     dri_groups = auto
+[run]   [gui]
+[run]     mode = off
+[run]   [network]
+[run]     mode = host
+[run]     ipc = host
+[run]     pid = private
+[run]   [security]
+[run]     privileged = false
+[run]   [environment]
+[run]     env_1 = GZ_SIM_RESOURCE_PATH=/opt/gazebo/models:/opt/gazebo/example/worlds:/opt/gazebo/example/models
+[run]     env_8 = PYTHONPATH=[local path not retained]
+[run]     env_9 = MODEL_PATH=/opt/gazebo/models:/opt/gazebo/example/models
+[run]   [[volumes]]
+[run]     source = ${WS_PATH}
+[run]     target = [local path not retained]
+[run]   [[volumes]]
+[run]     source = ./example
+[run]     target = /opt/gazebo/example
+[run]     mode = ro
+[run]   [[volumes]]
+[run]     source = ./models
+[run]     target = /opt/gazebo/models
+[run]     mode = ro
+[run]   [[volumes]]
+[run]     source = ${WS_PATH}/gz-sim/fuel
+[run]     target = [local path not retained]
+[run]   [[volumes]]
+[run]     source = ${WS_PATH}/gz-sim/gui
+[run]     target = [local path not retained]
+[run]   [[volumes]]
+[run]     source = ${WS_PATH}/gz-sim/log
+[run]     target = [local path not retained]
+[run]   [[volumes]]
+[run]     source = ${WS_PATH}/ros/log
+[run]     target = [local path not retained]
+[run] Resolved
+[run]   GPU enabled : false  count=all  caps=gpu compute utility graphics
+[run]   GUI enabled : true
+[run]   network     : host  ipc=host  pid=private  privileged=false
+[run]   TZ=Asia/Taipei  apt_ubuntu=tw.archive.ubuntu.com  apt_debian=mirror.twds.com.tw
+[run] Customize: just docker setup-tui  |  just docker run --setup  |  edit setup.toml
+[run] ────────────────────────────────────────────────────────────
+........................................................................ [ 55%]
+.........................................................                [100%]
+=============================== warnings summary ===============================
+../../../usr/lib/python3/dist-packages/_pytest/cacheprovider.py:451
+  /usr/lib/python3/dist-packages/_pytest/cacheprovider.py:451: PytestCacheWarning: could not create cache path [local path not retained] [Errno 13] Permission denied: '[local path not retained]
+    config.cache.set("cache/nodeids", sorted(self.cached_nodeids))
+
+../../../usr/lib/python3/dist-packages/_pytest/stepwise.py:56
+  /usr/lib/python3/dist-packages/_pytest/stepwise.py:56: PytestCacheWarning: could not create cache path [local path not retained] [Errno 13] Permission denied: '[local path not retained]
+    session.config.cache.set(STEPWISE_CACHE_DIR, [])
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+129 passed, 2 warnings in 0.92s

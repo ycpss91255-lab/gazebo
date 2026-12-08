@@ -1,0 +1,42 @@
+#0 building with "default" instance using docker driver
+
+#1 [internal] load build definition from producer.Dockerfile
+#1 transferring dockerfile: 216B done
+#1 DONE 0.1s
+
+#2 [internal] load metadata for docker.io/osrf/ros:jazzy-desktop-full
+#2 DONE 0.0s
+
+#3 [internal] load .dockerignore
+#3 transferring context:
+#3 transferring context: 2B done
+#3 DONE 0.0s
+
+[redacted line]
+[redacted line]
+#4 DONE 0.0s
+
+#5 [2/2] RUN apt-get update     && apt-get install -y --no-install-recommends ros-jazzy-gz-launch-vendor     && rm -rf /var/lib/apt/lists/*
+#5 CACHED
+
+#6 exporting to image
+#6 exporting layers 0.0s done
+#6 exporting manifest sha256:ca7c89d88c73ee1e871ce7157038d69992c15b42c3bb7d2ff856a4eaeda115f7 done
+#6 exporting config sha256:64abc2fa67e6e68cd3f70f7501d9e94bed24bf834793adad462c597645a48291 done
+#6 exporting attestation manifest sha256:6854a38a45ebdab579605de47983f963bd98b63314d896c97f8341149ad85a9d
+#6 exporting attestation manifest sha256:6854a38a45ebdab579605de47983f963bd98b63314d896c97f8341149ad85a9d 0.0s done
+#6 exporting manifest list sha256:b2ed38a1dc9896ca609c931adac9440df5ec1179b093f1386656d8f239812c49 0.0s done
+#6 naming to docker.io/library/gazebo-web-viewer:harmonic-test-4-4252 done
+#6 unpacking to docker.io/library/gazebo-web-viewer:harmonic-test-4-4252
+#6 unpacking to docker.io/library/gazebo-web-viewer:harmonic-test-4-4252 1.0s done
+#6 DONE 1.2s
+8391043f3ce211e20dd8b6cbea4f38ac3402a52078a9ee80cf8d02547c4eb350
+d4bd1ab08d1e697ab696e8d362b94a2ffd96727a8614951ac71f03be8933f089
+
+added 71 packages in 3s
+npm notice
+npm notice New major version of npm available! 10.9.2 -> 12.2.3
+npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+[redacted line]
+npm notice
+scene-ready; canvas pixel variance 982.46; injected WebSocket only; zero browser errors

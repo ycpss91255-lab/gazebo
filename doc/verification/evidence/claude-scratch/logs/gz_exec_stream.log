@@ -1,0 +1,31 @@
+[redacted line]
+[Msg] Gazebo Sim Server v8.11.0
+[Msg] Loading SDF world file[/opt/gazebo/example/worlds/pendulum.sdf].
+[Msg] Serving entity system service on [/entity/system/add]
+[Msg] Loaded level [default]
+[Msg] No systems loaded from SDF, loading defaults
+[Msg] Copied installed config [/opt/ros/jazzy/opt/gz_sim_vendor/share/gz/gz-sim8/server.config] to default config [[local path not retained]
+[Msg] Create service on [/world/pendulum/create_multiple] (async)
+[Msg] Create service on [/world/pendulum/create_multiple/blocking] (blocking)
+[Msg] Remove service on [/world/pendulum/remove] (async)
+[Msg] Remove service on [/world/pendulum/remove/blocking] (blocking)
+[Msg] Pose service on [/world/pendulum/set_pose] (async)
+[Msg] Pose service on [/world/pendulum/set_pose/blocking] (blocking)
+[Msg] Pose service on [/world/pendulum/set_pose_vector] (async)
+[Msg] Pose service on [/world/pendulum/set_pose_vector/blocking] (blocking)
+[Msg] Light configuration service on [/world/pendulum/light_config] (async)
+[Msg] Light configuration service on [/world/pendulum/light_config/blocking] (blocking)
+[Msg] Physics service on [/world/pendulum/set_physics] (async)
+[Msg] Physics service on [/world/pendulum/set_physics/blocking] (blocking)
+[Msg] SphericalCoordinates service on [/world/pendulum/set_spherical_coordinates] (async)
+[Msg] SphericalCoordinates service on [/world/pendulum/set_spherical_coordinates/blocking] (blocking)
+[Msg] Enable collision service on [/world/pendulum/enable_collision] (async)
+[Msg] Enable collision service on [/world/pendulum/enable_collision/blocking] (blocking)
+[Msg] Disable collision service on [/world/pendulum/disable_collision] (async)
+[Msg] Disable collision service on [/world/pendulum/disable_collision/blocking] (blocking)
+[Msg] Material service on [/world/pendulum/visual_config] (async)
+[Msg] Material service on [/world/pendulum/visual_config/blocking] (blocking)
+[Msg] Material service on [/world/pendulum/wheel_slip] (async)
+[Msg] Material service on [/world/pendulum/wheel_slip/blocking] (blocking)
+[Msg] Serving world controls on [/world/pendulum/control], [/world/pendulum/control/state] and [/world/pendulum/playback/control]
+[Msg] Serving GUI information on [rror: recipe `exec` failed on line 137 with exit code 137

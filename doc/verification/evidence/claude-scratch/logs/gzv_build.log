@@ -1,0 +1,34 @@
+#0 building with "rootless" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 5.30kB done
+#1 DONE 0.1s
+
+#2 [internal] load metadata for docker.io/library/node:24-bookworm-slim
+#2 DONE 0.3s
+
+[redacted line]
+[redacted line]
+#3 DONE 0.0s
+
+#4 [internal] load .dockerignore
+#4 transferring context: 438B done
+#4 DONE 0.0s
+
+#5 [internal] load build context
+#5 transferring context: 143.48kB 0.0s done
+#5 DONE 0.1s
+
+#6 [runtime 8/8] RUN rm -rf /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack
+#6 CACHED
+
+#7 exporting to image
+#7 exporting layers 0.0s done
+#7 exporting manifest sha256:25aa06c2065f7550909e00582ad0821366d2bd8670c7e9b8592440a21f92817e 0.0s done
+#7 exporting config sha256:08cd321c41a117266e6d24a3179a6ed9525c0488050401891056868b7d84471c 0.0s done
+#7 exporting attestation manifest sha256:97b27a8701c7ad590632feb3ecd4a5dac30bf19de04a47894edf18c992e18d07 0.0s done
+#7 exporting manifest list sha256:189314970ed9fdde0849c8e1c9c916cee88b2bb4476877b824cfeeff8242a57e 0.0s done
+#7 naming to docker.io/claude-verify/gzv:local
+#7 naming to docker.io/claude-verify/gzv:local done
+#7 unpacking to docker.io/claude-verify/gzv:local 0.0s done
+#7 DONE 0.4s

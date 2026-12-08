@@ -1,0 +1,178 @@
+[redacted line]
+[build] ────────────────────────────────────────────────────────────
+[build] Files
+[build]   setup.toml   : [local path not retained]
+[build]   local override: [local path not retained] (overrides in: image, project)
+[build]   .env         : [local path not retained]
+[build]   compose.yaml : [local path not retained]
+[build] Identity
+[build]   user         : cyc (uid=1000)  group=cyc (gid=1000)
+[build]   hardware     : x86_64
+[build]   image / tag  : cyc/gazebo-a221e413
+[build]   project      : gazebo-a221e413
+[build]   workspace    : [local path not retained]
+[build] Variables
+[build]   ${USER_NAME} = cyc
+[build]   ${USER_UID}  = 1000
+[build]   ${USER_GROUP} = cyc
+[build]   ${USER_GID}  = 1000
+[build]   ${WS_PATH}   = [local path not retained]
+[build] setup.toml
+[build]   [[image.rules]]
+[build]     rule = prefix:docker_
+[build]   [[image.rules]]
+[build]     rule = suffix:_ws
+[build]   [[image.rules]]
+[redacted line]
+[build]   [build]
+[build]     network = auto
+[build]   [[build.args]]
+[build]     key = APT_MIRROR_UBUNTU
+[build]     value = tw.archive.ubuntu.com
+[build]   [[build.args]]
+[build]     key = APT_MIRROR_DEBIAN
+[build]     value = mirror.twds.com.tw
+[build]   [[build.args]]
+[build]     key = TZ
+[build]     value = Asia/Taipei
+[build]   [deploy]
+[build]     gpu_mode = auto
+[build]     gpu_count = all
+[build]     gpu_capabilities = gpu compute utility graphics
+[build]     gpu_runtime = auto
+[build]     dri_groups = auto
+[build]   [gui]
+[build]     mode = off
+[build]   [network]
+[build]     mode = host
+[build]     ipc = host
+[build]     pid = private
+[build]   [security]
+[build]     privileged = false
+[build]   [environment]
+[build]     env_1 = GZ_SIM_RESOURCE_PATH=/opt/gazebo/models:/opt/gazebo/example/worlds:/opt/gazebo/example/models
+[build]     env_8 = PYTHONPATH=[local path not retained]
+[build]     env_9 = MODEL_PATH=/opt/gazebo/models:/opt/gazebo/example/models
+[build]   [[volumes]]
+[build]     source = ${WS_PATH}
+[build]     target = [local path not retained]
+[build]   [[volumes]]
+[build]     source = ./example
+[build]     target = /opt/gazebo/example
+[build]     mode = ro
+[build]   [[volumes]]
+[build]     source = ./models
+[build]     target = /opt/gazebo/models
+[build]     mode = ro
+[build]   [[volumes]]
+[build]     source = ${WS_PATH}/gz-sim/fuel
+[build]     target = [local path not retained]
+[build]   [[volumes]]
+[build]     source = ${WS_PATH}/gz-sim/gui
+[build]     target = [local path not retained]
+[build]   [[volumes]]
+[build]     source = ${WS_PATH}/gz-sim/log
+[build]     target = [local path not retained]
+[build]   [[volumes]]
+[build]     source = ${WS_PATH}/ros/log
+[build]     target = [local path not retained]
+[build] Resolved
+[build]   GPU enabled : false  count=all  caps=gpu compute utility graphics
+[build]   GUI enabled : true
+[build]   network     : host  ipc=host  pid=private  privileged=false
+[build]   TZ=Asia/Taipei  apt_ubuntu=tw.archive.ubuntu.com  apt_debian=mirror.twds.com.tw
+[build] Customize: just docker setup-tui  |  just docker build --setup  |  edit setup.toml
+[build] ────────────────────────────────────────────────────────────
+ Image cyc/gazebo-a221e413:headless Building
+#1 [internal] load local bake definitions
+#1 reading from stdin 975B done
+#1 DONE 0.0s
+
+#2 [internal] load build definition from Dockerfile
+#2 transferring dockerfile: 51.27kB done
+#2 WARN: InvalidDefaultArgInFrom: Default value for ARG ${TEST_TOOLS_IMAGE} results in empty or invalid base image name (line 613)
+#2 DONE 0.0s
+
+#3 [internal] load metadata for docker.io/osrf/ros:jazzy-desktop-full
+#3 DONE 0.0s
+
+#4 [internal] load .dockerignore
+#4 transferring context: 418B done
+#4 DONE 0.0s
+
+[redacted line]
+[redacted line]
+#5 DONE 0.0s
+
+#6 [internal] load build context
+#6 transferring context: 1.93kB 0.0s done
+#6 DONE 0.0s
+
+#7 [sys 3/5] COPY .base/dist/script/docker/build/80-base-retries /etc/apt/apt.conf.d/80-base-retries
+#7 CACHED
+
+#8 [devel 10/13] COPY --chown=cyc:cyc --chmod=0755 config [local path not retained]
+#8 CACHED
+
+#9 [devel  8/13] COPY --chmod=0755 .base/dist/script/docker/runtime/ /usr/local/lib/base/
+#9 CACHED
+
+#10 [devel  9/13] COPY --chown=cyc:cyc --chmod=0755 .base/dist/config [local path not retained]
+#10 CACHED
+
+#11 [devel  2/13] COPY --chmod=0755 script/gz-up.sh /usr/local/bin/gz-up
+#11 CACHED
+
+#12 [devel  7/13] COPY --chmod=0755 ./script/entrypoint.sh /entrypoint.sh
+#12 CACHED
+
+#13 [sys 5/5] RUN if getent group "1000" >/dev/null; then         groupmod -n "cyc" "$(getent group "1000" | cut -d: -f1)";     else         groupadd -g "1000" "cyc";     fi &&     if getent passwd "1000" >/dev/null; then         usermod -l "cyc" -d "[local path not retained]" -m             "$(getent passwd "1000" | cut -d: -f1)";     else         useradd -m -l -s /bin/bash -u "1000" -g "1000" "cyc";     fi &&     echo "cyc ALL=(ALL) NOPASSWD:ALL" >> /etc/sudoers
+#13 CACHED
+
+#14 [devel  3/13] COPY script/host_yaml.sh /usr/local/lib/host_yaml.sh
+#14 CACHED
+
+#15 [devel-base 1/1] RUN /usr/local/libexec/base/apt-retry.sh 4 15 -- apt-get install -y --no-install-recommends         -o Dpkg::Options::="--force-confdef"         -o Dpkg::Options::="--force-confold"         sudo         ca-certificates         git         vim         tmux         terminator         curl         wget         bash-completion         python3-pip         python3-colcon-common-extensions         python3-rosdep         python3-vcstool         &&     apt-get clean &&     rm -rf /var/lib/apt/lists/* &&     dpkg-query -W > /usr/local/share/base/packages.txt
+#15 CACHED
+
+#16 [devel  4/13] COPY framework/native/websocket_schema.cc [local path not retained]
+#16 CACHED
+
+#17 [devel  6/13] COPY config/gazebo/websocket.gzlaunch.tmpl /etc/gazebo/websocket.gzlaunch.tmpl
+#17 CACHED
+
+#18 [devel  1/13] RUN /usr/local/libexec/base/apt-retry.sh 4 15 -- apt-get install -y --no-install-recommends         "ros-jazzy-ros-gz"         "ros-jazzy-gz-launch-vendor"         python3-numpy python3-yaml         &&     apt-get clean &&     rm -rf /var/lib/apt/lists/* &&     dpkg-query -W > /usr/local/share/base/packages.txt
+#18 CACHED
+
+#19 [devel 12/13] RUN mkdir -p "[local path not retained]" "[local path not retained]"
+#19 CACHED
+
+#20 [sys 2/5] COPY --chmod=0755 .base/dist/script/docker/build/apt-retry.sh /usr/local/libexec/base/apt-retry.sh
+#20 CACHED
+
+[redacted line]
+#21 CACHED
+
+#22 [devel  5/13] RUN g++ -std=c++17 -Wall -Wextra -shared -fPIC [local path not retained]         -o /usr/local/lib/libgz-websocket-schema.so -lprotobuf &&     rm [local path not retained]
+#22 CACHED
+
+#23 [devel 11/13] RUN cat "[local path not retained]"/shell/bashrc >> "[local path not retained]" &&     chown "cyc":"cyc" "[local path not retained]" &&     mkdir -p "[local path not retained]" &&     cp -n "[local path not retained]"/shell/bashrc.d/*.sh "[local path not retained]" 2>/dev/null || true &&     chown -R "cyc":"cyc" "[local path not retained]" &&     "[local path not retained]"/shell/terminator/setup.sh &&     "[local path not retained]"/shell/tmux/setup.sh &&     sudo rm -rf "[local path not retained]"
+#23 CACHED
+
+#24 [devel 13/13] WORKDIR [local path not retained]
+#24 CACHED
+
+#25 exporting to image
+#25 exporting layers 0.0s done
+#25 exporting manifest sha256:e0b45346ea57b6b64e1734f9c62a0a6907cf11bc6e69428d7745102e6725739f 0.0s done
+#25 exporting config sha256:575510adc4c243c5149fc2b358d374312bfae283200d9b590caf8527857a791b 0.0s done
+#25 exporting attestation manifest sha256:938d414210e4d1dd0bc5479a6e15cec75a640e3ee9bc51b1f14c46e5f73ad5b2 0.0s done
+#25 exporting manifest list sha256:14ed21de5d012f861274cc1fe2ef01a0e7d64484c663064bcd6cbf265d050d5d 0.0s done
+#25 naming to docker.io/cyc/gazebo-a221e413:headless
+#25 naming to docker.io/cyc/gazebo-a221e413:headless done
+#25 unpacking to docker.io/cyc/gazebo-a221e413:headless done
+#25 DONE 0.2s
+
+#26 resolving provenance for metadata file
+#26 DONE 0.0s
+ Image cyc/gazebo-a221e413:headless Built

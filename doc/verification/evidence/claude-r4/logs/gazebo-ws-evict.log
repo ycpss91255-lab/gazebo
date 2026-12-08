@@ -1,0 +1,4 @@
+after A send: open
+after B silent connect: A open B open
+after A sends again: A closed:1008:max_connections B open
+after B sends: A closed:1008:max_connections B open

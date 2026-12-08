@@ -1,0 +1,70 @@
+Configured max=1
+a9acceebe864c409b8a5a588c39ec579fd21c382f7d4c13842a00059f95c431b
+[Msg] Material service on [/world/empty/wheel_slip] (async)
+[Msg] Material service on [/world/empty/wheel_slip/blocking] (blocking)
+[Msg] Loaded level [default]
+[Msg] Serving world controls on [/world/empty/control], [/world/empty/control/state] and [/world/empty/playback/control]
+[Msg] Serving GUI information on [/world/empty/gui/info]
+[Msg] World [empty] initialized with [1ms] physics profile.
+[gz-up] websocket server on port 37481
+[Wrn] [WebsocketServer.cc:566] Partial SSL configuration specified. Please specify: 	<ssl>
+	  <cert_file>PATH_TO_CERT_FILE</cert_file>
+	  <private_key_file>PATH_TO_KEY_FILE</private_key_file>
+	</ssl>.
+Continuing without SSL.
+local-client closed:1008:max_connections
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
++ actual - expected
+
++ 'closed:1008:max_connections'
+- 'authorized'
+
+    at file://[local path not retained] {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: 'closed:1008:max_connections',
+  expected: 'authorized',
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.22.3
+Configured max=2
+3fa8535e9eed158ee0b7e6487c61b83ce66ce8ae5659634a46da3d0c897821fb
+[Msg] Material service on [/world/empty/wheel_slip] (async)
+[Msg] Material service on [/world/empty/wheel_slip/blocking] (blocking)
+[Msg] Loaded level [default]
+[Msg] Serving world controls on [/world/empty/control], [/world/empty/control/state] and [/world/empty/playback/control]
+[Msg] Serving GUI information on [/world/empty/gui/info]
+[Msg] World [empty] initialized with [1ms] physics profile.
+[gz-up] websocket server on port 44023
+[Wrn] [WebsocketServer.cc:566] Partial SSL configuration specified. Please specify: 	<ssl>
+	  <cert_file>PATH_TO_CERT_FILE</cert_file>
+	  <private_key_file>PATH_TO_KEY_FILE</private_key_file>
+	</ssl>.
+Continuing without SSL.
+local-client authorized
+local-client closed:1008:max_connections
+local-client closed:1008:max_connections
+Configured max=3
+156f77548e63b688bdc34699eada320672ad989fd6847d76313bdce12615c157
+[Msg] Material service on [/world/empty/wheel_slip] (async)
+[Msg] Material service on [/world/empty/wheel_slip/blocking] (blocking)
+[Msg] Loaded level [default]
+[Msg] Serving world controls on [/world/empty/control], [/world/empty/control/state] and [/world/empty/playback/control]
+[Msg] Serving GUI information on [/world/empty/gui/info]
+[Msg] World [empty] initialized with [1ms] physics profile.
+[gz-up] websocket server on port 45967
+[Wrn] [WebsocketServer.cc:566] Partial SSL configuration specified. Please specify: 	<ssl>
+	  <cert_file>PATH_TO_CERT_FILE</cert_file>
+	  <private_key_file>PATH_TO_KEY_FILE</private_key_file>
+	</ssl>.
+Continuing without SSL.
+local-client authorized
+local-client authorized
+local-client closed:1008:max_connections
+local-client closed:1008:max_connections

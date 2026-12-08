@@ -1,0 +1,61 @@
+1..60
+ok 1 run.sh grants the Wayland host ACL to the configured user
+ok 2 run.sh grants the X11 host ACL under an X11 session
+ok 3 run.sh defaults to the X11 host ACL when XDG_SESSION_TYPE is unset
+ok 4 run.sh grants exactly one host ACL per invocation
+ok 5 run.sh interpolates USER_NAME into the Wayland ACL, not a fixed name
+ok 6 the base entrypoint orchestrator is installed and executable
+ok 7 entrypoint.sh is installed and executable
+ok 8 bash is available on PATH
+ok 9 entrypoint.sh is installed and executable
+ok 10 bash is available on PATH
+ok 11 gz sim is Gazebo Harmonic (gz-sim 8)
+ok 12 gz-launch WebsocketServer plugin is installed
+ok 13 ros_gz_bridge is installed
+ok 14 gz-up is on PATH and executable
+ok 15 gz-up render-launch renders defaults
+ok 16 gz-up render-launch injects port and auth key
+ok 17 gz-up rejects a port with a leading zero
+ok 18 gz-up rejects an out-of-range port
+ok 19 gz-up rejects an auth key that would need XML escaping
+ok 20 gz-up rejects an unknown mode
+ok 21 Gazebo and ROS cache mount parents are writable for the runtime user
+ok 22 detached stream runs the pinned viewer and stop removes the same name
+ok 23 viewer hook gates on detached stream, explicit workload and opt-out
+ok 24 host yaml handles absent files, quoted IP and invalid port
+ok 25 host values reach the viewer and gz-up with workload env precedence
+ok 26 same-basename checkouts get distinct identities and shared identity is guarded
+ok 27 cache directories belong to the host user and a missing bind gets a repair command
+ok 28 dart selects the installed dartsim plugin and resolves a mounted model
+ok 29 viewer startup calls Docker with effective settings and stops only its project viewer
+ok 30 the reproducibility manifest is complete
+ok 31 the manifest names the base image this stage was built from
+ok 32 the manifest's digest field does not contradict the reference
+ok 33 the manifest records package versions, not just package names
+ok 34 build.sh -h exits 0
+ok 35 build.sh --help exits 0
+ok 36 build.sh -h prints usage
+ok 37 build.sh -h describes auto-apply default (no stale 'warn on drift', #365)
+ok 38 run.sh -h exits 0
+ok 39 run.sh --help exits 0
+ok 40 run.sh -h prints usage
+ok 41 run.sh -h describes auto-apply default (no stale 'warn on drift', #365)
+ok 42 exec.sh -h exits 0
+ok 43 exec.sh --help exits 0
+ok 44 exec.sh -h prints usage
+ok 45 stop.sh -h exits 0
+ok 46 stop.sh --help exits 0
+ok 47 stop.sh -h prints usage
+ok 48 build.sh detects zh from LANG=zh_TW.UTF-8
+ok 49 build.sh detects ja from LANG=ja_JP.UTF-8
+ok 50 build.sh defaults to en for LANG=en_US.UTF-8
+ok 51 build.sh SETUP_LANG overrides LANG
+ok 52 build.sh --help --lang zh-TW prints zh-TW usage (#222)
+ok 53 build.sh --help --lang zh-CN prints zh-CN usage (#222)
+ok 54 build.sh --help --lang ja prints ja usage (#222)
+ok 55 run.sh --help --lang zh-TW prints zh-TW usage (#222)
+ok 56 run.sh --help --lang ja prints ja usage (#222)
+ok 57 exec.sh --help --lang zh-TW prints zh-TW usage (#222)
+ok 58 exec.sh --help --lang ja prints ja usage (#222)
+ok 59 stop.sh --help --lang zh-TW prints zh-TW usage (#222)
+ok 60 stop.sh --help --lang ja prints ja usage (#222)

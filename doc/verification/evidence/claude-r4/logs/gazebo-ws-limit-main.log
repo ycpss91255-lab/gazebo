@@ -1,0 +1,18 @@
+== N=1 rendered max_connections:     <max_connections>2</max_connections>
+mode=send states: open | closed:1008:max_connections | closed:1008:max_connections
+ADMITTED=1 REJECTED_1008=2
+after silent connect: open | open | open
+mode=silent states: closed:1008:max_connections | closed:1008:max_connections | open
+ADMITTED=1 REJECTED_1008=2
+== N=2 rendered max_connections:     <max_connections>3</max_connections>
+mode=send states: open | open | closed:1008:max_connections | closed:1008:max_connections
+ADMITTED=2 REJECTED_1008=2
+after silent connect: open | open | open | open
+mode=silent states: closed:1008:max_connections | closed:1008:max_connections | open | open
+ADMITTED=2 REJECTED_1008=2
+== N=3 rendered max_connections:     <max_connections>4</max_connections>
+mode=send states: open | open | open | closed:1008:max_connections | closed:1008:max_connections
+ADMITTED=3 REJECTED_1008=2
+after silent connect: open | open | open | open | open
+mode=silent states: closed:1008:max_connections | closed:1008:max_connections | open | open | open
+ADMITTED=3 REJECTED_1008=2
