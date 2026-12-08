@@ -215,6 +215,8 @@ Run `just docker build -t test` for build-time checks,
 `bash script/ci/stream_smoke.sh` for the WebSocket integration test.
 See [TEST.md](doc/test/TEST.md) and [organization setup](doc/ORG_SETUP.md).
 
+Run `bash script/ci/gui_runtime.sh` to verify that Gazebo renders the pendulum world under Xvfb with software OpenGL. The script saves the GUI screenshot and logs to `.demo-artifacts/gui-runtime/`. CI uploads them as the `gazebo-gui-runtime` artifact.
+
 <a name="pr-checklist"></a>
 
 ## PR checklist
