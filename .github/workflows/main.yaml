@@ -36,6 +36,20 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha }}
         run: bash .base/script/ci/check_commit_attribution.sh
 
+  privacy-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Test the privacy guard
+        run: python3 -m unittest discover -s test/ci -p test_privacy_check.py
+      - name: Check tracked files for private identifiers
+        run: python3 script/ci/privacy_check.py
+
   stream-smoke:
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -128,12 +142,13 @@ jobs:
   ci-rollup:
     name: ci-rollup
     if: always()
-    needs: [commit-attribution, call-docker-build, stream-smoke, unit, headless-smoke, stream-visual-e2e, ros-example]
+    needs: [commit-attribution, privacy-check, call-docker-build, stream-smoke, unit, headless-smoke, stream-visual-e2e, ros-example]
     runs-on: ubuntu-latest
     permissions: {}
     steps:
       - name: Require all CI checks
         env:
+          PRIVACY: ${{ needs.privacy-check.result }}
           ATTRIBUTION: ${{ needs.commit-attribution.result }}
           DOCKER_BUILD: ${{ needs.call-docker-build.result }}
           UNIT: ${{ needs.unit.result }}
@@ -143,7 +158,7 @@ jobs:
           ROS_EXAMPLE: ${{ needs.ros-example.result }}
         run: |
           result=0
-          for job in ATTRIBUTION DOCKER_BUILD UNIT STREAM HEADLESS VISUAL ROS_EXAMPLE; do
+          for job in ATTRIBUTION PRIVACY DOCKER_BUILD UNIT STREAM HEADLESS VISUAL ROS_EXAMPLE; do
             printf '%s=%s\n' "$job" "${!job}"
             if [[ "${!job}" != success ]]; then result=1; fi
           done
