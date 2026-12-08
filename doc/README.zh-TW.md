@@ -13,11 +13,13 @@
 
 ## 快速開始
 
+先執行 `./script/checkout_identity.sh isolate`，為各工作副本設定獨立的映像與專案名稱。容器啟動後，透過 `just docker exec -t stream gz-up stream` 啟動模擬。多實例使用 `multi_run -p`，並在各自的 `.env.local` 設定不同的 `GZ_PARTITION`、`ROS_DOMAIN_ID` 與連接埠。
+
 | 用途 | 建置 | 執行 |
 |---|---|---|
-| 啟動無頭模擬 | `just docker build -t headless` | `just docker run -t headless -d` |
+| 啟動無頭模擬 | `just docker build -t headless` | `just docker run -t headless -d` → `just docker exec -t headless gz-up headless` |
 | 開啟開發終端機 | `just docker build` | `just docker run` |
-| 開啟 Gazebo 桌面介面 | `just docker build -t gui` | `just docker run -t gui` |
+| 開啟 Gazebo 桌面介面 | `just docker build -t gui` | `just docker run -t gui -d` → `just docker exec -t gui gz-up gui` |
 | 提供 WebSocket 模擬資料 | `just docker build -t stream` | `just docker run -t stream -d` |
 
 Compose 將 ROS 工作區掛載至 `~/work`，並將儲存庫範例掛載至 `/opt/gazebo/example`。要執行鐘擺範例，請在啟動前將下列設定加入本機的 `.env.local`。
@@ -34,9 +36,13 @@ GZ_WORLD=/opt/gazebo/example/worlds/pendulum.sdf
 
 ## 瀏覽器檢視器
 
+背景啟動 stream 階段也會啟動檢視器，預設網址為 `http://127.0.0.1:5173/`。使用 `GZ_VIEWER_IMAGE` 指定本機映像，或設定 `GZ_SKIP_STREAM_POST_RUN=1` 自行管理檢視器。
+
 啟動 `stream`，將 [gazebo_web_viewer](https://github.com/ycpss91255-lab/gazebo_web_viewer) 連到 `ws://<模擬主機>:9002`。使用瀏覽器可存取的位址，並讓模擬容器使用 host 網路以利 Gazebo Transport 探索服務。檢視器透過 gzweb 與 WebGL 在瀏覽器繪製場景、姿態與網格。
 
 ## 啟動設定
+
+將 `config/host.yaml.example` 複製為 `config/host.yaml`，可設定瀏覽器存取位址、連接埠和物理引擎。工作負載的環境變數優先。模型唯讀掛載範例見 `setup.gazebo_sample.toml`。
 
 在 `.env.local` 中設定變數。WebSocket 設定適用於 `stream`。
 
