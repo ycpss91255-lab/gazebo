@@ -20,6 +20,20 @@
         <geometry><sphere><radius>0.03</radius></sphere></geometry>
         <surface><friction><ode><mu>0.01</mu><mu2>0.01</mu2></ode></friction></surface>
       </collision>
+      <collision name="pallet_pusher">
+        <pose>0.48 0 0.72 0 0 0</pose>
+        <geometry><box><size>0.32 0.30 0.12</size></box></geometry>
+      </collision>
+      <visual name="pallet_pusher">
+        <pose>0.48 0 0.72 0 0 0</pose>
+        <geometry><box><size>0.32 0.30 0.12</size></box></geometry>
+        <material><ambient>0.95 0.8 0.15 1</ambient><diffuse>0.95 0.8 0.15 1</diffuse></material>
+      </visual>
+      <visual name="pallet_pusher_mount">
+        <pose>0.30 0 0.37 0 0 0</pose>
+        <geometry><box><size>0.12 0.18 0.62</size></box></geometry>
+        <material><ambient>0.02 0.5 0.8 1</ambient><diffuse>0.02 0.5 0.8 1</diffuse></material>
+      </visual>
       <sensor name="front_camera" type="camera">
         <topic>/warehouse_robot/camera/color/image_raw</topic>
         <pose>0.31 0 0.18 0 0 0</pose>

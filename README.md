@@ -159,6 +159,17 @@ Custom plugins take `(world_name, model_name, config)` before unpause and
 may return a cleanup function. See the Jazzy packages below.
 [ROS 2 examples](example/ros2/README.md)
 
+To drive the warehouse pushback example, set the same ROS bridge plugin and run
+`GZ_SCENE_STAGE=stream just run scene example/warehouse_pushback.yaml`.
+Once the scene is running, use a second shell in the stream container with the
+same ROS domain to publish a forward command.
+
+```sh
+ros2 topic pub --rate 20 --times 115 /cmd_vel geometry_msgs/msg/Twist '{linear: {x: 0.6}}'
+ros2 topic pub --once /cmd_vel geometry_msgs/msg/Twist '{}'
+```
+
+
 <a name="python-output"></a>
 
 ### Python output API
