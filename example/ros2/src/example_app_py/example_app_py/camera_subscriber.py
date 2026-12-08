@@ -16,10 +16,8 @@
 Camera subscriber node: the app-side consumer of a simulated camera.
 
 Subscribes to sensor_msgs/Image on the configured camera topic and logs
-one line per frame. This is the inbound half of the ROS 2
-bidirectional topology (ADR-0017 section 6): the Isaac driver publishes
-the camera stream through an OmniGraph chain, and this sibling ament node
--- running in a standard ROS 2 Humble container -- receives it.
+one line per frame. The Gazebo driver bridges the simulated camera stream
+to ROS 2 Jazzy, where this node receives it.
 
 Replace on_image with your own perception logic. The topic name is a
 launch parameter (camera_topic) so you can point it at a different stream
