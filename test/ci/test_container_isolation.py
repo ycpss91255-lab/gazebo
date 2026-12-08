@@ -2,6 +2,7 @@ import hashlib
 import json
 import os
 import subprocess
+import shutil
 
 import pytest
 
@@ -328,3 +329,29 @@ def test_cross_host_probe_forwards_image_and_owner_over_ssh(tmp_path):
         'integration-team fixture-headless:test',
     ] * 2
     assert run.returncode == 97
+
+
+def test_cross_host_cleanup_releases_reservations_in_both_directories(tmp_path, domain_reservations):
+    checkout = tmp_path / 'checkout'
+    (checkout / 'script/ci').mkdir(parents=True)
+    for name in ('script/checkout_identity.sh', 'script/ci/cross_host_isolation.sh'):
+        shutil.copy2(name, checkout / name)
+    (checkout / '.cross-host-isolation').mkdir()
+    foreign = tmp_path / 'foreign'
+    foreign.mkdir()
+    for directory in domain_reservations:
+        (directory / 'gazebo-ros-domain-101').symlink_to(checkout.resolve())
+        (directory / 'gazebo-ros-domain-100').symlink_to(foreign)
+    docker = tmp_path / 'bin/docker'
+    docker.parent.mkdir()
+    docker.write_text('#!/bin/sh\nexit 0\n')
+    docker.chmod(0o755)
+    env = dict(os.environ, PATH=f'{docker.parent}:{os.environ["PATH"]}')
+    run = subprocess.run(
+        ['bash', 'script/ci/cross_host_isolation.sh', '--remote', 'cleanup'],
+        cwd=checkout, env=env, capture_output=True, text=True, timeout=30,
+    )
+    assert run.returncode == 0, run.stdout + run.stderr
+    assert not (checkout / '.cross-host-isolation').exists()
+    for directory in domain_reservations:
+        assert sorted(directory.iterdir()) == [directory / 'gazebo-ros-domain-100']

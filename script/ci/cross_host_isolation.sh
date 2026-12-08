@@ -260,8 +260,10 @@ PY
         while read -r container; do docker rm -f "$container" >/dev/null; done <<< "$containers"
       fi
       if [[ -f "$state/image-tag" ]]; then docker image rm "$(<"$state/image-tag")" >/dev/null; fi
-      for reservation in /tmp/gazebo-ros-domain-*; do
-        if [[ "$(readlink -- "$reservation")" == "$PWD" ]]; then rm -- "$reservation"; fi
+      for directory in "${GZ_ROS_DOMAIN_RUNTIME_DIR:-/tmp}" "${GZ_ROS_DOMAIN_STATE_DIR:-/var/tmp}"; do
+        for reservation in "$directory"/gazebo-ros-domain-*; do
+          if [[ "$(readlink -- "$reservation")" == "$PWD" ]]; then rm -- "$reservation"; fi
+        done
       done
       rm -f -- .env.local setup.local.toml example/worlds/cross_host_probe.sdf
       rm -rf -- "$state"
