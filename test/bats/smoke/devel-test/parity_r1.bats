@@ -182,3 +182,62 @@ DOCKER
   grep -Fx 'ps -aq --filter name=^/tester-gazebo-viewer-demo$ --filter label=org.gazebo.viewer.project=local-gazebo-demo' "$DOCKER_CALLS"
   grep -Fx 'rm -f tester-gazebo-viewer-demo' "$DOCKER_CALLS"
 }
+
+@test "viewer starts for the equals form of the stream target" {
+  run env LANG=en_US.UTF-8 bash "$repo/script/run.sh" --detach --target=stream --help
+  [ "$status" -eq 0 ]
+  [[ "$output" == *'--detach'* ]]
+
+  run bash "$repo/script/hooks/post/run.sh" --target=stream --detach
+  [ "$status" -eq 0 ]
+  [[ "$output" == *'docker run --rm -d'* ]]
+}
+
+@test "viewer pull errors name the override and pinned image" {
+  mkdir "$FILE_PATH/bin"
+  cat > "$FILE_PATH/bin/docker" <<'DOCKER'
+#!/usr/bin/env bash
+case "$1 $2" in
+  'ps -q') echo stream-id ;;
+  'inspect --format') echo GZ_WS_PORT=9002 ;;
+  'image inspect') exit 1 ;;
+  'pull local-viewer') echo 'registry unavailable' >&2; exit 1 ;;
+  *) echo "unexpected docker call: $*" >&2; exit 2 ;;
+esac
+DOCKER
+  chmod +x "$FILE_PATH/bin/docker"
+  run env POST_RUN_DRYRUN=0 PATH="$FILE_PATH/bin:$PATH" GZ_VIEWER_IMAGE=local-viewer \
+    bash "$repo/script/hooks/post/run.sh" -t stream -d
+  [ "$status" -ne 0 ]
+  [[ "$output" == *'registry unavailable'* ]]
+  [[ "$output" == *GZ_VIEWER_IMAGE* && "$output" == *'ghcr.io/ycpss91255-lab/gazebo_web_viewer:0.1.0'* ]]
+  [[ "$output" != *'unexpected docker call'* ]]
+}
+
+@test "pre-run warns when an operator volume list drops repository mounts" {
+  mkdir -p "$FILE_PATH"/{assets,logs}
+  cat > "$FILE_PATH/setup.toml" <<'TOML'
+[[volumes]]
+source = "./assets"
+target = "/sim_asset"
+
+[[volumes]]
+source = "./logs"
+target = "/sim_logs"
+TOML
+  printf '%s\n' '[env]' > "$FILE_PATH/setup.local.toml"
+  run bash "$repo/script/hooks/pre/run.sh" -t stream -d
+  [ "$status" -eq 0 ]
+  [[ "$output" != *WARNING* ]]
+
+  cat > "$FILE_PATH/setup.local.toml" <<'TOML'
+[[volumes]]
+source = "./assets"
+target = "/sim_asset"
+mode = "ro"
+TOML
+  run bash "$repo/script/hooks/pre/run.sh" -t stream -d
+  [ "$status" -eq 0 ]
+  [[ "$output" == *'WARNING: setup.local.toml is missing these mounts from setup.toml:'* ]]
+  [[ "$output" == *'./logs:/sim_logs'* && "$output" != *'./assets:/sim_asset'* ]]
+}
