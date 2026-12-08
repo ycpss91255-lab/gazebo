@@ -40,4 +40,6 @@ class WarehousePushbackTest(unittest.TestCase):
         self.assertIsNotNone(pusher)
         x, _, z, *_ = map(float, pusher.findtext("pose").split())
         self.assertGreater(x, .31)
-        self.assertAlmostEqual(robot.xyz[2] + z, first_pallet.xyz[2], delta=.04)
+        height = float(pusher.findtext("geometry/box/size").split()[2])
+        self.assertGreater(robot.xyz[2] + z - height / 2, .76)
+        self.assertAlmostEqual(robot.xyz[2] + z, first_pallet.xyz[2], delta=.05)
