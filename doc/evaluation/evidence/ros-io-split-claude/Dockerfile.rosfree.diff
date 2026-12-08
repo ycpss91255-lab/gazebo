@@ -1,0 +1,38 @@
+--- Dockerfile
++++ Dockerfile.rosfree
+@@ -220,7 +220,7 @@
+ # ros-jazzy-gz-*-vendor packages under /opt/ros/jazzy/opt/. That is the
+ # official ROS 2 Jazzy <-> Gazebo pairing (REP-2000), so ros_gz binaries
+ # and gz libraries come from one apt repo and never skew.
+-ARG BASE_IMAGE="osrf/ros:jazzy-desktop-full"
++ARG BASE_IMAGE="ubuntu:24.04"
+ # No bare-tag default (was `test-tools:local`): build.sh (local) passes a
+ # version-scoped `test-tools:<base-version>` and CI passes
+ # `ghcr.io/ycpss91255-lab/test-tools:<version>`, both explicitly. An
+@@ -350,9 +350,8 @@
+         wget \
+         bash-completion \
+         python3-pip \
+-        python3-colcon-common-extensions \
+-        python3-rosdep \
+-        python3-vcstool \
++        gnupg \
++        lsb-release \
+         && \
+     apt-get clean && \
+     rm -rf /var/lib/apt/lists/* && \
+@@ -389,9 +388,12 @@
+ # stage serves to gazebo_web_viewer. Use the ROS vendor package rather
+ # than packages.osrfoundation.org's gz-launch7 so the gz libraries it
+ # links stay the same copy the vendor gz-sim uses.
++RUN curl -fsSL https://packages.osrfoundation.org/gazebo.gpg -o /usr/share/keyrings/pkgs-osrf-archive-keyring.gpg && \
++    echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/pkgs-osrf-archive-keyring.gpg] https://packages.osrfoundation.org/gazebo/ubuntu-stable $(lsb_release -cs) main" \
++      > /etc/apt/sources.list.d/gazebo-stable.list
+ RUN /usr/local/libexec/base/apt-retry.sh 4 15 -- apt-get install -y --no-install-recommends \
+-        "ros-${ROS_DISTRO}-ros-gz" \
+-        "ros-${ROS_DISTRO}-gz-launch-vendor" \
++        gz-harmonic \
++        g++ libprotobuf-dev \
+         python3-numpy python3-yaml \
+         && \
+     apt-get clean && \

@@ -1,0 +1,9 @@
+Digest: sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391
+Status: Downloaded newer image for ubuntu:24.04
+ELAPSED 16.529976755 rc=0 :: docker pull ubuntu:24.04
+Digest: sha256:ae7ad3ac243da1dfd8bd402a2fa08e149ffbf7a385013bd8ef798d0800accdc8
+Status: Downloaded newer image for osrf/ros:jazzy-desktop-full
+ELAPSED 1.419150139 rc=0 :: docker pull osrf/ros:jazzy-desktop-full
+Digest: sha256:c7f97b40c5f31c00622bad14535a1fda6cc4d650f3c4c1b21e898cb68e68f75c
+Status: Downloaded newer image for ros:jazzy-ros-base
+ELAPSED 151.313562726 rc=0 :: docker pull ros:jazzy-ros-base

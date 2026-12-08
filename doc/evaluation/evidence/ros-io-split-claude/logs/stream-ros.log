@@ -1,0 +1,15 @@
+world up after 3s
+data: true
+
+123 bash -c pgrep -af "gz launch|gz-launch|ruby" | head -3
+World pendulum, pendulum arm moved 0.0079 m, fetched 70 mesh bytes
+One client exchanged messages, and the next received 1008 max_connections
+Idle newcomer counted toward the limit, active client received 1008 max_connections, and newcomer exchanged messages
+== probe rc=0
+[gz-up] gz sim -s -v 4 -r --physics-engine gz-physics-dartsim-plugin /smoke/sim_asset/pendulum.sdf
+[Dbg] [Physics.cc:906] Loaded [gz::physics::dartsim::Plugin] from library [/opt/ros/jazzy/opt/gz_physics_vendor/lib/gz-physics-7/engine-plugins/libgz-physics-dartsim-plugin.so]
+[gz-up] Verified physics engine 'gz-physics-dartsim-plugin' (/opt/ros/jazzy/opt/gz_physics_vendor/lib/gz-physics-7/engine-plugins/libgz-physics-dartsim-plugin.so)
+[gz-up] websocket server on port 56723
+[Wrn] [WebsocketServer.cc:566] Partial SSL configuration specified. Please specify: 	<ssl>
+[Err] [WebsocketServer.cc:314] Skipping new connection, limit of 2 has been reached
+[Err] [WebsocketServer.cc:314] Skipping new connection, limit of 2 has been reached

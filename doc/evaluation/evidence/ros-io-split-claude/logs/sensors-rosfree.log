@@ -1,0 +1,32 @@
+== gz topics:
+/clock
+/imu_box/imu
+/planar_lidar/scan
+/planar_lidar/scan/points
+/planar_lidar/tilted_scan
+/planar_lidar/tilted_scan/points
+/world/planar_lidar/clock
+== /scan (wall face at x=1.9 m, beam 16 of 32 is straight ahead)
+frame_id instrument/base/lidar n 32 center ranges 1.900579810142517 1.9005800485610962
+== /points
+  frame_id: instrument/base/lidar
+height: 1
+width: 32
+point_step: 32
+== /imu (box at rest on the ground)
+x: 4.4244652300963753e-16
+y: 4.079122659940192e-16
+z: 9.80000000227373
+---
+== rate /scan (wall time; set by the sim: scan 10 Hz, imu 100 Hz)
+average rate: 9.783
+== rate /imu (wall time; set by the sim: scan 10 Hz, imu 100 Hz)
+average rate: 95.979
+== rate /clock (wall time; set by the sim: scan 10 Hz, imu 100 Hz)
+average rate: 942.147
+== header-stamp rate /scan (sim time, 8 s window)
+62 msgs over 6.100 s sim time: 10.00 Hz, median period 100.00 ms, gaps>1.5x median: 0
+== header-stamp rate /imu (sim time, 8 s window)
+635 msgs over 6.340 s sim time: 100.00 Hz, median period 10.00 ms, gaps>1.5x median: 0
+== real-time factor
+real_time_factor: 0.5145173647038

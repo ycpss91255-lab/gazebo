@@ -24,8 +24,9 @@ def test_merge_queue_runs_the_same_required_checks(workflow):
     assert jobs['call-docker-build']['with']['merge_group_same_repo'] == 'true'
     assert jobs['unit']['runs-on'] == 'ubuntu-latest'
     assert jobs['ci-rollup']['if'] == 'always()'
+    assert 'if' not in jobs['privacy-check']
     assert set(jobs['ci-rollup']['needs']) == {
-        'call-docker-build', 'commit-attribution', 'privacy-check', 'stream-smoke', 'unit', 'headless-smoke', 'stream-visual-e2e', 'ros-example', 'gui-runtime', 'release-tag',
+        'changes', 'docs', 'call-docker-build', 'commit-attribution', 'privacy-check', 'stream-smoke', 'unit', 'headless-smoke', 'stream-visual-e2e', 'ros-example', 'gui-runtime', 'release-tag',
     }
 
 
@@ -37,13 +38,39 @@ def test_pr_recording_is_local(workflow):
 @pytest.mark.parametrize('event', ['pull_request', 'merge_group', 'push', 'workflow_dispatch'])
 @pytest.mark.parametrize('job', ['ATTRIBUTION', 'PRIVACY', 'DOCKER_BUILD', 'STREAM', 'UNIT', 'HEADLESS', 'VISUAL', 'ROS_EXAMPLE', 'GUI_RUNTIME', 'RELEASE_TAG'])
 @pytest.mark.parametrize('result', ['success', 'failure', 'skipped', 'cancelled'])
-def test_rollup_requires_all_jobs_to_succeed(workflow, event, job, result):
-    command = workflow['jobs']['ci-rollup']['steps'][0]['run']
-    env = dict(os.environ, **dict.fromkeys(('ATTRIBUTION', 'PRIVACY', 'DOCKER_BUILD', 'STREAM', 'UNIT', 'HEADLESS', 'VISUAL', 'ROS_EXAMPLE', 'GUI_RUNTIME', 'RELEASE_TAG'), 'success'))
-    env.update(EVENT_NAME=event, DEMO='failure')
+def test_rollup_requires_selected_jobs_to_succeed(workflow, event, job, result):
+    command = workflow['jobs']['ci-rollup']['steps'][-1]['run']
+    env = dict(os.environ, CHANGES='success', ATTRIBUTION='success', DOCS='success', PRIVACY='success', RELEASE_TAG='success', EVENT_NAME=event)
+    for name in ('DOCKER_BUILD', 'STREAM', 'UNIT', 'HEADLESS', 'VISUAL', 'ROS_EXAMPLE', 'GUI_RUNTIME'):
+        env[name] = 'success'
+        env[f'{name}_SELECTED'] = 'true'
     env[job] = result
     run = subprocess.run(['bash', '-e', '-c', command], env=env, capture_output=True, text=True)
     assert (run.returncode == 0) == (result == 'success'), run.stdout + run.stderr
+
+
+@pytest.mark.parametrize('result', ['success', 'failure', 'skipped', 'cancelled'])
+def test_rollup_requires_unselected_jobs_to_skip(workflow, result):
+    command = workflow['jobs']['ci-rollup']['steps'][-1]['run']
+    env = dict(os.environ, CHANGES='success', ATTRIBUTION='success', DOCS='success', PRIVACY='success', RELEASE_TAG='success')
+    for job in ('DOCKER_BUILD', 'STREAM', 'UNIT', 'HEADLESS', 'VISUAL', 'ROS_EXAMPLE', 'GUI_RUNTIME'):
+        env[job] = 'skipped'
+        env[f'{job}_SELECTED'] = 'false'
+    env['UNIT'] = result
+    run = subprocess.run(['bash', '-e', '-c', command], env=env, capture_output=True, text=True)
+    assert (run.returncode == 0) == (result == 'skipped'), run.stdout + run.stderr
+
+
+@pytest.mark.parametrize('job', ['CHANGES', 'DOCS', 'ATTRIBUTION', 'PRIVACY', 'UNIT_SELECTED'])
+def test_rollup_rejects_missing_required_results_or_scope(workflow, job):
+    command = workflow['jobs']['ci-rollup']['steps'][-1]['run']
+    env = dict(os.environ, CHANGES='success', ATTRIBUTION='success', DOCS='success', PRIVACY='success', RELEASE_TAG='success')
+    for name in ('DOCKER_BUILD', 'STREAM', 'UNIT', 'HEADLESS', 'VISUAL', 'ROS_EXAMPLE', 'GUI_RUNTIME'):
+        env[name] = 'success'
+        env[f'{name}_SELECTED'] = 'true'
+    env[job] = ''
+    run = subprocess.run(['bash', '-e', '-c', command], env=env, capture_output=True, text=True)
+    assert run.returncode != 0, run.stdout + run.stderr
 
 
 def test_visual_gate_has_no_recording(workflow):
@@ -116,3 +143,14 @@ def test_release_waits_for_valid_tag_and_green_rollup(workflow):
     assert jobs['call-release']['if'] == (
         "github.event_name == 'push' && needs.release-tag.outputs.valid == 'true'"
     )
+
+
+def test_headless_ci_checks_default_ros_image_accounts(workflow):
+    dockerfile = Path('Dockerfile').read_text()
+    default_image = next(
+        line.split('=', 1)[1].strip('"') for line in dockerfile.splitlines()
+        if line.startswith('ARG BASE_IMAGE=')
+    )
+    steps = workflow['jobs']['headless-smoke']['steps']
+    probes = [step for step in steps if step.get('name') == 'Check upstream ROS image accounts']
+    assert [step['env']['ROS_BASE_IMAGE'] for step in probes] == [default_image]

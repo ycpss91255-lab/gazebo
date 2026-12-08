@@ -1,0 +1,8 @@
+== position (/pendulum/hinge/cmd <- 0.5): before pos=+0.0000 rad vel=+0.0000 rad/s
+== position (/pendulum/hinge/cmd <- 0.5): after 3 s of commands pos=+0.5000 rad vel=+0.0000 rad/s
+== velocity (/pendulum/hinge/cmd <- 1.0): before pos=+0.0000 rad vel=+0.0000 rad/s
+== velocity (/pendulum/hinge/cmd <- 1.0): after 3 s of commands pos=+5.2320 rad vel=+1.0000 rad/s
+== velocity_force (/pendulum/hinge/cmd <- 1.0): before pos=+0.0000 rad vel=+0.0000 rad/s
+== velocity_force (/pendulum/hinge/cmd <- 1.0): after 3 s of commands pos=+5.1905 rad vel=+1.0011 rad/s
+== effort (/model/pendulum/joint/hinge/cmd_force <- 2.0): before pos=+0.0000 rad vel=+0.0000 rad/s
+== effort (/model/pendulum/joint/hinge/cmd_force <- 2.0): after 3 s of commands pos=+107.8761 rad vel=+36.1576 rad/s

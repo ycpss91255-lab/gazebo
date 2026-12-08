@@ -1,0 +1,10 @@
+== unpatched run_scene.sh, no ROS_DOMAIN_ID
+[gazebo] ERROR: set ROS_DOMAIN_ID (0–232) in .env.local and recreate the container.
+rc=1
+== unpatched run_scene.sh, identity env set
+script/run_scene.sh: line 7: /opt/ros/jazzy/setup.bash: No such file or directory
+rc=1
+== guarded run_scene.sh, identity env set
+[gz-up] gz sim -s -v 3 /tmp/gz-scene-87f5o5bi/scene.sdf
+Gazebo included both models and only the visible instance has a visual
+rc=0

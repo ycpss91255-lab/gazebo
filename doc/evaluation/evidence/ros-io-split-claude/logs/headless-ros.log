@@ -1,0 +1,40 @@
+== facts
+ROS_DISTRO=jazzy
+ros2: not on PATH
+/opt/ros
+ModuleNotFoundError: No module named 'rclpy'
+ros-* debs: 348
+debs total: 1721
+gz sim 8.11.0  gz launch 7.1.2
+/opt/ros/jazzy/opt/gz_launch_vendor/lib/gz-launch-7/plugins/libgz-launch-websocket-server.so
+ros-jazzy-gz-launch-vendor	0.0.6-1noble.20261031.140554
+ros-jazzy-gz-sim-vendor	0.0.10-1noble.20260604.111001
+ros-jazzy-gz-transport-vendor	0.0.7-1noble.20260423.081526
+ros-jazzy-ros-gz-bridge	1.0.22-1noble.20260615.142443
+== rc=1 elapsed=1s :: facts
+== clock-advance + SIGINT (pendulum.sdf via script/run_scene.sh)
+clock 664000000 -> 665000000 advanced
+[Msg] Publishing state changes on [/world/pendulum/state]
+[Msg] Publishing pose messages on [/world/pendulum/pose/info]
+[Msg] Publishing dynamic pose messages on [/world/pendulum/dynamic_pose/info]
+== rc=0 elapsed=6s :: clock-advance + SIGINT (driver exit code)
+== physics_engine
+launcher rejected the missing engine
+driver rejected the missing engine
+[gz-up] Verified physics engine 'gz-physics-dartsim-plugin' (/opt/ros/jazzy/opt/gz_physics_vendor/lib/gz-physics-7/engine-plugins/libgz-physics-dartsim-plugin.so)
+Scene recipe booted pendulum
+== rc=0 elapsed=16s :: physics_engine
+== visibility
+[gz-up] gz sim -s -v 3 /tmp/gz-scene-6_hvjd0z/scene.sdf
+Gazebo included both models and only the visible instance has a visual
+== rc=0 elapsed=6s :: visibility
+== camera_rgb
+[gz-up] gz sim -s -v 3 --headless-rendering /tmp/gz-scene-xu240jiq/scene.sdf
+Python RGB 640x480 uint8, nonconstant, without ROS
+amera_demo] initialized with [default_physics] physics profile.
+== rc=0 elapsed=7s :: camera_rgb
+== planar_lidar
+[gz-up] gz sim -s -v 3 --headless-rendering /repo/test/integration/planar_lidar.sdf
+Native planar and tilted GPU lidars each returned 32 XYZ points on the wall
+Fatal glibc error: tpp.c:86 (__pthread_tpp_change_priority): assertion failed: previous_prio == -1 || (previous_prio >= fifo_min_prio && previous_prio <= fifo_max_prio)
+== rc=0 elapsed=7s :: planar_lidar
