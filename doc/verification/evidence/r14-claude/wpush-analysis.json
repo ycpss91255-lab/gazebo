@@ -1,0 +1,39 @@
+{
+ "label": "wpush",
+ "renderer": "ANGLE (AMD, AMD Radeon RX Vega M GH Graphics (radeonsi vegam ACO DRM 3.64 7.0.0-44-generic), OpenGL ES 3.2)",
+ "plain_raf_fps": 60.5,
+ "ffprobe": {
+  "programs": [],
+  "streams": [
+   {
+    "r_frame_rate": "60/1",
+    "avg_frame_rate": "60/1"
+   }
+  ],
+  "format": {
+   "duration": "16.000000"
+  }
+ },
+ "topics": {
+  "/world/warehouse_pushback/dynamic_pose/info": 854
+ },
+ "windows": [
+  {
+   "window": "all",
+   "span_s": 16,
+   "raf_fps": 59.6,
+   "raf_gap_ms_max": 50.0,
+   "raf_gaps_over_25ms": 6,
+   "ws_msgs_per_s": 53.4,
+   "pose_topic": "/world/warehouse_pushback/dynamic_pose/info",
+   "pose_msgs_per_s": 53.4,
+   "pose_payload_changes_per_s": 24.1,
+   "canvas_samples_per_s": 59.6,
+   "canvas_distinct_per_s": 8.9,
+   "canvas_mean_abs_diff_of_changed_frames": 0.0157,
+   "video_frames": 959,
+   "video_exact_distinct_per_s": 19.1,
+   "mpdecimate_kept_per_s": 6.1
+  }
+ ]
+}

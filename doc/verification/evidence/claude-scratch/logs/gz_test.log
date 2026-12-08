@@ -6,15 +6,15 @@
 [build]   .env         : [local path not retained]
 [build]   compose.yaml : [local path not retained]
 [build] Identity
-[build]   user         : cyc (uid=1000)  group=cyc (gid=1000)
+[build]   user         : user (uid=1000)  group=user (gid=1000)
 [build]   hardware     : x86_64
-[build]   image / tag  : cyc/gazebo-a221e413
+[build]   image / tag  : local/gazebo-a221e413
 [build]   project      : gazebo-a221e413
 [build]   workspace    : [local path not retained]
 [build] Variables
-[build]   ${USER_NAME} = cyc
+[build]   ${USER_NAME} = user
 [build]   ${USER_UID}  = 1000
-[build]   ${USER_GROUP} = cyc
+[build]   ${USER_GROUP} = user
 [build]   ${USER_GID}  = 1000
 [build]   ${WS_PATH}   = [local path not retained]
 [build] setup.toml
@@ -83,7 +83,7 @@
 [build]   TZ=Asia/Taipei  apt_ubuntu=tw.archive.ubuntu.com  apt_debian=mirror.twds.com.tw
 [build] Customize: just docker setup-tui  |  just docker build --setup  |  edit setup.toml
 [build] ────────────────────────────────────────────────────────────
- Image cyc/gazebo-a221e413:test Building
+ Image local/gazebo-a221e413:test Building
 #1 [internal] load local bake definitions
 #1 reading from stdin 961B done
 #1 DONE 0.0s
@@ -127,10 +127,10 @@
 #11 [devel-base 1/1] RUN /usr/local/libexec/base/apt-retry.sh 4 15 -- apt-get install -y --no-install-recommends         -o Dpkg::Options::="--force-confdef"         -o Dpkg::Options::="--force-confold"         sudo         ca-certificates         git         vim         tmux         terminator         curl         wget         bash-completion         python3-pip         python3-colcon-common-extensions         python3-rosdep         python3-vcstool         &&     apt-get clean &&     rm -rf /var/lib/apt/lists/* &&     dpkg-query -W > /usr/local/share/base/packages.txt
 #11 CACHED
 
-#12 [devel 10/13] COPY --chown=cyc:cyc --chmod=0755 config [local path not retained]
+#12 [devel 10/13] COPY --chown=user:user --chmod=0755 config [local path not retained]
 #12 CACHED
 
-#13 [sys 5/5] RUN if getent group "1000" >/dev/null; then         groupmod -n "cyc" "$(getent group "1000" | cut -d: -f1)";     else         groupadd -g "1000" "cyc";     fi &&     if getent passwd "1000" >/dev/null; then         usermod -l "cyc" -d "[local path not retained]" -m             "$(getent passwd "1000" | cut -d: -f1)";     else         useradd -m -l -s /bin/bash -u "1000" -g "1000" "cyc";     fi &&     echo "cyc ALL=(ALL) NOPASSWD:ALL" >> /etc/sudoers
+#13 [sys 5/5] RUN if getent group "1000" >/dev/null; then         groupmod -n "user" "$(getent group "1000" | cut -d: -f1)";     else         groupadd -g "1000" "user";     fi &&     if getent passwd "1000" >/dev/null; then         usermod -l "user" -d "[local path not retained]" -m             "$(getent passwd "1000" | cut -d: -f1)";     else         useradd -m -l -s /bin/bash -u "1000" -g "1000" "user";     fi &&     echo "user ALL=(ALL) NOPASSWD:ALL" >> /etc/sudoers
 #13 CACHED
 
 #14 [devel  1/13] RUN /usr/local/libexec/base/apt-retry.sh 4 15 -- apt-get install -y --no-install-recommends         "ros-jazzy-ros-gz"         "ros-jazzy-gz-launch-vendor"         python3-numpy python3-yaml         &&     apt-get clean &&     rm -rf /var/lib/apt/lists/* &&     dpkg-query -W > /usr/local/share/base/packages.txt
@@ -154,10 +154,10 @@
 #20 [devel  7/13] COPY --chmod=0755 ./script/entrypoint.sh /entrypoint.sh
 #20 CACHED
 
-#21 [devel  9/13] COPY --chown=cyc:cyc --chmod=0755 .base/dist/config [local path not retained]
+#21 [devel  9/13] COPY --chown=user:user --chmod=0755 .base/dist/config [local path not retained]
 #21 CACHED
 
-#22 [devel 11/13] RUN cat "[local path not retained]"/shell/bashrc >> "[local path not retained]" &&     chown "cyc":"cyc" "[local path not retained]" &&     mkdir -p "[local path not retained]" &&     cp -n "[local path not retained]"/shell/bashrc.d/*.sh "[local path not retained]" 2>/dev/null || true &&     chown -R "cyc":"cyc" "[local path not retained]" &&     "[local path not retained]"/shell/terminator/setup.sh &&     "[local path not retained]"/shell/tmux/setup.sh &&     sudo rm -rf "[local path not retained]"
+#22 [devel 11/13] RUN cat "[local path not retained]"/shell/bashrc >> "[local path not retained]" &&     chown "user":"user" "[local path not retained]" &&     mkdir -p "[local path not retained]" &&     cp -n "[local path not retained]"/shell/bashrc.d/*.sh "[local path not retained]" 2>/dev/null || true &&     chown -R "user":"user" "[local path not retained]" &&     "[local path not retained]"/shell/terminator/setup.sh &&     "[local path not retained]"/shell/tmux/setup.sh &&     sudo rm -rf "[local path not retained]"
 #22 CACHED
 
 #23 [devel  3/13] COPY script/host_yaml.sh /usr/local/lib/host_yaml.sh
@@ -430,12 +430,12 @@
 #53 exporting config sha256:6d7de1d245b2e7fb24c86e98ecff8a192837d920a713d392c044277ec76801fc 0.0s done
 #53 exporting attestation manifest sha256:8873b5c9b15359cb98ce9d4a1c0bc4aadc62f9c69a326ef83f00b6fe4992150f 0.0s done
 #53 exporting manifest list sha256:db214257d92df1a375b6075997861a6aa26f416b60d3551778ae7d7647c8f0eb 0.0s done
-#53 naming to docker.io/cyc/gazebo-a221e413:test done
-#53 unpacking to docker.io/cyc/gazebo-a221e413:test
-#53 unpacking to docker.io/cyc/gazebo-a221e413:test 1.4s done
+#53 naming to docker.io/local/gazebo-a221e413:test done
+#53 unpacking to docker.io/local/gazebo-a221e413:test
+#53 unpacking to docker.io/local/gazebo-a221e413:test 1.4s done
 #53 DONE 3.5s
 
 #54 resolving provenance for metadata file
 #54 DONE 0.0s
- Image cyc/gazebo-a221e413:test Built
+ Image local/gazebo-a221e413:test Built
 {"timestamp":"2026-12-08T01:10:05.564806Z","severity_text":"INFO","severity_number":9,"body":"build_verify_all_ran","attributes":{"service.name":"build","service.lang":"bash","code.filepath":"./script/build.sh","code.lineno":1053,"thread.id":"588150","display":"verification: target 'test' executed all 5 step(s) of its verification stage (apt-retry.sh, shellcheck, hadolint, ln, bats).","target":"test","ran":"apt-retry.sh shellcheck hadolint ln bats"}}

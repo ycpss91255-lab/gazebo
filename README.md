@@ -28,7 +28,11 @@ and owns the WebSocket protocol in the `stream` stage. The static
 
 Run `./script/checkout_identity.sh isolate` once per checkout before building
 or starting containers. Build and start the stage, then launch the workload
-with `exec`.
+with `exec`. Isolation fills in missing network settings in `.env.local`.
+Each checkout gets its own `GZ_PARTITION` and a reserved `ROS_DOMAIN_ID`
+from 1–101. ROS 2 discovery defaults to `LOCALHOST`. Starting a container
+through `just docker run` also fills in missing settings for existing
+checkouts. Rebuild the stage image and recreate containers created before this change.
 
 
 | Goal | Build | Start container | Launch workload |
@@ -48,8 +52,20 @@ GZ_WORLD=/opt/gazebo/example/worlds/pendulum.sdf
 
 Use `just docker stop` to stop the project and remove its viewer.
 Use `multi_run -p` for multiple instances, with one checkout per instance.
-Give each instance a distinct `GZ_PARTITION` and `ROS_DOMAIN_ID` in `.env.local`,
-and assign separate WebSocket and viewer ports. Set
+The checkout defaults supply distinct ROS domains and Gazebo partitions.
+Assign separate WebSocket and viewer ports. If you override the domains or
+partitions in `.env.local`, keep them distinct for independent instances.
+To opt in to cross-host ROS 2, set `ROS_AUTOMATIC_DISCOVERY_RANGE=SUBNET`
+and the same explicitly chosen `ROS_DOMAIN_ID` on the participating simulator
+and clients. Set `GZ_PARTITION` to the same value on both sides only when
+you also want to share Gazebo Transport topics. Recreate the simulator
+container after modifying `.env.local`.
+
+Automatic domains use host-local reservation links named
+`/tmp/gazebo-ros-domain-<id>`. After stopping and retiring a checkout, you
+can remove its reservation link to free the domain. If a saved automatic
+domain is already reserved when a container is recreated, choose an unused
+domain explicitly in `.env.local`. Set
 `GZ_ALLOW_SHARED_IDENTITY=1` for a controlled build or run on a shared name.
 
 <a name="models"></a>
@@ -162,7 +178,8 @@ may return a cleanup function. See the Jazzy packages below.
 To drive the warehouse pushback example, set the same ROS bridge plugin and run
 `GZ_SCENE_STAGE=stream just run scene example/warehouse_pushback.yaml`.
 Once the scene is running, use a second shell in the stream container with the
-same ROS domain to publish a forward command.
+same ROS domain to publish a forward command. Open that shell with
+`just docker exec -t stream bash` to inherit the container’s network settings.
 
 ```sh
 ros2 topic pub --rate 20 --times 115 /cmd_vel geometry_msgs/msg/Twist '{linear: {x: 0.6}}'
@@ -175,17 +192,21 @@ ros2 topic pub --once /cmd_vel geometry_msgs/msg/Twist '{}'
 ### Python output API
 
 In a driver, call `out = self.setup_output()` and
-`out.register(callback, kinds=["rgb"])`, then call `out.step(stamp)` from
-your loop. Supply a simulation timestamp in seconds and, if available, the
-current step with `out.step(stamp, physics_step=step)`. A callback receives
+`out.register(callback, kinds=["rgb"])`, then call `self.step_output(out)`
+from your loop. The driver uses world statistics to supply the readout time
+and iteration. If you dispatch manually, call `out.step(stamp, physics_step=step)`
+with a simulation timestamp in seconds and the corresponding iteration. A callback receives
 `Frame(name, kind, stamp, data, physics_step, stamp_estimated)`. Kinds include
 RGB uint8 (H,W,3), depth float32 (H,W), joint state, IMU (quaternion w,x,y,z),
 and 2D or 3D lidar. Use `GZ_OUTPUT_MODE=python` (default).
 
 Gazebo sensor messages with a header timestamp report that sample time with
-`stamp_estimated=False`. Their headers carry no physics step, so
-`physics_step` is `None`. For readers that supply only data, the frame uses the
-caller's time and optional step and sets `stamp_estimated=True`.
+`stamp_estimated=False` and derive `physics_step` from the sample timestamp
+and the world's fixed `max_step_size`. This conversion assumes Gazebo starts
+at simulation time zero and keeps the configured step size. A negative or
+misaligned sensor timestamp raises `ValueError`. Readers that
+supply only data require both a readout timestamp and iteration, and their
+frames have `stamp_estimated=True`.
 
 The equivalent fields are part of [Isaac's Python callback API](https://github.com/ycpss91255-lab/isaac/blob/fd987abfd2e0e0e8052edf4e7de42125ddcb5034/framework/isaac_devkit/output_hub.py#L41-L49).
 Browser metadata is N/A for this comparison. The reference viewer configures
@@ -214,6 +235,20 @@ Run `just docker build -t test` for build-time checks,
 `just docker run -t test -- bash script/ci/unit.sh` for Python tests, and
 `bash script/ci/stream_smoke.sh` for the WebSocket integration test.
 See [TEST.md](doc/test/TEST.md) and [organization setup](doc/ORG_SETUP.md).
+
+Run `bash script/ci/gui_runtime.sh` to verify that Gazebo renders the pendulum world under Xvfb with software OpenGL. The script saves the GUI screenshot and logs to `.demo-artifacts/gui-runtime/`. CI uploads them as the `gazebo-gui-runtime` artifact.
+
+<a name="release-tags"></a>
+
+## Release tags
+
+Pushing a tag that starts with `v` runs CI. Only `vX.Y.Z` and `vX.Y.Z-rcN` can start the release job after CI passes. A malformed tag fails CI.
+
+<a name="release-promotion"></a>
+
+## Promoting a release candidate
+
+Push a `vX.Y.Z-rcN` tag and wait for its Main CI/CD run to succeed. Then push `vX.Y.Z` on a commit with the same Git tree as the highest-numbered RC for that version. If the tree changes, push a new RC with a higher number and wait for CI again.
 
 <a name="pr-checklist"></a>
 

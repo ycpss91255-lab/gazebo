@@ -1,0 +1,90 @@
+{
+ "label": "warehouse",
+ "renderer": "ANGLE (AMD, AMD Radeon RX Vega M GH Graphics (radeonsi vegam ACO DRM 3.64 7.0.0-44-generic), OpenGL ES 3.2)",
+ "plain_raf_fps": 60.5,
+ "ffprobe": {
+  "programs": [],
+  "streams": [
+   {
+    "r_frame_rate": "60/1",
+    "avg_frame_rate": "60/1"
+   }
+  ],
+  "format": {
+   "duration": "16.000000"
+  }
+ },
+ "topics": {
+  "/world/warehouse_pushback/dynamic_pose/info": 837
+ },
+ "windows": [
+  {
+   "window": "idle-start 0-2s",
+   "span_s": 2,
+   "raf_fps": 60.0,
+   "raf_gap_ms_max": 16.8,
+   "raf_gaps_over_25ms": 0,
+   "ws_msgs_per_s": 53.0,
+   "pose_topic": "/world/warehouse_pushback/dynamic_pose/info",
+   "pose_msgs_per_s": 53.0,
+   "pose_payload_changes_per_s": 0.0,
+   "canvas_samples_per_s": 59.5,
+   "canvas_distinct_per_s": 0.5,
+   "canvas_mean_abs_diff_of_changed_frames": 0,
+   "video_frames": 120,
+   "video_exact_distinct_per_s": 0.0,
+   "mpdecimate_kept_per_s": 0.5
+  },
+  {
+   "window": "cmd_vel window 2.06-11.8s",
+   "span_s": 9.74,
+   "raf_fps": 60.1,
+   "raf_gap_ms_max": 16.8,
+   "raf_gaps_over_25ms": 0,
+   "ws_msgs_per_s": 51.8,
+   "pose_topic": "/world/warehouse_pushback/dynamic_pose/info",
+   "pose_msgs_per_s": 51.8,
+   "pose_payload_changes_per_s": 40.3,
+   "canvas_samples_per_s": 60.0,
+   "canvas_distinct_per_s": 38.3,
+   "canvas_mean_abs_diff_of_changed_frames": 0.0167,
+   "video_frames": 585,
+   "video_exact_distinct_per_s": 36.8,
+   "mpdecimate_kept_per_s": 31.2
+  },
+  {
+   "window": "idle-end 11.8-16s",
+   "span_s": 4.2,
+   "raf_fps": 60.0,
+   "raf_gap_ms_max": 16.8,
+   "raf_gaps_over_25ms": 0,
+   "ws_msgs_per_s": 52.9,
+   "pose_topic": "/world/warehouse_pushback/dynamic_pose/info",
+   "pose_msgs_per_s": 52.9,
+   "pose_payload_changes_per_s": 11.7,
+   "canvas_samples_per_s": 60.0,
+   "canvas_distinct_per_s": 4.5,
+   "canvas_mean_abs_diff_of_changed_frames": 0.0039,
+   "video_frames": 252,
+   "video_exact_distinct_per_s": 4.3,
+   "mpdecimate_kept_per_s": 0.0
+  },
+  {
+   "window": "all",
+   "span_s": 16,
+   "raf_fps": 60.0,
+   "raf_gap_ms_max": 16.8,
+   "raf_gaps_over_25ms": 0,
+   "ws_msgs_per_s": 52.3,
+   "pose_topic": "/world/warehouse_pushback/dynamic_pose/info",
+   "pose_msgs_per_s": 52.3,
+   "pose_payload_changes_per_s": 27.7,
+   "canvas_samples_per_s": 59.9,
+   "canvas_distinct_per_s": 24.5,
+   "canvas_mean_abs_diff_of_changed_frames": 0.0161,
+   "video_frames": 960,
+   "video_exact_distinct_per_s": 23.6,
+   "mpdecimate_kept_per_s": 19.1
+  }
+ ]
+}

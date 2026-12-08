@@ -1,0 +1,146 @@
+{
+ "bin_s": 0.5,
+ "note": "canvas hashed at half resolution per rAF; ws payload hash excludes the protobuf header (timestamp) field",
+ "rows": [
+  {
+   "t_s": 0.0,
+   "raf_per_s": 60,
+   "canvas_distinct_per_s": 54,
+   "ws_pose_msgs_per_s": 58,
+   "ws_pose_payload_changes_per_s": 56
+  },
+  {
+   "t_s": 0.5,
+   "raf_per_s": 60,
+   "canvas_distinct_per_s": 56,
+   "ws_pose_msgs_per_s": 60,
+   "ws_pose_payload_changes_per_s": 58
+  },
+  {
+   "t_s": 1.0,
+   "raf_per_s": 60,
+   "canvas_distinct_per_s": 58,
+   "ws_pose_msgs_per_s": 58,
+   "ws_pose_payload_changes_per_s": 56
+  },
+  {
+   "t_s": 1.5,
+   "raf_per_s": 60,
+   "canvas_distinct_per_s": 56,
+   "ws_pose_msgs_per_s": 60,
+   "ws_pose_payload_changes_per_s": 58
+  },
+  {
+   "t_s": 2.0,
+   "raf_per_s": 60,
+   "canvas_distinct_per_s": 54,
+   "ws_pose_msgs_per_s": 58,
+   "ws_pose_payload_changes_per_s": 56
+  },
+  {
+   "t_s": 2.5,
+   "raf_per_s": 60,
+   "canvas_distinct_per_s": 58,
+   "ws_pose_msgs_per_s": 58,
+   "ws_pose_payload_changes_per_s": 56
+  },
+  {
+   "t_s": 3.0,
+   "raf_per_s": 58,
+   "canvas_distinct_per_s": 50,
+   "ws_pose_msgs_per_s": 58,
+   "ws_pose_payload_changes_per_s": 56
+  },
+  {
+   "t_s": 3.5,
+   "raf_per_s": 62,
+   "canvas_distinct_per_s": 44,
+   "ws_pose_msgs_per_s": 56,
+   "ws_pose_payload_changes_per_s": 54
+  },
+  {
+   "t_s": 4.0,
+   "raf_per_s": 60,
+   "canvas_distinct_per_s": 54,
+   "ws_pose_msgs_per_s": 58,
+   "ws_pose_payload_changes_per_s": 56
+  },
+  {
+   "t_s": 4.5,
+   "raf_per_s": 60,
+   "canvas_distinct_per_s": 54,
+   "ws_pose_msgs_per_s": 60,
+   "ws_pose_payload_changes_per_s": 58
+  },
+  {
+   "t_s": 5.0,
+   "raf_per_s": 60,
+   "canvas_distinct_per_s": 58,
+   "ws_pose_msgs_per_s": 58,
+   "ws_pose_payload_changes_per_s": 56
+  },
+  {
+   "t_s": 5.5,
+   "raf_per_s": 60,
+   "canvas_distinct_per_s": 52,
+   "ws_pose_msgs_per_s": 58,
+   "ws_pose_payload_changes_per_s": 56
+  },
+  {
+   "t_s": 6.0,
+   "raf_per_s": 60,
+   "canvas_distinct_per_s": 56,
+   "ws_pose_msgs_per_s": 60,
+   "ws_pose_payload_changes_per_s": 58
+  },
+  {
+   "t_s": 6.5,
+   "raf_per_s": 60,
+   "canvas_distinct_per_s": 56,
+   "ws_pose_msgs_per_s": 56,
+   "ws_pose_payload_changes_per_s": 54
+  },
+  {
+   "t_s": 7.0,
+   "raf_per_s": 60,
+   "canvas_distinct_per_s": 56,
+   "ws_pose_msgs_per_s": 60,
+   "ws_pose_payload_changes_per_s": 58
+  },
+  {
+   "t_s": 7.5,
+   "raf_per_s": 60,
+   "canvas_distinct_per_s": 56,
+   "ws_pose_msgs_per_s": 56,
+   "ws_pose_payload_changes_per_s": 54
+  },
+  {
+   "t_s": 8.0,
+   "raf_per_s": 60,
+   "canvas_distinct_per_s": 58,
+   "ws_pose_msgs_per_s": 60,
+   "ws_pose_payload_changes_per_s": 58
+  },
+  {
+   "t_s": 8.5,
+   "raf_per_s": 60,
+   "canvas_distinct_per_s": 56,
+   "ws_pose_msgs_per_s": 60,
+   "ws_pose_payload_changes_per_s": 58
+  },
+  {
+   "t_s": 9.0,
+   "raf_per_s": 60,
+   "canvas_distinct_per_s": 56,
+   "ws_pose_msgs_per_s": 58,
+   "ws_pose_payload_changes_per_s": 56
+  },
+  {
+   "t_s": 9.5,
+   "raf_per_s": 60,
+   "canvas_distinct_per_s": 56,
+   "ws_pose_msgs_per_s": 56,
+   "ws_pose_payload_changes_per_s": 54
+  }
+ ]
+}

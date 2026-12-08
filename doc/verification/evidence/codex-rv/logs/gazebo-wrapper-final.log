@@ -4,7 +4,7 @@
 {"timestamp":"2026-12-08T02:24:40.818339Z","severity_text":"INFO","severity_number":9,"body":"config_components_provisioned","attributes":{"service.name":"setup","service.lang":"bash","code.filepath":"[local path not retained]","code.lineno":1018,"thread.id":"27","display":"[setup] config components provisioned (dev bind-mount / deploy bake): gazebo shell","count":"2"}}
 {"timestamp":"2026-12-08T02:24:40.838069Z","severity_text":"WARN","severity_number":13,"body":"config_files_unprovisioned","attributes":{"service.name":"setup","service.lang":"bash","code.filepath":"[local path not retained]","code.lineno":1033,"thread.id":"27","display":"[setup] these files sit directly under [local path not retained] and are provisioned by NEITHER half of the config channel (it works per component directory): host.yaml host.yaml.example. Move them under config/<component>/ to have them bind-mounted in development and baked at deploy.","count":"2"}}
 {"timestamp":"2026-12-08T02:24:40.876581Z","severity_text":"INFO","severity_number":9,"body":"env_regenerated","attributes":{"service.name":"setup","service.lang":"bash","code.filepath":"[local path not retained]","code.lineno":2516,"thread.id":"27","display":".env / .env.generated / compose.yaml updated"}}
-[setup] USER=cyc (1000:1000)  GPU=false/auto  GUI=false/off  IMAGE=gazebo-1c44660b  WS=[local path not retained]
+[setup] USER=user (1000:1000)  GPU=false/auto  GUI=false/off  IMAGE=gazebo-1c44660b  WS=[local path not retained]
 [redacted line]
 [run] ────────────────────────────────────────────────────────────
 [run] Files
@@ -13,15 +13,15 @@
 [run]   .env         : [local path not retained]
 [run]   compose.yaml : [local path not retained]
 [run] Identity
-[run]   user         : cyc (uid=1000)  group=cyc (gid=1000)
+[run]   user         : user (uid=1000)  group=user (gid=1000)
 [run]   hardware     : x86_64
-[run]   image / tag  : cyc/gazebo-1c44660b
+[run]   image / tag  : local/gazebo-1c44660b
 [run]   project      : gazebo-1c44660b
 [run]   workspace    : [local path not retained]
 [run] Variables
-[run]   ${USER_NAME} = cyc
+[run]   ${USER_NAME} = user
 [run]   ${USER_UID}  = 1000
-[run]   ${USER_GROUP} = cyc
+[run]   ${USER_GROUP} = user
 [run]   ${USER_GID}  = 1000
 [run]   ${WS_PATH}   = [local path not retained]
 [run] setup.toml
@@ -96,8 +96,8 @@
  Container gazebo-1c44660b-stream-1 Started
 0047aea93a9f6716a926bbc15d2a7cd4e0e748d79a795d64bffc5e16dbbdeff2
 UID                 PID                 PPID                C                   STIME               TTY                 TIME                CMD
-cyc                 2560887             2560827             3                   10:24               ?                   00:00:00            /sbin/docker-init -- /usr/local/lib/base/entrypoint.sh sleep infinity
-cyc                 2560961             2560887             0                   10:24               ?                   00:00:00            sleep infinity
+user                 2560887             2560827             3                   10:24               ?                   00:00:00            /sbin/docker-init -- /usr/local/lib/base/entrypoint.sh sleep infinity
+user                 2560961             2560887             0                   10:24               ?                   00:00:00            sleep infinity
 curl: (7) Failed to connect to 127.0.0.1 port 59991 after 0 ms: Could not connect to server
 viewer HTTP 200
 {"system":{"sec":"1796696693","nsec":262628429},"real":{"sec":"1","nsec":676631405},"sim":{"nsec":1000000}}

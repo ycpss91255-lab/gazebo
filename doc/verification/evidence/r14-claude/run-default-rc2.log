@@ -1,0 +1,101 @@
+rc2-ABSENT-before-run
+0
+./script/run.sh "$@"
+[run] ────────────────────────────────────────────────────────────
+[run] Files
+[run]   setup.toml   : ~/verify-r14-claude/gazebo/setup.toml
+[run]   local override: ~/verify-r14-claude/gazebo/setup.local.toml (overrides in: image, project)
+[run]   .env         : ~/verify-r14-claude/gazebo/.env
+[run]   compose.yaml : ~/verify-r14-claude/gazebo/compose.yaml
+[run] Identity
+[run]   user         : user (uid=1001)  group=user (gid=1001)
+[run]   hardware     : x86_64
+[run]   image / tag  : user/gazebo-274295d6
+[run]   project      : gazebo-274295d6
+[run]   workspace    : ~/verify-r14-claude/gazebo
+[run] Variables
+[run]   ${USER_NAME} = user
+[run]   ${USER_UID}  = 1001
+[run]   ${USER_GROUP} = user
+[run]   ${USER_GID}  = 1001
+[run]   ${WS_PATH}   = ~/verify-r14-claude/gazebo
+[run] setup.toml
+[run]   [[image.rules]]
+[run]     rule = prefix:docker_
+[run]   [[image.rules]]
+[run]     rule = suffix:_ws
+[run]   [[image.rules]]
+[run]     rule = @basename
+[run]   [build]
+[run]     network = auto
+[run]   [[build.args]]
+[run]     key = APT_MIRROR_UBUNTU
+[run]     value = tw.archive.ubuntu.com
+[run]   [[build.args]]
+[run]     key = APT_MIRROR_DEBIAN
+[run]     value = mirror.twds.com.tw
+[run]   [[build.args]]
+[run]     key = TZ
+[run]     value = Asia/Taipei
+[run]   [deploy]
+[run]     gpu_mode = auto
+[run]     gpu_count = all
+[run]     gpu_capabilities = gpu compute utility graphics
+[run]     gpu_runtime = auto
+[run]     dri_groups = auto
+[run]   [gui]
+[run]     mode = off
+[run]   [network]
+[run]     mode = host
+[run]     ipc = host
+[run]     pid = private
+[run]   [security]
+[run]     privileged = false
+[run]   [environment]
+[run]     env_1 = GZ_SIM_RESOURCE_PATH=/opt/gazebo/models:/opt/gazebo/example/worlds:/opt/gazebo/example/models
+[run]     env_8 = PYTHONPATH=~/work/framework
+[run]     env_9 = MODEL_PATH=/opt/gazebo/models:/opt/gazebo/example/models
+[run]   [[volumes]]
+[run]     source = ${WS_PATH}
+[run]     target = ~/work
+[run]   [[volumes]]
+[run]     source = ./example
+[run]     target = /opt/gazebo/example
+[run]     mode = ro
+[run]   [[volumes]]
+[run]     source = ./models
+[run]     target = /opt/gazebo/models
+[run]     mode = ro
+[run]   [[volumes]]
+[run]     source = ${WS_PATH}/gz-sim/fuel
+[run]     target = ~/.gz/fuel
+[run]   [[volumes]]
+[run]     source = ${WS_PATH}/gz-sim/gui
+[run]     target = ~/.gz/gui
+[run]   [[volumes]]
+[run]     source = ${WS_PATH}/gz-sim/log
+[run]     target = ~/.gz/sim/log
+[run]   [[volumes]]
+[run]     source = ${WS_PATH}/ros/log
+[run]     target = ~/.ros/log
+[run] Resolved
+[run]   GPU enabled : false  count=all  caps=gpu compute utility graphics
+[run]   GUI enabled : false
+[run]   network     : host  ipc=host  pid=private  privileged=false
+[run]   TZ=Asia/Taipei  apt_ubuntu=tw.archive.ubuntu.com  apt_debian=mirror.twds.com.tw
+[run] Customize: just docker setup-tui  |  just docker run --setup  |  edit setup.toml
+[run] ────────────────────────────────────────────────────────────
+ Container gazebo-274295d6-stream-1  Creating
+ Container gazebo-274295d6-stream-1  Created
+ Container gazebo-274295d6-stream-1  Starting
+ Container gazebo-274295d6-stream-1  Started
+0.1.0-rc2: Pulling from ycpss91255-lab/gazebo_web_viewer
+Digest: sha256:705cca7a2d1c27405423b491f6b3734f57d09e4985f7af904f1a3e01d278173d
+Status: Downloaded newer image for ghcr.io/ycpss91255-lab/gazebo_web_viewer:0.1.0-rc2
+ghcr.io/ycpss91255-lab/gazebo_web_viewer:0.1.0-rc2
+4939d59358ccb545f24945954d7bd4045ba6aa9f0d77f084bc21c0ce8ba61dd3
+
+real	0m9.117s
+user	0m0.728s
+sys	0m0.638s
+run_rc=0

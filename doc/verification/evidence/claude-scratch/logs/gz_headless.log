@@ -6,15 +6,15 @@
 [build]   .env         : [local path not retained]
 [build]   compose.yaml : [local path not retained]
 [build] Identity
-[build]   user         : cyc (uid=1000)  group=cyc (gid=1000)
+[build]   user         : user (uid=1000)  group=user (gid=1000)
 [build]   hardware     : x86_64
-[build]   image / tag  : cyc/gazebo-a221e413
+[build]   image / tag  : local/gazebo-a221e413
 [build]   project      : gazebo-a221e413
 [build]   workspace    : [local path not retained]
 [build] Variables
-[build]   ${USER_NAME} = cyc
+[build]   ${USER_NAME} = user
 [build]   ${USER_UID}  = 1000
-[build]   ${USER_GROUP} = cyc
+[build]   ${USER_GROUP} = user
 [build]   ${USER_GID}  = 1000
 [build]   ${WS_PATH}   = [local path not retained]
 [build] setup.toml
@@ -83,7 +83,7 @@
 [build]   TZ=Asia/Taipei  apt_ubuntu=tw.archive.ubuntu.com  apt_debian=mirror.twds.com.tw
 [build] Customize: just docker setup-tui  |  just docker build --setup  |  edit setup.toml
 [build] ────────────────────────────────────────────────────────────
- Image cyc/gazebo-a221e413:headless Building
+ Image local/gazebo-a221e413:headless Building
 #1 [internal] load local bake definitions
 #1 reading from stdin 975B done
 #1 DONE 0.0s
@@ -111,13 +111,13 @@
 #7 [sys 3/5] COPY .base/dist/script/docker/build/80-base-retries /etc/apt/apt.conf.d/80-base-retries
 #7 CACHED
 
-#8 [devel 10/13] COPY --chown=cyc:cyc --chmod=0755 config [local path not retained]
+#8 [devel 10/13] COPY --chown=user:user --chmod=0755 config [local path not retained]
 #8 CACHED
 
 #9 [devel  8/13] COPY --chmod=0755 .base/dist/script/docker/runtime/ /usr/local/lib/base/
 #9 CACHED
 
-#10 [devel  9/13] COPY --chown=cyc:cyc --chmod=0755 .base/dist/config [local path not retained]
+#10 [devel  9/13] COPY --chown=user:user --chmod=0755 .base/dist/config [local path not retained]
 #10 CACHED
 
 #11 [devel  2/13] COPY --chmod=0755 script/gz-up.sh /usr/local/bin/gz-up
@@ -126,7 +126,7 @@
 #12 [devel  7/13] COPY --chmod=0755 ./script/entrypoint.sh /entrypoint.sh
 #12 CACHED
 
-#13 [sys 5/5] RUN if getent group "1000" >/dev/null; then         groupmod -n "cyc" "$(getent group "1000" | cut -d: -f1)";     else         groupadd -g "1000" "cyc";     fi &&     if getent passwd "1000" >/dev/null; then         usermod -l "cyc" -d "[local path not retained]" -m             "$(getent passwd "1000" | cut -d: -f1)";     else         useradd -m -l -s /bin/bash -u "1000" -g "1000" "cyc";     fi &&     echo "cyc ALL=(ALL) NOPASSWD:ALL" >> /etc/sudoers
+#13 [sys 5/5] RUN if getent group "1000" >/dev/null; then         groupmod -n "user" "$(getent group "1000" | cut -d: -f1)";     else         groupadd -g "1000" "user";     fi &&     if getent passwd "1000" >/dev/null; then         usermod -l "user" -d "[local path not retained]" -m             "$(getent passwd "1000" | cut -d: -f1)";     else         useradd -m -l -s /bin/bash -u "1000" -g "1000" "user";     fi &&     echo "user ALL=(ALL) NOPASSWD:ALL" >> /etc/sudoers
 #13 CACHED
 
 #14 [devel  3/13] COPY script/host_yaml.sh /usr/local/lib/host_yaml.sh
@@ -156,7 +156,7 @@
 #22 [devel  5/13] RUN g++ -std=c++17 -Wall -Wextra -shared -fPIC [local path not retained]         -o /usr/local/lib/libgz-websocket-schema.so -lprotobuf &&     rm [local path not retained]
 #22 CACHED
 
-#23 [devel 11/13] RUN cat "[local path not retained]"/shell/bashrc >> "[local path not retained]" &&     chown "cyc":"cyc" "[local path not retained]" &&     mkdir -p "[local path not retained]" &&     cp -n "[local path not retained]"/shell/bashrc.d/*.sh "[local path not retained]" 2>/dev/null || true &&     chown -R "cyc":"cyc" "[local path not retained]" &&     "[local path not retained]"/shell/terminator/setup.sh &&     "[local path not retained]"/shell/tmux/setup.sh &&     sudo rm -rf "[local path not retained]"
+#23 [devel 11/13] RUN cat "[local path not retained]"/shell/bashrc >> "[local path not retained]" &&     chown "user":"user" "[local path not retained]" &&     mkdir -p "[local path not retained]" &&     cp -n "[local path not retained]"/shell/bashrc.d/*.sh "[local path not retained]" 2>/dev/null || true &&     chown -R "user":"user" "[local path not retained]" &&     "[local path not retained]"/shell/terminator/setup.sh &&     "[local path not retained]"/shell/tmux/setup.sh &&     sudo rm -rf "[local path not retained]"
 #23 CACHED
 
 #24 [devel 13/13] WORKDIR [local path not retained]
@@ -168,11 +168,11 @@
 #25 exporting config sha256:575510adc4c243c5149fc2b358d374312bfae283200d9b590caf8527857a791b 0.0s done
 #25 exporting attestation manifest sha256:938d414210e4d1dd0bc5479a6e15cec75a640e3ee9bc51b1f14c46e5f73ad5b2 0.0s done
 #25 exporting manifest list sha256:14ed21de5d012f861274cc1fe2ef01a0e7d64484c663064bcd6cbf265d050d5d 0.0s done
-#25 naming to docker.io/cyc/gazebo-a221e413:headless
-#25 naming to docker.io/cyc/gazebo-a221e413:headless done
-#25 unpacking to docker.io/cyc/gazebo-a221e413:headless done
+#25 naming to docker.io/local/gazebo-a221e413:headless
+#25 naming to docker.io/local/gazebo-a221e413:headless done
+#25 unpacking to docker.io/local/gazebo-a221e413:headless done
 #25 DONE 0.2s
 
 #26 resolving provenance for metadata file
 #26 DONE 0.0s
- Image cyc/gazebo-a221e413:headless Built
+ Image local/gazebo-a221e413:headless Built

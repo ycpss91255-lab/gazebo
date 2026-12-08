@@ -20,7 +20,9 @@
 
 ## クイックスタート
 
-チェックアウトごとに `./script/checkout_identity.sh isolate` を実行し、イメージ名とプロジェクト名を設定します。コンテナを起動した後で `just docker exec -t stream gz-up stream` を実行します。複数のインスタンスには `multi_run -p` を使い、各 `.env.local` に異なる `GZ_PARTITION`、`ROS_DOMAIN_ID` とポートを設定します。
+チェックアウトごとに `./script/checkout_identity.sh isolate` を実行し、イメージ名とプロジェクト名を設定します。このコマンドは、チェックアウト固有の `GZ_PARTITION` と `ROS_DOMAIN_ID`（1～101）、および `ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST` を `.env.local` に補います。`just docker run` も起動時に不足する設定を補います。コンテナを起動した後で `just docker exec -t stream gz-up stream` を実行します。
+
+複数のインスタンスには `multi_run -p` を使い、インスタンスごとに別のチェックアウトと WebSocket・ビューアーポートを使用します。ホスト間で ROS 2 を使う場合は、シミュレーターの `.env.local` とクライアントに `ROS_AUTOMATIC_DISCOVERY_RANGE=SUBNET` と同じ `ROS_DOMAIN_ID` を設定します。Gazebo Transport のトピックも共有する場合は、両側で `GZ_PARTITION` をそろえます。`.env.local` を変更した後はコンテナを作り直してください。
 
 | 用途 | ビルド | 実行 |
 |---|---|---|
@@ -116,8 +118,17 @@ Gazebo が読み込んだエンジンを検証します。検証に失敗した�
 ### Python 出力 API
 
 `self.setup_output()` で出力を作り、`out.register(callback, kinds=["rgb"])`
-で購読します。ループ内で `out.step(stamp)` を呼び出します。既定値は
+で購読し、ループ内で `self.step_output(out)` を呼び出します。ドライバーは
+ワールド統計から読み出し時刻と反復回数を取得します。既定値は
 `GZ_OUTPUT_MODE=python` です。
+
+センサーメッセージは元のタイムスタンプを使用し、`stamp_estimated=False`
+になります。シミュレーション時刻がゼロから始まり、`max_step_size` が固定の
+場合、センサーのタイムスタンプから `physics_step` を算出します。タイムスタンプが
+負の値またはステップ幅の整数倍でない場合は、`ValueError` が発生します。データだけを
+返すリーダーには読み出し時刻と反復回数が必要です。手動で呼び出す場合は
+`out.step(stamp, physics_step=step)` を使用し、フレームには
+`stamp_estimated=True` が設定されます。
 
 <a name="container-permissions"></a>
 
@@ -136,6 +147,20 @@ path = "/dev/video0:/dev/video0"
 ## スモークテスト
 
 ビルド時の検査は `just docker build -t test`、WebSocket の統合テストは `bash script/ci/stream_smoke.sh` で実行します。[TEST.md](test/TEST.md) と[組織設定](ORG_SETUP.md)を参照してください。
+
+`bash script/ci/gui_runtime.sh` を実行すると、Gazebo が Xvfb 上でソフトウェア OpenGL を使って振り子のワールドを描画できることを確認できます。GUI のスクリーンショットとログは `.demo-artifacts/gui-runtime/` に保存され、CI では `gazebo-gui-runtime` アーティファクトとしてアップロードされます。
+
+<a name="release-tags"></a>
+
+## リリースタグ
+
+`v` で始まるタグをプッシュすると CI が実行されます。CI の成功後にリリースジョブを開始できるのは、`vX.Y.Z` と `vX.Y.Z-rcN` の形式だけです。タグの形式が無効な場合、CI は失敗します。
+
+<a name="release-promotion"></a>
+
+## リリース候補から正式版への昇格
+
+`vX.Y.Z-rcN` タグをプッシュし、Main CI/CD の成功を待ちます。そのバージョンで番号が最大のリリース候補と Git ツリーが同じコミットに `vX.Y.Z` タグを付けてプッシュします。ツリーが変わった場合は、番号を上げたリリース候補をプッシュし、再度 CI の成功を待ちます。
 
 <a name="pr-checklist"></a>
 

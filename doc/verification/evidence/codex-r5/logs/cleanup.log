@@ -1,6 +1,6 @@
-Untagged: cyc/mujoco-codex-r5sim-679669:stream
+Untagged: local/mujoco-codex-r5sim-679669:stream
 Deleted: sha256:fb4d14405f6391cbd50db3751c3d2a77cf8e01d9c19ca2a14448d5eb944e39fb
-Untagged: cyc/gazebo-codex-r5sim-679669:stream
+Untagged: local/gazebo-codex-r5sim-679669:stream
 Deleted: sha256:5edfbbbe66442a1cee1a8352942c71671dd1ee49c2d494b168af2eba45f967d7
 Untagged: codex-r5sim-679669/gazebo:stream
 Deleted: sha256:e73488a434f925b487a4b8ff73d39be5122b200c7c61173100dd0314714e7aca

@@ -24,6 +24,7 @@ jobs:
     timeout-minutes: 5
     permissions:
       contents: read
+      actions: read
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
@@ -35,6 +36,25 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha }}
         run: bash .base/script/ci/check_commit_attribution.sh
+      - name: Verify the formal tag against the validated RC
+        if: startsWith(github.ref, 'refs/tags/v') && !contains(github.ref_name, '-')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: script/ci/check_release_tree.sh "$GITHUB_REF_NAME"
+
+  privacy-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Test the privacy guard
+        run: python3 -m unittest discover -s test/ci -p test_privacy_check.py
+      - name: Check tracked files for private identifiers
+        run: python3 script/ci/privacy_check.py
 
   stream-smoke:
     runs-on: ubuntu-latest
@@ -75,6 +95,15 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           persist-credentials: false
+      - name: Check upstream ROS image accounts
+        env:
+          ROS_BASE_IMAGE: osrf/ros:jazzy-desktop-full
+        run: |
+          docker run --rm --entrypoint /bin/sh "$ROS_BASE_IMAGE" -eux -c '
+            test "$(id -u):$(id -g)" = 0:0
+            test "$(id -un 1000):$(id -g ubuntu)" = ubuntu:1000
+            test "$(getent group ubuntu | cut -d: -f3)" = 1000
+          '
       - name: Build the headless image
         run: |
           docker build --target headless --build-arg TEST_TOOLS_IMAGE=scratch \
@@ -84,6 +113,8 @@ jobs:
             -t gazebo:headless-ci .
           echo 'GZ_HEADLESS_IMAGE=gazebo:headless-ci' >> "$GITHUB_ENV"
           echo 'GZ_RECIPE_IMAGE=gazebo:headless-ci' >> "$GITHUB_ENV"
+      - name: Verify default ROS and Gazebo network isolation
+        run: bash script/ci/network_isolation.sh
       - name: Verify time, signals, camera frames, and ROS drive
         run: bash script/ci/headless_smoke.sh
       - name: Reject a frozen headless workload
@@ -113,6 +144,26 @@ jobs:
       - name: Reject a frozen stream workload
         run: bash script/ci/expect_frozen_failure.sh script/ci/stream_visual_e2e.sh
 
+  gui-runtime:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Check the Gazebo GUI under Xvfb
+        env:
+          GUI_TEST_ARTIFACTS: ${{ runner.temp }}/gazebo-gui-runtime
+        run: bash script/ci/gui_runtime.sh
+      - name: Upload GUI screenshot and logs
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: gazebo-gui-runtime
+          path: ${{ runner.temp }}/gazebo-gui-runtime
+
   ros-example:
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -125,33 +176,58 @@ jobs:
       - name: Build and test example packages in ROS Jazzy
         run: bash script/ci/ros_example.sh
 
+  release-tag:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    outputs:
+      valid: ${{ steps.validate.outputs.valid }}
+    steps:
+      - name: Validate release tag
+        id: validate
+        run: |
+          if [[ "$GITHUB_REF" != refs/tags/* ]]; then
+            exit 0
+          fi
+          export LC_ALL=C
+          tag=${GITHUB_REF#refs/tags/}
+          number='(0|[1-9][0-9]*)'
+          if [[ ! "$tag" =~ ^v${number}\.${number}\.${number}(-rc[0-9]+)?$ ]]; then
+            printf 'Unsupported release tag %s. Expected vX.Y.Z or vX.Y.Z-rcN.\n' "$tag" >&2
+            exit 1
+          fi
+          printf 'valid=true\n' >> "$GITHUB_OUTPUT"
+
   ci-rollup:
     name: ci-rollup
     if: always()
-    needs: [commit-attribution, call-docker-build, stream-smoke, unit, headless-smoke, stream-visual-e2e, ros-example]
+    needs: [commit-attribution, privacy-check, call-docker-build, stream-smoke, unit, headless-smoke, stream-visual-e2e, ros-example, gui-runtime, release-tag]
     runs-on: ubuntu-latest
     permissions: {}
     steps:
       - name: Require all CI checks
         env:
+          PRIVACY: ${{ needs.privacy-check.result }}
           ATTRIBUTION: ${{ needs.commit-attribution.result }}
           DOCKER_BUILD: ${{ needs.call-docker-build.result }}
           UNIT: ${{ needs.unit.result }}
           STREAM: ${{ needs.stream-smoke.result }}
           HEADLESS: ${{ needs.headless-smoke.result }}
           VISUAL: ${{ needs.stream-visual-e2e.result }}
+          GUI_RUNTIME: ${{ needs.gui-runtime.result }}
           ROS_EXAMPLE: ${{ needs.ros-example.result }}
+          RELEASE_TAG: ${{ needs.release-tag.result }}
         run: |
           result=0
-          for job in ATTRIBUTION DOCKER_BUILD UNIT STREAM HEADLESS VISUAL ROS_EXAMPLE; do
+          for job in ATTRIBUTION PRIVACY DOCKER_BUILD UNIT STREAM HEADLESS VISUAL ROS_EXAMPLE GUI_RUNTIME RELEASE_TAG; do
             printf '%s=%s\n' "$job" "${!job}"
             if [[ "${!job}" != success ]]; then result=1; fi
           done
           exit "$result"
 
   call-release:
-    needs: ci-rollup
-    if: startsWith(github.ref, 'refs/tags/')
+    needs: [ci-rollup, release-tag]
+    if: github.event_name == 'push' && needs.release-tag.outputs.valid == 'true'
     permissions:
       contents: write
     uses: ycpss91255-lab/base/.github/workflows/release-worker.yaml@v0.43.0-rc9

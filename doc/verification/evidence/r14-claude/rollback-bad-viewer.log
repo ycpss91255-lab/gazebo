@@ -1,0 +1,8 @@
+[run] ────────────────────────────────────────────────────────────
+ Container gazebo-274295d6-stream-1  Creating
+ Container gazebo-274295d6-stream-1  Created
+ Container gazebo-274295d6-stream-1  Starting
+ Container gazebo-274295d6-stream-1  Started
+Error response from daemon: failed to resolve reference "ghcr.io/ycpss91255-lab/gazebo_web_viewer:0.0.0-does-not-exist": ghcr.io/ycpss91255-lab/gazebo_web_viewer:0.0.0-does-not-exist: not found
+[gazebo] Could not pull viewer image ghcr.io/ycpss91255-lab/gazebo_web_viewer:0.0.0-does-not-exist (pinned image: ghcr.io/ycpss91255-lab/gazebo_web_viewer:0.1.0-rc2). Set GZ_VIEWER_IMAGE to an available viewer image.
+error: recipe `run` failed on line 93 with exit code 1

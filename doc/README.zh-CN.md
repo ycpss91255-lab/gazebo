@@ -20,7 +20,9 @@
 
 ## 快速开始
 
-先运行 `./script/checkout_identity.sh isolate`，为各工作副本设置独立的镜像与项目名称。容器启动后，通过 `just docker exec -t stream gz-up stream` 启动仿真。多实例使用 `multi_run -p`，并在各自的 `.env.local` 设置不同的 `GZ_PARTITION`、`ROS_DOMAIN_ID` 和端口。
+先运行 `./script/checkout_identity.sh isolate`，为各工作副本设置独立的镜像与项目名称。命令也会将各工作副本专用的 `GZ_PARTITION`、`ROS_DOMAIN_ID`（1–101）和 `ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST` 补入 `.env.local`。启动容器时，`just docker run` 也会补入缺少的设置。接着通过 `just docker exec -t stream gz-up stream` 启动仿真。
+
+多实例使用 `multi_run -p`，每个实例使用自己的工作副本与不同的 WebSocket 和查看器端口。若要启用跨主机 ROS 2，在仿真端的 `.env.local` 及客户端设置 `ROS_AUTOMATIC_DISCOVERY_RANGE=SUBNET`，并使用相同的 `ROS_DOMAIN_ID`。若也要共享 Gazebo Transport 话题，才让两端使用相同的 `GZ_PARTITION`。修改 `.env.local` 后请重新创建容器。
 
 | 用途 | 构建 | 运行 |
 |---|---|---|
@@ -112,7 +114,14 @@ ros2 topic echo /clock --once
 ### Python 输出 API
 
 用 `self.setup_output()` 创建输出，使用 `out.register(callback, kinds=["rgb"])`
-订阅数据，再在循环中调用 `out.step(stamp)`。默认模式为 `GZ_OUTPUT_MODE=python`。
+订阅数据，再在循环中调用 `self.step_output(out)`，由驱动程序从世界统计获取读取时间与迭代次数。
+默认模式为 `GZ_OUTPUT_MODE=python`。
+
+传感器消息使用原始时间戳，且 `stamp_estimated=False`。若仿真从零开始且
+`max_step_size` 固定，驱动程序会根据传感器时间戳换算 `physics_step`。
+如果时间戳为负值或不是步长的整数倍，则会引发 `ValueError`。
+只返回数据的读取器必须提供读取时间与迭代次数，手动调用时使用
+`out.step(stamp, physics_step=step)`，生成的帧会标记 `stamp_estimated=True`。
 
 <a name="container-permissions"></a>
 
@@ -131,6 +140,20 @@ path = "/dev/video0:/dev/video0"
 ## 冒烟测试
 
 运行 `just docker build -t test` 进行构建检查，运行 `bash script/ci/stream_smoke.sh` 进行 WebSocket 集成测试。参见 [TEST.md](test/TEST.md) 和[组织设置](ORG_SETUP.md)。
+
+运行 `bash script/ci/gui_runtime.sh`，确认 Gazebo 在 Xvfb 下使用软件 OpenGL 渲染摆锤场景。脚本会将 GUI 截图和日志保存到 `.demo-artifacts/gui-runtime/`。CI 会将这些文件上传为 `gazebo-gui-runtime` 构建产物。
+
+<a name="release-tags"></a>
+
+## 发布标签
+
+推送以 `v` 开头的标签会运行 CI。只有 `vX.Y.Z` 和 `vX.Y.Z-rcN` 能在 CI 通过后启动发布任务。标签格式错误会导致 CI 失败。
+
+<a name="release-promotion"></a>
+
+## 将候选版本提升为正式版本
+
+推送 `vX.Y.Z-rcN` 标签，并等待 Main CI/CD 成功。然后将 `vX.Y.Z` 标签推送到与该版本编号最高的候选版本具有相同 Git 树的提交。如果 Git 树有变化，请推送编号更高的候选版本，并再次等待 CI 成功。
 
 <a name="pr-checklist"></a>
 

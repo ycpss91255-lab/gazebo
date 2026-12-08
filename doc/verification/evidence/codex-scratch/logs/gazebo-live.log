@@ -23,22 +23,22 @@
 {"timestamp":"2026-12-08T01:07:13.655692Z","severity_text":"INFO","severity_number":9,"body":"config_components_provisioned","attributes":{"service.name":"setup","service.lang":"bash","code.filepath":"[local path not retained]","code.lineno":1018,"thread.id":"28","display":"[setup] config components provisioned (dev bind-mount / deploy bake): gazebo shell","count":"2"}}
 {"timestamp":"2026-12-08T01:07:13.676155Z","severity_text":"WARN","severity_number":13,"body":"config_files_unprovisioned","attributes":{"service.name":"setup","service.lang":"bash","code.filepath":"[local path not retained]","code.lineno":1033,"thread.id":"28","display":"[setup] these files sit directly under [local path not retained] and are provisioned by NEITHER half of the config channel (it works per component directory): host.yaml host.yaml.example. Move them under config/<component>/ to have them bind-mounted in development and baked at deploy.","count":"2"}}
 {"timestamp":"2026-12-08T01:07:13.711852Z","severity_text":"INFO","severity_number":9,"body":"env_regenerated","attributes":{"service.name":"setup","service.lang":"bash","code.filepath":"[local path not retained]","code.lineno":2516,"thread.id":"28","display":".env / .env.generated / compose.yaml updated"}}
-[setup] USER=cyc (1000:1000)  GPU=false/auto  GUI=false/off  IMAGE=gazebo-9165f0b2  WS=[local path not retained]
+[setup] USER=user (1000:1000)  GPU=false/auto  GUI=false/off  IMAGE=gazebo-9165f0b2  WS=[local path not retained]
 ++ sed -n 's/^PROJECT_NAME=//p' .env.generated
 + project=gazebo-9165f0b2
 + project=gazebo-9165f0b2
 + grep -E '^(PROJECT_NAME|COMPOSE_PROJECT_NAME|DOCKER_HUB_USER|IMAGE_NAME)=' .env.generated
-DOCKER_HUB_USER=cyc
+DOCKER_HUB_USER=user
 IMAGE_NAME=gazebo-9165f0b2
 PROJECT_NAME=gazebo-9165f0b2
 ++ sed -n 's/^DOCKER_HUB_USER=//p' .env.generated
-+ hub=cyc
++ hub=user
 ++ sed -n 's/^IMAGE_NAME=//p' .env.generated
 + image=gazebo-9165f0b2
 + for stage in stream headless
-+ docker tag parity-codex-679669/gazebo:stream cyc/gazebo-9165f0b2:stream
++ docker tag parity-codex-679669/gazebo:stream local/gazebo-9165f0b2:stream
 + for stage in stream headless
-+ docker tag parity-codex-679669/gazebo:headless cyc/gazebo-9165f0b2:headless
++ docker tag parity-codex-679669/gazebo:headless local/gazebo-9165f0b2:headless
 + trap 'just docker stop; docker ps -a --filter "label=com.docker.compose.project=$project" --format "{{.Names}}"; docker ps -a --filter "name=$project" --format "{{.Names}}"' EXIT
 + just docker run -t stream -d
 [redacted line]
@@ -49,15 +49,15 @@ PROJECT_NAME=gazebo-9165f0b2
 [run]   .env         : [local path not retained]
 [run]   compose.yaml : [local path not retained]
 [run] Identity
-[run]   user         : cyc (uid=1000)  group=cyc (gid=1000)
+[run]   user         : user (uid=1000)  group=user (gid=1000)
 [run]   hardware     : x86_64
-[run]   image / tag  : cyc/gazebo-9165f0b2
+[run]   image / tag  : local/gazebo-9165f0b2
 [run]   project      : gazebo-9165f0b2
 [run]   workspace    : [local path not retained]
 [run] Variables
-[run]   ${USER_NAME} = cyc
+[run]   ${USER_NAME} = user
 [run]   ${USER_UID}  = 1000
-[run]   ${USER_GROUP} = cyc
+[run]   ${USER_GROUP} = user
 [run]   ${USER_GID}  = 1000
 [run]   ${WS_PATH}   = [local path not retained]
 [run] setup.toml
@@ -135,10 +135,10 @@ ebd73ce97b70915a0d6b7917ae2c68daf3e0a8be3866e40b5e8faf3cd9718162
 + sim=d80d929895e1
 + docker top d80d929895e1
 UID                 PID                 PPID                C                   STIME               TTY                 TIME                CMD
-cyc                 510574              510499              5                   09:07               ?                   00:00:00            /sbin/docker-init -- /usr/local/lib/base/entrypoint.sh sleep infinity
-cyc                 510652              510574              0                   09:07               ?                   00:00:00            sleep infinity
+user                 510574              510499              5                   09:07               ?                   00:00:00            /sbin/docker-init -- /usr/local/lib/base/entrypoint.sh sleep infinity
+user                 510652              510574              0                   09:07               ?                   00:00:00            sleep infinity
 + docker exec d80d929895e1 id
-uid=1000(cyc) gid=1000(cyc) groups=1000(cyc),4(adm),20(dialout),24(cdrom),25(floppy),27(sudo),29(audio),30(dip),44(video),46(plugdev)
+uid=1000(user) gid=1000(user) groups=1000(user),4(adm),20(dialout),24(cdrom),25(floppy),27(sudo),29(audio),30(dip),44(video),46(plugdev)
 + job=2673
 + curl --retry 12 --retry-connrefused --retry-delay 1 -fsS -o /dev/null -w 'HTTP %{http_code}\n' http://127.0.0.1:47809/
 + timeout 80 just docker exec -t stream -T gz-up stream
@@ -190,15 +190,15 @@ probe.mjs
 [run]   .env         : [local path not retained]
 [run]   compose.yaml : [local path not retained]
 [run] Identity
-[run]   user         : cyc (uid=1000)  group=cyc (gid=1000)
+[run]   user         : user (uid=1000)  group=user (gid=1000)
 [run]   hardware     : x86_64
-[run]   image / tag  : cyc/gazebo-9165f0b2
+[run]   image / tag  : local/gazebo-9165f0b2
 [run]   project      : gazebo-9165f0b2
 [run]   workspace    : [local path not retained]
 [run] Variables
-[run]   ${USER_NAME} = cyc
+[run]   ${USER_NAME} = user
 [run]   ${USER_UID}  = 1000
-[run]   ${USER_GROUP} = cyc
+[run]   ${USER_GROUP} = user
 [run]   ${USER_GID}  = 1000
 [run]   ${WS_PATH}   = [local path not retained]
 [run] setup.toml
@@ -278,11 +278,11 @@ probe.mjs
 + timeout 65 just run scene example/camera_bot.yaml
 + docker top 1a51b4f0d973
 UID                 PID                 PPID                C                   STIME               TTY                 TIME                CMD
-cyc                 519795              519748              0                   09:07               ?                   00:00:00            /sbin/docker-init -- /usr/local/lib/base/entrypoint.sh sleep infinity
-cyc                 519864              519795              0                   09:07               ?                   00:00:00            sleep infinity
-cyc                 520410              519748              1                   09:07               ?                   00:00:00            python3 -B -m gz_devkit.run_scene --stage headless example/camera_bot.yaml
-cyc                 520680              520410              0                   09:07               ?                   00:00:00            bash /usr/local/bin/gz-up headless
-cyc                 520934              520680              59                  09:07               ?                   00:00:03            gz sim -s -v 3 --headless-rendering [local path not retained]
+user                 519795              519748              0                   09:07               ?                   00:00:00            /sbin/docker-init -- /usr/local/lib/base/entrypoint.sh sleep infinity
+user                 519864              519795              0                   09:07               ?                   00:00:00            sleep infinity
+user                 520410              519748              1                   09:07               ?                   00:00:00            python3 -B -m gz_devkit.run_scene --stage headless example/camera_bot.yaml
+user                 520680              520410              0                   09:07               ?                   00:00:00            bash /usr/local/bin/gz-up headless
+user                 520934              520680              59                  09:07               ?                   00:00:03            gz sim -s -v 3 --headless-rendering [local path not retained]
 + [[ gazebo == gazebo ]]
 + docker exec 1a51b4f0d973 bash -ec 'source /opt/ros/jazzy/setup.bash; timeout 20 gz model --list; timeout 20 gz topic -e --json-output -t /clock -n 2'
 

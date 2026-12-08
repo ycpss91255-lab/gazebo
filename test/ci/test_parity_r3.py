@@ -75,7 +75,7 @@ def frame(kind, message):
     frames = []
     output = setup_output(cameras=[('sensor', kind, lambda: decode(kind, message))])
     output.register(frames.append)
-    output.step(2.0)
+    output.step(2.0, physics_step=2000)
     assert [(item.name, item.kind, item.stamp) for item in frames] == [('sensor', kind, 2.0)]
     return frames[0].data
 
@@ -165,7 +165,8 @@ def test_engine_rejection_reaps_server_that_ignores_term(tmp_path):
     )
     gz.chmod(0o755)
     env = dict(os.environ, PATH=f'{tmp_path}:{os.environ["PATH"]}',
-               GZ_PHYSICS_ENGINE='missing', ROS_DISTRO='')
+               GZ_PHYSICS_ENGINE='missing', ROS_DISTRO='', ROS_DOMAIN_ID='42',
+               GZ_PARTITION='test-engine', ROS_AUTOMATIC_DISCOVERY_RANGE='LOCALHOST')
     process = subprocess.Popen(['bash', 'script/gz-up.sh', 'headless'], cwd=ROOT,
                                env=env, start_new_session=True,
                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)

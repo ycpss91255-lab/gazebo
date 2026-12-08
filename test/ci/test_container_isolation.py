@@ -1,6 +1,8 @@
+import hashlib
 import json
 import os
 import subprocess
+from pathlib import Path
 
 import pytest
 
@@ -66,3 +68,103 @@ def test_recorder_can_capture_the_stack_started_by_the_operator(tmp_path):
     assert len(calls) == 1
     assert calls[0][0] == 'run'
     assert calls[0][-2:] == ['18173', '18002']
+
+
+def test_gui_runtime_runs_in_its_own_gz_partition(tmp_path):
+    docker = tmp_path / 'docker'
+    docker.write_text(
+        '#!/usr/bin/env python3\n'
+        'import json, os, sys\n'
+        'if sys.argv[1] == "run":\n'
+        '    with open(os.environ["LAUNCH_ARGS"], "w") as output:\n'
+        '        json.dump(sys.argv[2:], output)\n'
+        '    sys.exit(97)\n'
+    )
+    docker.chmod(0o755)
+    output = tmp_path / 'launch.json'
+    env = dict(
+        os.environ, PATH=f'{tmp_path}:{os.environ["PATH"]}', LAUNCH_ARGS=str(output),
+        GUI_TEST_ARTIFACTS=str(tmp_path / 'artifacts'),
+    )
+    run = subprocess.run(['bash', 'script/ci/gui_runtime.sh'], env=env,
+                         capture_output=True, text=True)
+    assert run.returncode == 97, run.stdout + run.stderr
+    args = json.loads(output.read_text())
+    name = args[args.index('--name') + 1]
+    assert f'GZ_PARTITION={name}' in args
+
+
+@pytest.fixture
+def checkout_pair(tmp_path):
+    candidates = {}
+    for index in range(102):
+        root = tmp_path / str(index) / 'gazebo'
+        preferred = int(hashlib.sha256(os.fsencode(root)).hexdigest()[:8], 16) % 101
+        if preferred in candidates:
+            roots = [candidates[preferred], root]
+            break
+        candidates[preferred] = root
+    for root in roots:
+        root.mkdir(parents=True)
+    yield roots
+    for reservation in Path('/tmp').glob('gazebo-ros-domain-*'):
+        if reservation.is_symlink() and reservation.readlink() in roots:
+            reservation.unlink()
+
+
+def isolate(root):
+    subprocess.run(['bash', 'script/checkout_identity.sh', 'isolate', str(root)], check=True)
+    overlay = root / '.env.local'
+    assert overlay.is_file(), 'isolate must create the network environment overlay'
+    return overlay.read_text()
+
+
+def test_checkout_network_defaults_preserve_base_scaffold(checkout_pair, tmp_path):
+    root, _ = checkout_pair
+    scaffold = tmp_path / 'scaffold'
+    subprocess.run(
+        ['bash', '-c', 'source .base/dist/script/docker/lib/env_emit.sh; _scaffold_env_local "$1"',
+         'bash', str(scaffold)], check=True, timeout=30,
+    )
+    assert isolate(root).startswith(scaffold.read_text())
+
+
+def test_checkout_network_defaults_are_distinct_and_idempotent(checkout_pair):
+    first, second = checkout_pair
+    first_env = isolate(first)
+    second_env = isolate(second)
+    assert isolate(first) == first_env
+    configs = [dict(line.split('=', 1) for line in env.splitlines() if line and not line.startswith('#')) for env in (first_env, second_env)]
+    assert len({config['GZ_PARTITION'] for config in configs}) == 2
+    assert len({config['ROS_DOMAIN_ID'] for config in configs}) == 2
+    assert all(1 <= int(config['ROS_DOMAIN_ID']) <= 101 for config in configs)
+    assert all(config['ROS_AUTOMATIC_DISCOVERY_RANGE'] == 'LOCALHOST' for config in configs)
+
+
+def test_checkout_network_defaults_keep_operator_values(checkout_pair):
+    root, _ = checkout_pair
+    (root / 'setup.local.toml').write_text('[[image.rules]]\nrule = "string:custom"\n')
+    operator = '\ufeffexport ROS_DOMAIN_ID = "42"\nROS_AUTOMATIC_DISCOVERY_RANGE=SUBNET'
+    (root / '.env.local').write_text(operator)
+    configured = isolate(root)
+    assert configured.startswith(operator + '\n')
+    assert configured.count('ROS_DOMAIN_ID') == 1
+    assert configured.count('ROS_AUTOMATIC_DISCOVERY_RANGE') == 1
+    assert 'GZ_PARTITION=gazebo-' in configured
+
+    complete = operator + '\nGZ_PARTITION=chosen'
+    (root / '.env.local').write_text(complete)
+    assert isolate(root) == complete
+
+
+def test_gz_up_rejects_missing_network_identity(tmp_path):
+    env = {key: value for key, value in os.environ.items()
+           if key not in {'ROS_DOMAIN_ID', 'ROS_AUTOMATIC_DISCOVERY_RANGE', 'GZ_PARTITION'}}
+    gz = tmp_path / 'gz'
+    gz.write_text('#!/bin/sh\nexit 97\n')
+    gz.chmod(0o755)
+    env['PATH'] = f'{tmp_path}:{os.environ["PATH"]}'
+    run = subprocess.run(['bash', 'script/gz-up.sh', 'headless'], env=env,
+                         capture_output=True, text=True, timeout=30)
+    assert run.returncode != 0
+    assert 'ROS_DOMAIN_ID' in run.stderr

@@ -20,7 +20,9 @@
 
 ## 快速開始
 
-先執行 `./script/checkout_identity.sh isolate`，為各工作副本設定獨立的映像與專案名稱。容器啟動後，透過 `just docker exec -t stream gz-up stream` 啟動模擬。多實例使用 `multi_run -p`，並在各自的 `.env.local` 設定不同的 `GZ_PARTITION`、`ROS_DOMAIN_ID` 與連接埠。
+先執行 `./script/checkout_identity.sh isolate`，為各工作副本設定獨立的映像與專案名稱。指令也會將各工作副本專用的 `GZ_PARTITION`、`ROS_DOMAIN_ID`（1–101）和 `ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST` 補入 `.env.local`。啟動容器時，`just docker run` 也會補入缺少的設定。接著透過 `just docker exec -t stream gz-up stream` 啟動模擬。
+
+多實例使用 `multi_run -p`，每個實例使用自己的工作副本與不同的 WebSocket 和檢視器連接埠。若要啟用跨主機 ROS 2，在模擬端的 `.env.local` 及用戶端設定 `ROS_AUTOMATIC_DISCOVERY_RANGE=SUBNET`，並使用相同的 `ROS_DOMAIN_ID`。若也要共享 Gazebo Transport 主題，才讓兩端使用相同的 `GZ_PARTITION`。修改 `.env.local` 後請重建容器。
 
 | 用途 | 建置 | 執行 |
 |---|---|---|
@@ -112,7 +114,14 @@ ros2 topic echo /clock --once
 ### Python 輸出 API
 
 以 `self.setup_output()` 建立輸出，使用 `out.register(callback, kinds=["rgb"])`
-訂閱資料，再在迴圈呼叫 `out.step(stamp)`。預設模式為 `GZ_OUTPUT_MODE=python`。
+訂閱資料，再在迴圈呼叫 `self.step_output(out)`，由驅動程式從世界統計取得讀取時間與迭代次數。
+預設模式為 `GZ_OUTPUT_MODE=python`。
+
+感測器訊息使用原始時間戳記，且 `stamp_estimated=False`。若模擬從零開始且
+`max_step_size` 固定，驅動程式會依感測器時間戳記換算 `physics_step`。
+若時間戳記為負值或不是步長的整數倍，則會引發 `ValueError`。
+只傳回資料的讀取器必須提供讀取時間與迭代次數，手動呼叫時使用
+`out.step(stamp, physics_step=step)`，產生的影格會標記 `stamp_estimated=True`。
 
 <a name="container-permissions"></a>
 
@@ -131,6 +140,20 @@ path = "/dev/video0:/dev/video0"
 ## 冒煙測試
 
 執行 `just docker build -t test` 進行建置檢查，執行 `bash script/ci/stream_smoke.sh` 進行 WebSocket 整合測試。請參閱 [TEST.md](test/TEST.md) 與[組織設定](ORG_SETUP.md)。
+
+執行 `bash script/ci/gui_runtime.sh`，確認 Gazebo 在 Xvfb 下使用軟體 OpenGL 渲染擺錘場景。指令會將 GUI 截圖及日誌存到 `.demo-artifacts/gui-runtime/`。CI 會將這些檔案上傳為 `gazebo-gui-runtime` 成品。
+
+<a name="release-tags"></a>
+
+## 發行標籤
+
+推送以 `v` 開頭的標籤會執行 CI。只有 `vX.Y.Z` 和 `vX.Y.Z-rcN` 能在 CI 通過後啟動發行工作。標籤格式錯誤會導致 CI 失敗。
+
+<a name="release-promotion"></a>
+
+## 將候選版升級為正式版
+
+推送 `vX.Y.Z-rcN` 標籤，並等待 Main CI/CD 成功。接著將 `vX.Y.Z` 標籤推送到與該版本編號最高的候選版具有相同 Git 樹的提交。若 Git 樹有變更，請推送編號更高的候選版，並再次等待 CI 成功。
 
 <a name="pr-checklist"></a>
 
