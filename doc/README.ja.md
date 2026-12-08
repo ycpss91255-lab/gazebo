@@ -156,6 +156,21 @@ path = "/dev/video0:/dev/video0"
 
 `v` で始まるタグをプッシュすると CI が実行されます。CI の成功後にリリースジョブを開始できるのは、`vX.Y.Z` と `vX.Y.Z-rcN` の形式だけです。タグの形式が無効な場合、CI は失敗します。
 
+<a name="upstream-version-tracking"></a>
+
+## アップストリームのバージョン追跡
+
+**Bot: Gazebo Upstream Versions** ワークフローは毎週月曜日の 05:17 UTC に実行されます。
+Docker Hub の `osrf/ros:jazzy-desktop-full` とその派生タグのダイジェスト、
+OSRF Noble amd64 の `gz-harmonic` と `libgz-sim8` の候補バージョン、
+ROS Noble amd64 の `ros-jazzy-ros-gz` の候補バージョンを比較します。
+Dockerfile は ROS vendor ライブラリを使用し、OSRF パッケージは比較用に追跡します。
+
+ボットは追跡用 Issue を 1 件管理します。変更を確認したら、可変の参照は
+`config/upstream-versions.json` で更新し、Dockerfile の固定バージョンも確認してください。
+ワークフローの手動実行で dry-run を有効にするか、ローカルで
+`python3 script/ci/track_upstream.py run --dry-run` を実行すると結果をプレビューできます。
+
 <a name="pr-checklist"></a>
 
 ## PR チェックリスト

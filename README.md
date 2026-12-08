@@ -244,6 +244,21 @@ Run `bash script/ci/gui_runtime.sh` to verify that Gazebo renders the pendulum w
 
 Pushing a tag that starts with `v` runs CI. Only `vX.Y.Z` and `vX.Y.Z-rcN` can start the release job after CI passes. A malformed tag fails CI.
 
+<a name="upstream-version-tracking"></a>
+
+## Upstream version tracking
+
+The **Bot: Gazebo Upstream Versions** workflow runs every Monday at 05:17 UTC.
+It compares Docker Hub digests for `osrf/ros:jazzy-desktop-full` and its tag
+variants, OSRF's Noble amd64 `gz-harmonic` and `libgz-sim8` candidates, and
+the ROS Noble amd64 `ros-jazzy-ros-gz` candidate. The Dockerfile uses ROS vendor
+libraries. The OSRF packages provide upstream comparison data.
+
+The bot keeps one tracking issue. After reviewing a change, update
+`config/upstream-versions.json` for moving references and review any Dockerfile
+pins. Run `python3 script/ci/track_upstream.py run --dry-run` to preview locally,
+or dispatch the workflow with its dry-run option enabled.
+
 <a name="pr-checklist"></a>
 
 ## PR checklist

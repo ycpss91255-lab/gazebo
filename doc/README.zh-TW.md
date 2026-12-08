@@ -149,6 +149,21 @@ path = "/dev/video0:/dev/video0"
 
 推送以 `v` 開頭的標籤會執行 CI。只有 `vX.Y.Z` 和 `vX.Y.Z-rcN` 能在 CI 通過後啟動發行工作。標籤格式錯誤會導致 CI 失敗。
 
+<a name="upstream-version-tracking"></a>
+
+## 上游版本追蹤
+
+**Bot: Gazebo Upstream Versions** 工作流程於每週一 05:17 UTC 執行。
+它比對 Docker Hub 的 `osrf/ros:jazzy-desktop-full` 及其變體標籤摘要、
+OSRF Noble amd64 的 `gz-harmonic` 與 `libgz-sim8` 候選版本，以及
+ROS Noble amd64 的 `ros-jazzy-ros-gz` 候選版本。Dockerfile 使用 ROS vendor 函式庫，
+OSRF 套件提供上游比對資料。
+
+機器人維護一筆追蹤議題。審查變更後，請更新
+`config/upstream-versions.json` 中會變動的項目，並檢視 Dockerfile 的固定版本。
+可手動執行工作流程並啟用 dry-run，或在本機執行
+`python3 script/ci/track_upstream.py run --dry-run` 預覽結果。
+
 <a name="pr-checklist"></a>
 
 ## PR 檢查清單

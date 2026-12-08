@@ -1,0 +1,12 @@
+Package: gz-harmonic
+Version: 1.0.0-1~noble
+Architecture: amd64
+
+Package: libgz-sim8
+Version: 8.16.0-1~noble
+Architecture: amd64
+
+Package: ros-jazzy-ros-gz
+Version: 1.0.25-1noble.20261105.155008
+Architecture: amd64
+
