@@ -247,3 +247,31 @@ TOML
   [ "$status" -eq 0 ]
   [[ "$output" == *'--detach'* ]]
 }
+
+@test "visual CI fails before recording when the pinned viewer tag is missing" {
+  local ci="$BATS_TEST_TMPDIR/visual-repo/script/ci"
+  local missing='ghcr.io/ycpss91255-lab/gazebo_web_viewer:missing-ci-test-tag'
+  mkdir -p "$ci" "$FILE_PATH/bin"
+  sed -E "s|ghcr.io/ycpss91255-lab/gazebo_web_viewer:[[:alnum:].-]+|$missing|g" \
+    "$repo/script/ci/stream_visual_e2e.sh" > "$ci/stream_visual_e2e.sh"
+  cat > "$FILE_PATH/bin/docker" <<'DOCKER'
+#!/usr/bin/env bash
+printf '%s\n' "$*" >> "$CI_CALLS"
+echo 'manifest unknown' >&2
+exit 1
+DOCKER
+  cat > "$FILE_PATH/bin/git" <<'GIT'
+#!/usr/bin/env bash
+printf 'git %s\n' "$*" >> "$CI_CALLS"
+GIT
+  printf 'echo recorder >> "$CI_CALLS"\n' > "$ci/record_pendulum.sh"
+  chmod +x "$FILE_PATH/bin/"{docker,git}
+  local calls="$BATS_TEST_TMPDIR/ci-calls"
+
+  run env -u GZ_VIEWER_IMAGE -u VIEWER_IMAGE -u VIEWER_SRC \
+    CI_CALLS="$calls" PATH="$FILE_PATH/bin:$PATH" bash "$ci/stream_visual_e2e.sh"
+  [ "$status" -eq 1 ]
+  [[ "$output" == *'manifest unknown'* ]]
+  [[ "$output" == *"Could not pull pinned viewer image $missing"* ]]
+  [ "$(cat "$calls")" = "pull $missing" ]
+}
