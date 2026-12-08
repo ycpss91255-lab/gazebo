@@ -75,7 +75,7 @@ def frame(kind, message):
     frames = []
     output = setup_output(cameras=[('sensor', kind, lambda: decode(kind, message))])
     output.register(frames.append)
-    output.step(2.0)
+    output.step(2.0, physics_step=2000)
     assert [(item.name, item.kind, item.stamp) for item in frames] == [('sensor', kind, 2.0)]
     return frames[0].data
 

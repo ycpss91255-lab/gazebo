@@ -88,7 +88,7 @@ def test_output_registration_and_plugin(monkeypatch):
 
     out = setup_output(cameras=[('cam', 'rgb', read)])
     out.register(frames.append, ['rgb'])
-    out.step(1.5)
+    out.step(1.5, physics_step=1500)
     assert len(frames) == 1
     assert frames[0].stamp == 1.5
     assert frames[0].data.dtype == np.uint8

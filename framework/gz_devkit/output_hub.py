@@ -158,8 +158,11 @@ class OutputHub:
             raw = reader()
             if raw is None:
                 continue
-            reading = raw if isinstance(raw, Reading) else Reading(raw, stamp, physics_step, True)
-            frame = Frame(name, kind, reading.stamp, _NORMALIZERS[kind](reading.data),
-                          reading.physics_step, reading.stamp_estimated)
+            if not isinstance(raw, Reading):
+                if physics_step is None or stamp is None:
+                    raise ValueError("An untimed reader needs a readout stamp and physics_step")
+                raw = Reading(raw, float(stamp), int(physics_step), True)
+            frame = Frame(name, kind, raw.stamp, _NORMALIZERS[kind](raw.data),
+                          raw.physics_step, raw.stamp_estimated)
             for cb in callbacks:
                 cb(frame)

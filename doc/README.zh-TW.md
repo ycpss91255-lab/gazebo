@@ -112,7 +112,14 @@ ros2 topic echo /clock --once
 ### Python 輸出 API
 
 以 `self.setup_output()` 建立輸出，使用 `out.register(callback, kinds=["rgb"])`
-訂閱資料，再在迴圈呼叫 `out.step(stamp)`。預設模式為 `GZ_OUTPUT_MODE=python`。
+訂閱資料，再在迴圈呼叫 `self.step_output(out)`，由驅動程式從世界統計取得讀取時間與迭代次數。
+預設模式為 `GZ_OUTPUT_MODE=python`。
+
+感測器訊息使用原始時間戳記，且 `stamp_estimated=False`。若模擬從零開始且
+`max_step_size` 固定，驅動程式會依感測器時間戳記換算 `physics_step`。
+若時間戳記為負值或不是步長的整數倍，則會引發 `ValueError`。
+只傳回資料的讀取器必須提供讀取時間與迭代次數，手動呼叫時使用
+`out.step(stamp, physics_step=step)`，產生的影格會標記 `stamp_estimated=True`。
 
 <a name="container-permissions"></a>
 

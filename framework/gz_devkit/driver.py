@@ -17,7 +17,7 @@ from .output import setup_output
 from .output_mode import resolve_output_mode
 from .scene import build_world, load_scene, model_roots, sun
 from .sensors import discover
-from .transport import TopicReader
+from .transport import TopicReader, TopicSubscription, stamp_ns
 
 
 def load_io_plugin(spec):
@@ -79,6 +79,12 @@ class GzDriver:
         self.world = sdf.find('world')
         if self.world is None:
             raise ValueError(f'{path} must contain an SDF world')
+        self._step_ns = int(float(self.world.findtext('physics/max_step_size', '0.001'))
+                            * 1_000_000_000)
+        if self._step_ns <= 0:
+            raise ValueError('Gazebo max_step_size must be at least one nanosecond')
+        self._stats = TopicSubscription(f"/world/{self.world.attrib['name']}/stats",
+                                        self.env, stack)
         self.sensors = discover(self.world, roots)
         self.model_name = next((sensor.name for sensor in self.sensors
                                 if sensor.kind == 'joint_state'), None)
@@ -172,9 +178,17 @@ class GzDriver:
         return 0
 
     def setup_output(self):
-        sources = [(sensor.name, sensor.kind, TopicReader(sensor, self.env, self._stack).read)
+        sources = [(sensor.name, sensor.kind,
+                    TopicReader(sensor, self.env, self._stack, self._step_ns).read)
                    for sensor in self.sensors if sensor.kind != 'cmd_vel']
         return setup_output(cameras=sources)
+
+    def step_output(self, output):
+        """Dispatch output using the latest world statistics for untimed readings."""
+        stats = self._stats.read()
+        if stats is not None:
+            stamp = stamp_ns(stats.get("simTime", {})) / 1_000_000_000
+            output.step(stamp, physics_step=int(stats.get("iterations", 0)))
 
     def setup(self, world):
         """Configure the driver after the world becomes available."""

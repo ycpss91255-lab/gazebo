@@ -14,12 +14,16 @@ class PlanarLidarDriver(GzDriver):
         self.output.register(self.receive, kinds=['lidar_3d'])
 
     def receive(self, frame):
+        max_step_size = float(self.world.findtext('physics/max_step_size', '0.001'))
+        assert type(frame.physics_step) is int, frame.physics_step
+        assert frame.physics_step == round(frame.stamp / max_step_size), frame.physics_step
+        assert frame.stamp_estimated is False
         self.points[frame.name] = frame.data
 
     def main(self):
         deadline = time.monotonic() + 30
         while len(self.points) < 2 and time.monotonic() < deadline and not self._should_quit:
-            self.output.step(time.monotonic())
+            self.step_output(self.output)
             time.sleep(0.05)
         assert self.points.keys() == {'lidar', 'tilted_lidar'}, self.points.keys()
         for points in self.points.values():
