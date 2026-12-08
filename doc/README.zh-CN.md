@@ -149,6 +149,12 @@ path = "/dev/video0:/dev/video0"
 
 推送以 `v` 开头的标签会运行 CI。只有 `vX.Y.Z` 和 `vX.Y.Z-rcN` 能在 CI 通过后启动发布任务。标签格式错误会导致 CI 失败。
 
+<a name="release-promotion"></a>
+
+## 将候选版本提升为正式版本
+
+推送 `vX.Y.Z-rcN` 标签，并等待 Main CI/CD 成功。然后将 `vX.Y.Z` 标签推送到与该版本编号最高的候选版本具有相同 Git 树的提交。如果 Git 树有变化，请推送编号更高的候选版本，并再次等待 CI 成功。
+
 <a name="pr-checklist"></a>
 
 ## PR 检查清单

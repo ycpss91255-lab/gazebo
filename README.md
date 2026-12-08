@@ -247,6 +247,12 @@ Run `bash script/ci/gui_runtime.sh` to verify that Gazebo renders the pendulum w
 
 Pushing a tag that starts with `v` runs CI. Only `vX.Y.Z` and `vX.Y.Z-rcN` can start the release job after CI passes. A malformed tag fails CI.
 
+<a name="release-promotion"></a>
+
+## Promoting a release candidate
+
+Push a `vX.Y.Z-rcN` tag and wait for its Main CI/CD run to succeed. Then push `vX.Y.Z` on a commit with the same Git tree as the highest-numbered RC for that version. If the tree changes, push a new RC with a higher number and wait for CI again.
+
 <a name="pr-checklist"></a>
 
 ## PR checklist
