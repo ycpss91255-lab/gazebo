@@ -3,7 +3,8 @@ robot:
   name: warehouse_robot
   model: models/warehouse_robot.sdf
   pose:
-    xyz: [0, 0, 0.12]
+    xyz: [3.0, -1.15, 0.12]
+    rpy: [0, 0, 90]
 objects:
   - name: push_back
     model: models/push_back.sdf
