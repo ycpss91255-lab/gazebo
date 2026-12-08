@@ -5,13 +5,15 @@ checkout=$PWD
 scratch=$(mktemp -d)
 image=""
 cleanup() {
-  local reservation
+  local directory reservation
   if [[ -f compose.yaml && -f .env.generated && "$PWD" == "$scratch/"* ]]; then
     ./script/stop.sh || true
   fi
   if [[ -n "$image" ]]; then docker image rm "$image" >/dev/null || true; fi
-  for reservation in /tmp/gazebo-ros-domain-*; do
-    if [[ "$(readlink -- "$reservation")" == "$scratch/"* ]]; then rm -- "$reservation"; fi
+  for directory in "${GZ_ROS_DOMAIN_RUNTIME_DIR:-/tmp}" "${GZ_ROS_DOMAIN_STATE_DIR:-/var/tmp}"; do
+    for reservation in "$directory"/gazebo-ros-domain-*; do
+      if [[ "$(readlink -- "$reservation")" == "$scratch/"* ]]; then rm -- "$reservation"; fi
+    done
   done
   rm -rf -- "$scratch"
 }
