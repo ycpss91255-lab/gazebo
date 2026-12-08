@@ -1,0 +1,34 @@
+#1 DONE 0.1s
+#2 DONE 7.1s
+#3 DONE 0.0s
+#4 [sys 1/5] FROM docker.io/osrf/ros:jazzy-desktop-full@sha256:ae7ad3ac243da1dfd8bd402a2fa08e149ffbf7a385013bd8ef798d0800accdc8
+#5 DONE 0.0s
+#6 DONE 0.0s
+#7 DONE 0.0s
+#8 124.0 Need to get 10.6 MB of archives.
+#8 124.0 After this operation, 17.1 MB of additional disk space will be used.
+#8 DONE 146.1s
+#9 DONE 0.7s
+#10 91.29 Need to get 21.2 MB of archives.
+#10 91.29 After this operation, 61.2 MB of additional disk space will be used.
+#10 DONE 266.1s
+#11 121.5 Need to get 17.9 MB of archives.
+#11 121.5 After this operation, 83.5 MB of additional disk space will be used.
+#11 DONE 175.5s
+#12 DONE 0.1s
+#13 DONE 0.0s
+#14 DONE 0.0s
+#15 DONE 0.9s
+#16 DONE 0.0s
+#17 DONE 0.0s
+#18 DONE 0.0s
+#19 DONE 0.1s
+#20 DONE 0.1s
+#21 DONE 5.8s
+#22 DONE 0.2s
+#23 DONE 0.1s
+#24 exporting manifest sha256:27005efdd200fb396e9370ba2f9b211360e982ba7bb9dcf9e11e946565c85487 0.1s done
+#24 exporting manifest list sha256:2c514eb6a132925b31480a986614eeddc78c7c76cf0110bf27a7b38847dd1c49 0.0s done
+#24 naming to docker.io/library/r19-eval-codex:jazzy done
+#24 DONE 8.5s
+real	10m11.944s

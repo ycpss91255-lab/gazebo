@@ -1,0 +1,15 @@
+FROM ubuntu:24.04
+LABEL owner=codex-r19-eval
+ENV DEBIAN_FRONTEND=noninteractive
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl && \
+    curl -fsSL https://packages.osrfoundation.org/gazebo.gpg -o /usr/share/keyrings/pkgs-osrf-archive-keyring.gpg && \
+    echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/pkgs-osrf-archive-keyring.gpg] https://packages.osrfoundation.org/gazebo/ubuntu-stable noble main" > /etc/apt/sources.list.d/gazebo-stable.list && \
+    apt-get update && apt-get install -y --no-install-recommends gz-harmonic \
+        g++ libprotobuf-dev libgl1-mesa-dri python3-yaml python3-numpy python3-pytest python3-websockets && \
+    rm -rf /var/lib/apt/lists/*
+COPY framework/native/websocket_schema.cc /build/websocket_schema.cc
+RUN g++ -std=c++17 -Wall -Wextra -shared -fPIC /build/websocket_schema.cc \
+      -o /usr/local/lib/libgz-websocket-schema.so -lprotobuf && rm /build/websocket_schema.cc
+COPY --chmod=0755 script/gz-up.sh /usr/local/bin/gz-up
+COPY script/host_yaml.sh /usr/local/lib/host_yaml.sh
+COPY config/gazebo/websocket.gzlaunch.tmpl /etc/gazebo/websocket.gzlaunch.tmpl
