@@ -76,7 +76,6 @@ if [[ -f "$host_yaml" ]]; then
   mounts=(-v "$host_yaml:/etc/host.yaml:ro")
 fi
 
-[[ ${GZ_SKIP_STREAM_POST_RUN:-0} != 1 ]] || exit 0
 image="${GZ_VIEWER_IMAGE:-ghcr.io/ycpss91255-lab/gazebo_web_viewer:0.1.0}"
 if [[ ${POST_RUN_DRYRUN:-0} == 1 ]] || ! docker image inspect "$image" >/dev/null 2>&1; then
   viewer_docker pull "$image"
