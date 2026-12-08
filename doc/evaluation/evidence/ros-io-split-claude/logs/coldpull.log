@@ -1,0 +1,4 @@
+# skopeo copy docker://docker.io/<ref> dir:<container tmp>, download only (no extraction); skopeo image pull chatter trimmed
+COLD-DOWNLOAD osrf/ros:jazzy-desktop-full rc=0 seconds=761.206483095
+COLD-DOWNLOAD ubuntu:24.04 rc=0 seconds=34.882312710
+DONE
