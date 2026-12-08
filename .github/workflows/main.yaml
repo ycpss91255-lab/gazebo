@@ -95,6 +95,15 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           persist-credentials: false
+      - name: Check upstream ROS image accounts
+        env:
+          ROS_BASE_IMAGE: osrf/ros:jazzy-desktop-full
+        run: |
+          docker run --rm --entrypoint /bin/sh "$ROS_BASE_IMAGE" -eux -c '
+            test "$(id -u):$(id -g)" = 0:0
+            test "$(id -un 1000):$(id -g ubuntu)" = ubuntu:1000
+            test "$(getent group ubuntu | cut -d: -f3)" = 1000
+          '
       - name: Build the headless image
         run: |
           docker build --target headless --build-arg TEST_TOOLS_IMAGE=scratch \

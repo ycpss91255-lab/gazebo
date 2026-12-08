@@ -116,3 +116,14 @@ def test_release_waits_for_valid_tag_and_green_rollup(workflow):
     assert jobs['call-release']['if'] == (
         "github.event_name == 'push' && needs.release-tag.outputs.valid == 'true'"
     )
+
+
+def test_headless_ci_checks_default_ros_image_accounts(workflow):
+    dockerfile = Path('Dockerfile').read_text()
+    default_image = next(
+        line.split('=', 1)[1].strip('"') for line in dockerfile.splitlines()
+        if line.startswith('ARG BASE_IMAGE=')
+    )
+    steps = workflow['jobs']['headless-smoke']['steps']
+    probes = [step for step in steps if step.get('name') == 'Check upstream ROS image accounts']
+    assert [step['env']['ROS_BASE_IMAGE'] for step in probes] == [default_image]
