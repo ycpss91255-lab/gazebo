@@ -60,8 +60,11 @@ To opt in to cross-host ROS 2, set `ROS_AUTOMATIC_DISCOVERY_RANGE=SUBNET`
 and the same explicitly chosen `ROS_DOMAIN_ID` on the participating simulator
 and clients. To share Gazebo Transport topics across hosts, set the same
 `GZ_PARTITION` and set `GZ_IP` on each participant to its own LAN IPv4 address.
-If multicast discovery is unreliable between two hosts, set each participant’s
-`GZ_RELAY` to the other host’s LAN IPv4 address.
+For two-host discovery, set each participant’s `GZ_RELAY` to the other host’s
+LAN IPv4 address. On both hosts, set `GZ_DISCOVERY_MSG_PORT=11317` and
+`GZ_DISCOVERY_SRV_PORT=11318`. The relay addresses intermittent LAN multicast
+discovery, and the dedicated UDP ports separate this session’s discovery
+from processes using the default ports.
 Recreate the simulator container after modifying `.env.local`.
 
 Automatic domains use host-local reservation links named

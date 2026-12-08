@@ -186,3 +186,37 @@ def test_gz_up_rejects_missing_network_identity(tmp_path):
                          capture_output=True, text=True, timeout=30)
     assert run.returncode != 0
     assert 'ROS_DOMAIN_ID' in run.stderr
+
+
+def test_cross_host_probe_forwards_image_and_owner_over_ssh(tmp_path):
+    remote_script = tmp_path / 'script/ci/cross_host_isolation.sh'
+    remote_script.parent.mkdir(parents=True)
+    remote_script.write_text(
+        '#!/usr/bin/env bash\n'
+        'case "$2" in\n'
+        '  path) pwd -P ;;\n'
+        '  preflight) printf "%s %s\\n" "${GZ_CI_OWNER:-unset}" "${GZ_HEADLESS_IMAGE:-unset}" ;;\n'
+        '  lan-ip) exit 97 ;;\n'
+        'esac\n'
+    )
+    remote_script.chmod(0o755)
+    ssh = tmp_path / 'ssh'
+    ssh.write_text(
+        '#!/usr/bin/env bash\n'
+        'unset GZ_CI_OWNER GZ_HEADLESS_IMAGE\n'
+        'shift 3\n'
+        'exec bash -c "$*"\n'
+    )
+    ssh.chmod(0o755)
+    env = dict(
+        os.environ, GZ_ISOLATION_SSH=str(ssh),
+        GZ_CI_OWNER='integration-team', GZ_HEADLESS_IMAGE='fixture-headless:test',
+    )
+    run = subprocess.run(
+        ['script/ci/cross_host_isolation.sh', 'host-a', 'host-b', str(tmp_path)],
+        env=env, capture_output=True, text=True, timeout=30,
+    )
+    assert run.stdout.splitlines()[1:] == [
+        'integration-team fixture-headless:test',
+    ] * 2
+    assert run.returncode == 97

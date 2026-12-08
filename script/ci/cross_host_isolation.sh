@@ -5,7 +5,15 @@ usage() {
   printf 'Usage: %s HOST_A HOST_B [REMOTE_CHECKOUT]\n' "${0##*/}"
   printf 'Run three default/opt-in pairs. REMOTE_CHECKOUT defaults to work-60/gazebo relative to each SSH login directory.\n'
   printf 'Set GZ_ISOLATION_SSH to use a site-specific SSH wrapper.\n'
+  printf 'Set GZ_CI_OWNER and GZ_HEADLESS_IMAGE to override gazebo-60 and gazebo:issue-60-headless.\n'
 }
+
+owner=${GZ_CI_OWNER:-gazebo-60}
+image=${GZ_HEADLESS_IMAGE:-gazebo:issue-60-headless}
+if [[ ! "$owner" =~ ^[[:alnum:]_.-]+$ || ! "$image" =~ ^[[:alnum:]_./:@-]+$ ]]; then
+  printf 'Use a simple Docker owner label and image reference without shell metacharacters.\n' >&2
+  exit 2
+fi
 
 if [[ ${1:-} != --remote ]]; then
   if [[ ${1:-} == --help || ${1:-} == -h ]]; then
@@ -24,7 +32,7 @@ if [[ ${1:-} != --remote ]]; then
   fi
   remote() {
     "${GZ_ISOLATION_SSH:-ssh}" -o BatchMode=yes "${hosts[$1]}" \
-      "cd -- '$checkout' && ./script/ci/cross_host_isolation.sh --remote" "${@:2}"
+      "cd -- '$checkout' && GZ_CI_OWNER='$owner' GZ_HEADLESS_IMAGE='$image' ./script/ci/cross_host_isolation.sh --remote" "${@:2}"
   }
   path_a=$(remote 0 path)
   path_b=$(remote 1 path)
@@ -76,9 +84,7 @@ fi
 
 action=$2
 shift 2
-owner=gazebo-60
 project=$(bash script/checkout_identity.sh slug)
-image=gazebo:issue-60-headless
 state=.cross-host-isolation
 owned() {
   docker ps -aq --filter "label=owner=$owner" --filter "label=com.docker.compose.project=$project"
@@ -101,18 +107,19 @@ case "$action" in
     ;;
   start)
     mode=$1 index=$2 partition=$3 lan_ip=$4 peer_ip=$5
+    export GZ_PROBE_OWNER="$owner"
     if [[ "$mode" == default ]]; then
       mkdir "$state"
       bash script/checkout_identity.sh isolate >"$state/isolate.log"
       cp .env.local "$state/default.env"
       sed "s/<world name=\"pendulum\">/<world name=\"cross_host_$index\">/" \
         example/worlds/pendulum.sdf > example/worlds/cross_host_probe.sdf
-      printf 'services:\n  headless:\n    labels:\n      owner: %s\n' "$owner" > "$state/compose.yaml"
+      printf 'services:\n  headless:\n    labels:\n      owner: "%s"\n' "$owner" > "$state/compose.yaml"
       cat > "$state/docker" <<'SH'
 #!/usr/bin/env bash
 set -euo pipefail
 if [[ ${1:-} == run ]]; then
-  exec "$GZ_PROBE_DOCKER" run --label owner=gazebo-60 "${@:2}"
+  exec "$GZ_PROBE_DOCKER" run --label "owner=$GZ_PROBE_OWNER" "${@:2}"
 fi
 if [[ ${1:-} == compose && ${2:-} == -p && ${4:-} == -f ]]; then
   exec "$GZ_PROBE_DOCKER" "${@:1:5}" -f "$GZ_PROBE_OVERRIDE" "${@:6}"
