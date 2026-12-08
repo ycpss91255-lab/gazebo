@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
+import { once } from 'node:events';
 import { readFileSync } from 'node:fs';
 import { setTimeout as delay } from 'node:timers/promises';
 import protobuf from 'protobufjs';
 import WebSocket from 'ws';
 import { armDisplacement, decodeFrame, pendulumArmId, poseTopic } from './pendulum.mjs';
 
-const [url, meshPath] = process.argv.slice(2);
+const [url, meshPath, connectionLimitCheck] = process.argv.slice(2);
 const expectedMesh = readFileSync(meshPath);
 const world = 'pendulum';
 const meshUri = 'model://gz_smoke_mesh/meshes/tetrahedron.obj';
@@ -27,6 +28,22 @@ async function connect() {
 }
 
 const socket = await connect();
+async function expectConnectionLimit() {
+  const extra = await connect();
+  const timeout = setTimeout(() => extra.terminate(), 5000);
+  try {
+    const closed = once(extra, 'close');
+    extra.send('protos,,,');
+    const [code, reason] = await closed;
+    assert.equal(code, 1008);
+    assert.equal(reason.toString(), 'max_connections');
+    console.log('One client exchanged messages, and the next received 1008 max_connections');
+  } finally {
+    clearTimeout(timeout);
+    extra.terminate();
+  }
+}
+
 let root;
 let armId;
 let initialPosition;
@@ -46,7 +63,9 @@ try {
       else resolve();
     };
     socket.once('error', finish);
-    socket.once('close', () => finish(new Error('WebSocket closed before probe completed')));
+    socket.once('close', (code, reason) => finish(new Error(
+      `WebSocket closed before probe completed: ${code} ${reason}`,
+    )));
     socket.on('message', (frame) => {
       try {
         if (!root) {
@@ -87,6 +106,7 @@ try {
     send('protos', '', '', '');
   });
   console.log(`World ${world}, pendulum arm moved ${movement.toFixed(4)} m, fetched ${assetBytes} mesh bytes`);
+  if (connectionLimitCheck === '--check-connection-limit') await expectConnectionLimit();
 } finally {
   socket.terminate();
 }
