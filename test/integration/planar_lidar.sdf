@@ -1,0 +1,43 @@
+<sdf version="1.9">
+  <world name="planar_lidar">
+    <plugin filename="gz-sim-physics-system" name="gz::sim::systems::Physics"/>
+    <plugin filename="gz-sim-scene-broadcaster-system" name="gz::sim::systems::SceneBroadcaster"/>
+    <plugin filename="gz-sim-sensors-system" name="gz::sim::systems::Sensors">
+      <render_engine>ogre2</render_engine>
+    </plugin>
+    <light name="sun" type="directional">
+      <direction>0 0 -1</direction>
+    </light>
+    <model name="wall">
+      <static>true</static>
+      <pose>2 0 1 0 0 0</pose>
+      <link name="base">
+        <visual name="wall">
+          <geometry><box><size>0.2 4 2</size></box></geometry>
+        </visual>
+      </link>
+    </model>
+    <model name="instrument">
+      <static>true</static>
+      <pose>0 0 1 0 0 0</pose>
+      <link name="base">
+        <sensor name="lidar" type="gpu_lidar">
+          <topic>/planar_lidar/scan</topic>
+          <always_on>true</always_on>
+          <update_rate>10</update_rate>
+          <lidar>
+            <scan>
+              <horizontal>
+                <samples>32</samples>
+                <resolution>1</resolution>
+                <min_angle>-0.5</min_angle>
+                <max_angle>0.5</max_angle>
+              </horizontal>
+            </scan>
+            <range><min>0.1</min><max>5</max><resolution>0.01</resolution></range>
+          </lidar>
+        </sensor>
+      </link>
+    </model>
+  </world>
+</sdf>

@@ -54,6 +54,8 @@ gz timeout 45 bash script/run_scene.sh example/worlds/pendulum.sdf \
   --driver test/integration/visibility_driver.py
 gz timeout 75 bash script/run_scene.sh example/camera_bot.yaml \
   --driver test/integration/camera_output_driver.py
+gz timeout 75 bash script/run_scene.sh test/integration/planar_lidar.sdf \
+  --driver test/integration/planar_lidar_driver.py
 timeout 90 docker exec -e GZ_IO_PLUGIN=gz_devkit.ros_bridge:setup "$name" bash -ec \
   'echo $$ >/tmp/driver.pid; exec bash script/run_scene.sh "$@"' bash \
   example/camera_bot.yaml >"$log" 2>&1 &
