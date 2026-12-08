@@ -1,4 +1,4 @@
-"""Validate 3D output from a live one-row Harmonic GPU lidar."""
+"""Validate 3D output from live one-row Harmonic GPU lidars."""
 
 import time
 
@@ -9,21 +9,26 @@ from gz_devkit import GzDriver
 
 class PlanarLidarDriver(GzDriver):
     def setup(self, world):
-        self.points = None
+        self.points = {}
         self.output = self.setup_output()
         self.output.register(self.receive, kinds=['lidar_3d'])
 
     def receive(self, frame):
-        self.points = frame.data
+        self.points[frame.name] = frame.data
 
     def main(self):
         deadline = time.monotonic() + 30
-        while self.points is None and time.monotonic() < deadline and not self._should_quit:
+        while len(self.points) < 2 and time.monotonic() < deadline and not self._should_quit:
             self.output.step(time.monotonic())
             time.sleep(0.05)
-        assert self.points is not None, 'Planar lidar output timed out'
-        assert self.points.shape == (32, 3), self.points.shape
-        assert np.isfinite(self.points).all()
-        np.testing.assert_allclose(self.points[:, 0], 1.9, atol=0.02)
-        np.testing.assert_array_equal(self.points[:, 2], 0)
-        print('Native planar GPU lidar returned 32 finite XYZ points at z=0', flush=True)
+        assert self.points.keys() == {'lidar', 'tilted_lidar'}, self.points.keys()
+        for points in self.points.values():
+            assert points.shape == (32, 3), points.shape
+            assert np.isfinite(points).all()
+            np.testing.assert_allclose(points[:, 0], 1.9, atol=0.02)
+        np.testing.assert_array_equal(self.points['lidar'][:, 2], 0)
+        tilted = self.points['tilted_lidar']
+        np.testing.assert_allclose(tilted[:, 2], np.hypot(tilted[:, 0], tilted[:, 1])
+                                   * np.tan(0.3), atol=0.01)
+        print('Native planar and tilted GPU lidars each returned 32 XYZ points on the wall',
+              flush=True)
