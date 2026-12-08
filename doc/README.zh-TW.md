@@ -8,6 +8,18 @@
 
 系統分成模擬與檢視兩層。本儲存庫執行模擬，由 `stream` 階段提供 WebSocket 通訊協定。靜態的 `gazebo_web_viewer` 在瀏覽器中繪製場景，檢視器容器不需要 GPU。
 
+<a name="official-image"></a>
+
+## 與官方映像的差異
+
+`osrf/ros:jazzy-desktop-full` 提供 ROS 2 Jazzy 與 Gazebo Harmonic 的 vendor 函式庫。本專案的 [Dockerfile](../Dockerfile) 加入下列功能。
+
+| 項目 | 本專案的變更 |
+|---|---|
+| 啟動 | 加入 `gz-up`。`gui`、`headless` 與 `stream` 階段啟動後會等待指令。Compose 只為 `gui` 啟用 X11。 |
+| 模擬與串流 | 安裝 `ros-jazzy-ros-gz` 與 `ros-jazzy-gz-launch-vendor`，並提供串流階段使用的 WebSocket 啟動範本。 |
+| 開發 | 建立 UID/GID 與主機一致的非 root 帳號。`test` 服務另含 pytest、Bats、ShellCheck 與 Hadolint。 |
+
 <a name="prerequisites"></a>
 
 ## 系統需求
@@ -41,11 +53,30 @@ GZ_WORLD=/opt/gazebo/example/worlds/pendulum.sdf
 
 使用 `just docker stop` 停止專案。
 
+<a name="checkout-cleanup"></a>
+
+### 清理獨立工作副本
+
+刪除獨立工作副本前，先產生 Compose 設定，再執行 `./script/checkout_identity.sh show` 確認專案名稱與映像儲存庫。在該副本中執行 `just docker stop`。如需一併移除映像標籤，將輸出中的完整儲存庫名稱去掉 `:<stage>`，用 `docker image ls <repository>` 列出標籤，再以 `docker image rm <repository>:<stage>` 移除指定標籤。
+
 <a name="models"></a>
 
 ## 本機模型與網格
 
 若 URDF 使用 `package://my_robot/meshes/body.dae`，請把檔案放在 `models/my_robot/meshes/body.dae`。Gazebo 會將 URI 改寫為 `model://my_robot/meshes/body.dae`。Gazebo 與 WebSocket 伺服器的 `GZ_SIM_RESOURCE_PATH` 都須包含 `my_robot` 的**上層目錄**，多個目錄以冒號分隔。Compose 預設包含 `/opt/gazebo/models` 與 `/opt/gazebo/example/worlds`。
+
+<a name="cache-layout"></a>
+
+## 快取與日誌目錄
+
+預設的 [setup.toml](../setup.toml) 會繫結掛載這些目錄。請查看 `.env.generated` 的 `WS_PATH`，確認主機上的實際根目錄。即使 Compose 專案不同，指向同一工作區的副本仍會共用這些目錄。執行 `just docker stop` 後，主機目錄仍會保留。
+
+| 主機目錄 | 容器目錄 | 用途 |
+|---|---|---|
+| `${WS_PATH}/gz-sim/fuel` | `~/.gz/fuel` | Gazebo Fuel 資產快取 |
+| `${WS_PATH}/gz-sim/gui` | `~/.gz/gui` | Gazebo GUI 設定 |
+| `${WS_PATH}/gz-sim/log` | `~/.gz/sim/log` | Gazebo 模擬日誌 |
+| `${WS_PATH}/ros/log` | `~/.ros/log` | ROS 日誌 |
 
 <a name="browser-viewer"></a>
 
@@ -55,6 +86,8 @@ GZ_WORLD=/opt/gazebo/example/worlds/pendulum.sdf
 
 啟動 `stream`，將 [gazebo_web_viewer](https://github.com/ycpss91255-lab/gazebo_web_viewer) 連到 `ws://<模擬主機>:9002`。使用瀏覽器可存取的位址，並讓模擬容器使用 host 網路以利 Gazebo Transport 探索服務。檢視器透過 gzweb 與 WebGL 在瀏覽器繪製場景、姿態與網格。
 若要達到 60 fps，請使用具備 GPU 硬體加速 WebGL 的瀏覽器。軟體 WebGL 的畫面更新率可能較低。
+
+瀏覽器檢視器以 WebSocket 資料繪製場景，無法顯示 Gazebo 桌面選單或面板，也不支援 `livestream.ui: ui` 模式。若要使用桌面介面，請啟動 `gui` 階段。
 
 <a name="launcher"></a>
 
@@ -111,6 +144,28 @@ ros2 topic echo /clock --once
 設定 `physics_engine` 或 `GZ_PHYSICS_ENGINE` 時，啟動流程會驗證 Gazebo
 載入的引擎。驗證失敗時，`gz-up` 和場景驅動程式都會回傳非零結束碼。
 
+<a name="stopping-a-driver"></a>
+
+### 停止驅動程式
+
+在執行 `just run scene` 的互動式終端機按 Ctrl+C 即可停止場景。如果 exec 用戶端被終止，驅動程式可能仍在容器內執行。若需從另一個終端機停止，請在啟動時記下 PID。以下範例假設 headless 容器已啟動並等待指令。
+
+```bash
+just docker exec -t headless -T -- bash -ec '
+  if [[ ! -f script/run_scene.sh ]]; then cd src/gazebo; fi
+  echo "$$" > /tmp/gazebo-driver.pid
+  exec bash script/run_scene.sh /opt/gazebo/example/worlds/pendulum.sdf
+'
+```
+
+在同一工作副本的另一個主機終端機中，向同一容器內的驅動程式傳送訊號。PID 檔僅供目前這次執行使用。
+
+```bash
+just docker exec -t headless -T -- bash -ec 'kill -INT "$(cat /tmp/gazebo-driver.pid)"'
+```
+
+驅動程式收到 SIGINT 後會關閉自己啟動的 Gazebo 程序，容器可繼續執行下一個場景。要停止此工作副本的整個專案並移除檢視器，請執行 `just docker stop`。
+
 <a name="python-output"></a>
 
 ### Python 輸出 API
@@ -151,6 +206,8 @@ path = "/dev/video0:/dev/video0"
 
 執行 `git config core.hooksPath .githooks` 可啟用選用的 pre-push hook。它會在暫存工作樹中對即將推送的提交執行 `script/test --changed`。
 推送新分支時，hook 會使用該遠端的本機 main 追蹤參照，找不到時則使用 `origin/main`。
+
+如需重現物理實驗，或比較 Gazebo、Isaac Sim 與 MuJoCo，請參閱 [Gazebo 物理測試](https://github.com/ycpss91255-lab/gazebo_physics_test)。
 
 <a name="release-tags"></a>
 
