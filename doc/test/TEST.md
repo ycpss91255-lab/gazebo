@@ -37,7 +37,10 @@ The probe checks that Gazebo advertises the `pendulum` world and model, that
 the model’s `arm` link moves by more than 1 mm across streamed pose samples,
 and that the bytes fetched for the spawned URDF visual match the fixture
 mesh. With the connection limit set to one, the first client can exchange
-messages and the next receives close code 1008 with reason `max_connections`.
+messages and the next receives close code 1008 with reason `max_connections`
+if it sends first. The probe also verifies that an idle newcomer counts
+toward the limit. The existing client receives the same close code on its
+next message, then the newcomer can exchange messages.
 The script removes its container on exit and prints container logs
 on failure.
 
@@ -91,7 +94,7 @@ paragraph, and pass `--body-file .demo-artifacts/pr-body.md` with the attachment
 - `bash script/ci/headless_smoke.sh` starts an idle Gazebo container, runs
   a driver, verifies advancing time and clean SIGINT, and exercises
   camera_bot Python RGB, ROS joint states, base displacement and camera logs.
-  It also checks requested physics libraries and the native scene’s visibility and verifies finite planar GPU lidar XYZ output.
+  It also checks requested physics libraries and the native scene’s visibility and checks wall intersections from planar and tilted single-row GPU lidars.
 - `bash script/ci/scene_recipe_smoke.sh` runs the public recipe in a repository
   root and a workspace with a checkout at `src/gazebo`.
 - `bash script/ci/stream_visual_e2e.sh` opens the viewer in Chromium and

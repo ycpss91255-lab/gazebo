@@ -54,7 +54,7 @@ def decode(kind, msg):
         return {'ranges': row, 'angles': angles}
     if len(ranges) == 1:
         # Harmonic reports a NaN vertical step for single-row scans.
-        vertical = np.zeros(1)
+        vertical = [msg.get('verticalAngleMin', 0)]
     else:
         vertical = (msg.get('verticalAngleMin', 0)
                     + np.arange(len(ranges)) * msg.get('verticalAngleStep', 0))
