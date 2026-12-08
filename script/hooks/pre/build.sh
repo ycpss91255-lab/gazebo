@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# pre-build hook: host-side, runs before build.sh main logic.
-# Receives the same "$@" as build.sh. Non-zero exit aborts the wrapper.
-# Replace `exit 0` with your steps (binfmt register, mount dir prep, etc.).
-# Skipped when ./{build}.sh runs with --dry-run.
-exit 0
+set -euo pipefail
+repo_root="${FILE_PATH:-$(pwd -P)}"
+exec bash "${repo_root}/script/checkout_identity.sh" guard build "${repo_root}"

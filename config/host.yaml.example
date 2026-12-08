@@ -1,0 +1,10 @@
+# Copy to host.yaml for per-host settings. Blank values use defaults.
+network:
+  public_ip: "127.0.0.1"  # Set to the host address for remote browsers.
+physics_engine:           # dart, bullet-featherstone, or a plugin identifier
+stream:
+  ports:
+    ws: 9002
+    serve: 5173
+  auth_key:
+  publication_hz: 60

@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
-# post-stop hook: host-side, runs after stop.sh main logic.
-# Receives the same "$@" as stop.sh. Non-zero exit fails the wrapper with this rc.
-# Replace `exit 0` with your steps (binfmt register, mount dir prep, etc.).
-# Skipped when ./{stop}.sh runs with --dry-run.
-exit 0
+set -euo pipefail
+
+repo_root="${FILE_PATH:-$(pwd -P)}"
+# shellcheck source=/dev/null
+source "$repo_root/script/viewer_lifecycle.sh"
+viewer_identity "$repo_root"
+viewer_remove

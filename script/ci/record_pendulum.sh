@@ -25,16 +25,12 @@ fi
 sim="gazebo-demo-sim-$suffix"
 viewer="gazebo-demo-viewer-$suffix"
 browser="gazebo-demo-browser-$suffix"
-read -r ws_port serve_port < <(node --input-type=module -e '
-  import { createServer } from "node:net";
-  import { once } from "node:events";
-  const servers = [createServer(), createServer()];
-  for (const server of servers) {
-    server.listen(0, "127.0.0.1");
-    await once(server, "listening");
-  }
-  console.log(...servers.map((server) => server.address().port));
-  servers.forEach((server) => server.close());
+read -r ws_port serve_port < <(python3 -c '
+import socket
+with socket.socket() as ws, socket.socket() as serve:
+    for listener in (ws, serve):
+        listener.bind(("127.0.0.1", 0))
+    print(ws.getsockname()[1], serve.getsockname()[1])
 ')
 cleanup() {
   if (( $? != 0 )); then
@@ -52,6 +48,7 @@ docker run -d --label owner=gazebo-ci --init --network host --name "$sim" \
   -e GZ_WORLD=example/worlds/pendulum.sdf -e GZ_RUN=1 \
   --mount "type=bind,source=$PWD/example,target=/demo/example,readonly" \
   --workdir /demo "$sim_image"
+docker exec -d "$sim" gz-up stream
 docker run -d --label owner=gazebo-ci --init --network host --name "$viewer" \
   -e "SERVE_PORT=$serve_port" -e "GZ_WS_PORT=$ws_port" "$viewer_image"
 

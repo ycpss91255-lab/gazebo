@@ -48,10 +48,28 @@ jobs:
       - name: Check Gazebo WebSocket scene, motion, and assets
         run: bash script/ci/stream_smoke.sh
 
+  unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - name: Build Gazebo test image
+        env:
+          GZ_ALLOW_SHARED_IDENTITY: '1'
+        run: ./script/build.sh -t test
+      - name: Run Python unit suite
+        env:
+          GZ_ALLOW_SHARED_IDENTITY: '1'
+        run: ./script/run.sh -t test -- bash script/ci/unit.sh
+
   ci-rollup:
     name: ci-rollup
     if: always()
-    needs: [commit-attribution, call-docker-build, stream-smoke]
+    needs: [commit-attribution, call-docker-build, stream-smoke, unit]
     runs-on: ubuntu-latest
     permissions: {}
     steps:
@@ -59,10 +77,11 @@ jobs:
         env:
           ATTRIBUTION: ${{ needs.commit-attribution.result }}
           DOCKER_BUILD: ${{ needs.call-docker-build.result }}
+          UNIT: ${{ needs.unit.result }}
           STREAM: ${{ needs.stream-smoke.result }}
         run: |
-          printf 'commit-attribution=%s\ncall-docker-build=%s\nstream-smoke=%s\n' "$ATTRIBUTION" "$DOCKER_BUILD" "$STREAM"
-          test "$ATTRIBUTION" = success && test "$DOCKER_BUILD" = success && test "$STREAM" = success
+          printf 'commit-attribution=%s\ncall-docker-build=%s\nstream-smoke=%s\nunit=%s\n' "$ATTRIBUTION" "$DOCKER_BUILD" "$STREAM" "$UNIT"
+          test "$ATTRIBUTION" = success && test "$DOCKER_BUILD" = success && test "$STREAM" = success && test "$UNIT" = success
 
   call-release:
     needs: ci-rollup

@@ -1,0 +1,41 @@
+# Copy to setup.local.toml, then run script/checkout_identity.sh isolate.
+# Keep all repository mounts because the local list replaces the base list.
+
+[environment]
+env_1 = "GZ_SIM_RESOURCE_PATH=/opt/gazebo/models:/opt/gazebo/example/worlds:/home/${USER_NAME}/models/sim_asset"
+env_2 = "MODEL_PATH=/home/${USER_NAME}/models/sim_asset"
+
+[[volumes]]
+source = "${WS_PATH}"
+target = "/home/${USER_NAME}/work"
+
+[[volumes]]
+source = "./example"
+target = "/opt/gazebo/example"
+mode = "ro"
+
+[[volumes]]
+source = "./models"
+target = "/opt/gazebo/models"
+mode = "ro"
+
+[[volumes]]
+source = "${WS_PATH}/gz-sim/fuel"
+target = "/home/${USER_NAME}/.gz/fuel"
+
+[[volumes]]
+source = "${WS_PATH}/gz-sim/gui"
+target = "/home/${USER_NAME}/.gz/gui"
+
+[[volumes]]
+source = "${WS_PATH}/gz-sim/log"
+target = "/home/${USER_NAME}/.gz/sim/log"
+
+[[volumes]]
+source = "${WS_PATH}/ros/log"
+target = "/home/${USER_NAME}/.ros/log"
+
+[[volumes]]
+source = "${WS_PATH}/sim_asset"
+target = "/home/${USER_NAME}/models/sim_asset"
+mode = "ro"
