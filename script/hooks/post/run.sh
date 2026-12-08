@@ -5,6 +5,7 @@ target=devel detach=0
 while (( $# )); do
   case "$1" in
     -t|--target) target="$2"; shift 2 ;;
+    --target=*) target="${1#--target=}"; shift ;;
     -d|--detach) detach=1; shift ;;
     -C|--chdir|--gui|--lang) shift 2 ;;
     -s|--setup|--gui=*|--no-x11-cookie|--build|--no-rm|--dry-run|    -v|--verbose|-vv|--very-verbose) shift ;;
@@ -76,9 +77,14 @@ if [[ -f "$host_yaml" ]]; then
   mounts=(-v "$host_yaml:/etc/host.yaml:ro")
 fi
 
-image="${GZ_VIEWER_IMAGE:-ghcr.io/ycpss91255-lab/gazebo_web_viewer:0.1.0}"
+pinned_image=ghcr.io/ycpss91255-lab/gazebo_web_viewer:0.1.0
+image="${GZ_VIEWER_IMAGE:-$pinned_image}"
 if [[ ${POST_RUN_DRYRUN:-0} == 1 ]] || ! docker image inspect "$image" >/dev/null 2>&1; then
-  viewer_docker pull "$image"
+  if ! viewer_docker pull "$image"; then
+    printf '[gazebo] Could not pull viewer image %s (pinned image: %s). Set GZ_VIEWER_IMAGE to an available viewer image.\n' \
+      "$image" "$pinned_image" >&2
+    exit 1
+  fi
 fi
 viewer_remove
 viewer_docker run --rm -d --network=host --name "$viewer_name" \

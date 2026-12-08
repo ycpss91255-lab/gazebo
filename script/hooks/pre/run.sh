@@ -9,12 +9,43 @@ merged_kv() {
   toml_bridge_merge --kv "$@"
 }
 
+check_operator_volumes() {
+  local repo_conf="${repo_root}/setup.toml"
+  local operator_conf="${repo_root}/setup.local.toml"
+  [[ -f "${repo_conf}" && -f "${operator_conf}" ]] || return 0
+
+  local repo_kv effective_kv
+  # Use base's merge so an omitted list inherits and an empty list clears.
+  if ! repo_kv="$(merged_kv "${repo_conf}")" ||
+     ! effective_kv="$(merged_kv "${repo_conf}" "${operator_conf}")"; then
+    printf '[run] WARNING: could not check setup.local.toml volume coverage.\n' >&2
+    return 0
+  fi
+
+  # The bridge serializes volumes as source[:target[:mode]]. Match the
+  # source and target so local mount options can differ.
+  awk -F '\t' '
+    $1 == "volumes" && $2 ~ /^mount_[0-9]+$/ && $3 != "" {
+      split($3, fields, ":")
+      mount = fields[1] ":" fields[2]
+      if (FILENAME == ARGV[1]) {
+        covered[mount] = 1
+      } else if (!(mount in covered)) {
+        if (!warned++)
+          print "[run] WARNING: setup.local.toml is missing these mounts from setup.toml:"
+        print "  " $3
+      }
+    }
+  ' <(printf '%s\n' "${effective_kv}") <(printf '%s\n' "${repo_kv}") >&2
+}
+
 selected_stage_section() {
   # The base wrapper passes its original argv. Stop at the container command.
   local target=devel
   while (( $# )); do
     case "$1" in
       -t|--target) target="$2"; shift 2 ;;
+      --target=*) target="${1#--target=}"; shift ;;
       -C|--chdir|--gui|--lang) shift 2 ;;
       -d|--detach|-s|--setup|--gui=*|--no-x11-cookie|--build|--no-rm|\
       --dry-run|-v|--verbose|-vv|--very-verbose) shift ;;
@@ -91,6 +122,8 @@ check_bind_sources() {
   } >&2
   return 1
 }
+
+check_operator_volumes
 
 "${repo_root}/script/init_gazebo_dirs.sh" --quiet
 
