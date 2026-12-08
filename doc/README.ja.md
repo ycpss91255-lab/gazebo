@@ -148,6 +148,12 @@ path = "/dev/video0:/dev/video0"
 
 `bash script/ci/gui_runtime.sh` を実行すると、Gazebo が Xvfb 上でソフトウェア OpenGL を使って振り子のワールドを描画できることを確認できます。GUI のスクリーンショットとログは `.demo-artifacts/gui-runtime/` に保存され、CI では `gazebo-gui-runtime` アーティファクトとしてアップロードされます。
 
+<a name="release-tags"></a>
+
+## リリースタグ
+
+`v` で始まるタグをプッシュすると CI が実行されます。CI の成功後にリリースジョブを開始できるのは、`vX.Y.Z` と `vX.Y.Z-rcN` の形式だけです。タグの形式が無効な場合、CI は失敗します。
+
 <a name="pr-checklist"></a>
 
 ## PR チェックリスト

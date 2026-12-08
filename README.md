@@ -221,6 +221,12 @@ See [TEST.md](doc/test/TEST.md) and [organization setup](doc/ORG_SETUP.md).
 
 Run `bash script/ci/gui_runtime.sh` to verify that Gazebo renders the pendulum world under Xvfb with software OpenGL. The script saves the GUI screenshot and logs to `.demo-artifacts/gui-runtime/`. CI uploads them as the `gazebo-gui-runtime` artifact.
 
+<a name="release-tags"></a>
+
+## Release tags
+
+Pushing a tag that starts with `v` runs CI. Only `vX.Y.Z` and `vX.Y.Z-rcN` can start the release job after CI passes. A malformed tag fails CI.
+
 <a name="pr-checklist"></a>
 
 ## PR checklist

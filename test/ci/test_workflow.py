@@ -25,22 +25,21 @@ def test_merge_queue_runs_the_same_required_checks(workflow):
     assert jobs['unit']['runs-on'] == 'ubuntu-latest'
     assert jobs['ci-rollup']['if'] == 'always()'
     assert set(jobs['ci-rollup']['needs']) == {
-        'call-docker-build', 'commit-attribution', 'privacy-check', 'stream-smoke', 'unit', 'headless-smoke', 'stream-visual-e2e', 'ros-example', 'gui-runtime',
+        'call-docker-build', 'commit-attribution', 'privacy-check', 'stream-smoke', 'unit', 'headless-smoke', 'stream-visual-e2e', 'ros-example', 'gui-runtime', 'release-tag',
     }
 
 
-def test_pr_recording_is_local_and_release_depends_on_rollup(workflow):
+def test_pr_recording_is_local(workflow):
     jobs = workflow['jobs']
     assert 'demo-video' not in jobs
-    assert jobs['call-release']['needs'] == 'ci-rollup'
 
 
 @pytest.mark.parametrize('event', ['pull_request', 'merge_group', 'push', 'workflow_dispatch'])
-@pytest.mark.parametrize('job', ['ATTRIBUTION', 'PRIVACY', 'DOCKER_BUILD', 'STREAM', 'UNIT', 'HEADLESS', 'VISUAL', 'ROS_EXAMPLE', 'GUI_RUNTIME'])
+@pytest.mark.parametrize('job', ['ATTRIBUTION', 'PRIVACY', 'DOCKER_BUILD', 'STREAM', 'UNIT', 'HEADLESS', 'VISUAL', 'ROS_EXAMPLE', 'GUI_RUNTIME', 'RELEASE_TAG'])
 @pytest.mark.parametrize('result', ['success', 'failure', 'skipped', 'cancelled'])
 def test_rollup_requires_all_jobs_to_succeed(workflow, event, job, result):
     command = workflow['jobs']['ci-rollup']['steps'][0]['run']
-    env = dict(os.environ, **dict.fromkeys(('ATTRIBUTION', 'PRIVACY', 'DOCKER_BUILD', 'STREAM', 'UNIT', 'HEADLESS', 'VISUAL', 'ROS_EXAMPLE', 'GUI_RUNTIME'), 'success'))
+    env = dict(os.environ, **dict.fromkeys(('ATTRIBUTION', 'PRIVACY', 'DOCKER_BUILD', 'STREAM', 'UNIT', 'HEADLESS', 'VISUAL', 'ROS_EXAMPLE', 'GUI_RUNTIME', 'RELEASE_TAG'), 'success'))
     env.update(EVENT_NAME=event, DEMO='failure')
     env[job] = result
     run = subprocess.run(['bash', '-e', '-c', command], env=env, capture_output=True, text=True)
@@ -64,3 +63,56 @@ def test_motion_gates_run_frozen_mutations_and_real_recipe(workflow):
                    for step in steps)
     assert any('scene_recipe_smoke.sh' in step.get('run', '')
                for step in jobs['headless-smoke']['steps'])
+
+
+@pytest.mark.parametrize(('ref', 'valid'), [
+    ('refs/tags/v0.0.0', True),
+    ('refs/tags/v12.34.56', True),
+    ('refs/tags/v1.2.3-rc1', True),
+    ('refs/tags/v1.2.3-rc012', True),
+    ('refs/tags/v1.2', False),
+    ('refs/tags/v01.2.3', False),
+    ('refs/tags/v1.02.3', False),
+    ('refs/tags/v1.2.03', False),
+    ('refs/tags/v1.2.3-rc', False),
+    ('refs/tags/v1.2.3-rcoops', False),
+    ('refs/tags/v1.2.3-RC1', False),
+    ('refs/tags/v1.2.3-rc1-extra', False),
+    ('refs/tags/v1.2.3+build', False),
+    ('refs/tags/v1x2x3', False),
+    ('refs/tags/v1.2.３', False),
+    ('refs/tags/latest', False),
+    ('refs/heads/v1.2.3', None),
+])
+def test_release_tag_format(workflow, tmp_path, ref, valid):
+    job = workflow['jobs'].get('release-tag')
+    assert job, 'release-tag validation job is missing'
+    output = tmp_path / 'output'
+    output.touch()
+    env = dict(os.environ, GITHUB_REF=ref, GITHUB_OUTPUT=str(output))
+    run = subprocess.run(
+        ['bash', '-e', '-c', job['steps'][0]['run']],
+        env=env, capture_output=True, text=True,
+    )
+    assert (run.returncode == 0) == (valid is not False), run.stderr
+    if valid is False:
+        assert ref.removeprefix('refs/tags/') in run.stderr
+        assert 'vX.Y.Z or vX.Y.Z-rcN' in run.stderr
+    assert output.read_text() == ('valid=true\n' if valid else '')
+
+
+def test_release_waits_for_valid_tag_and_green_rollup(workflow):
+    assert workflow['on']['push']['tags'] == ['v*']
+    jobs = workflow['jobs']
+    assert 'release-tag' in jobs, 'release-tag validation job is missing'
+    tag_job = jobs['release-tag']
+    assert 'if' not in tag_job
+    assert tag_job['outputs']['valid'] == '${{ steps.validate.outputs.valid }}'
+    assert tag_job['steps'][0]['id'] == 'validate'
+    rollup = jobs['ci-rollup']
+    assert 'release-tag' in rollup['needs']
+    assert rollup['steps'][0]['env']['RELEASE_TAG'] == '${{ needs.release-tag.result }}'
+    assert set(jobs['call-release']['needs']) == {'ci-rollup', 'release-tag'}
+    assert jobs['call-release']['if'] == (
+        "github.event_name == 'push' && needs.release-tag.outputs.valid == 'true'"
+    )
