@@ -32,7 +32,7 @@ just docker exec -t gui gz-up gui
 
 ### Dependabot
 
-Gazebo 根目錄目前尚未設定 Dependabot。啟用後，透過根目錄的 `.github/dependabot.yml` 管理 GitHub Actions 依賴更新。審查更新時，請確認受影響的 workflow 引用與 CI 結果。
+Dependabot 每週檢查儲存庫根目錄的 GitHub Actions 依賴，設定在 `.github/dependabot.yml`。所有可用的版本更新合併成一個 PR，同時最多只開一個版本更新 PR。審查更新時，請確認受影響的 workflow 引用與 CI 結果。
 
 ### Base Version Monitor
 

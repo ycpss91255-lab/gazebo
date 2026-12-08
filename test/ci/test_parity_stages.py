@@ -17,3 +17,20 @@ def test_test_stage_returns_to_the_mounted_workspace():
     test_stage = test_stage.split('builder + runtime split', 1)[0]
     workdirs = [line for line in test_stage.splitlines() if line.startswith('WORKDIR ')]
     assert workdirs[-1] == 'WORKDIR "${HOME}/work"'
+
+
+def test_sys_builds_directly_from_the_base_image():
+    stages = [
+        line for line in Path('Dockerfile').read_text().splitlines()
+        if line.startswith('FROM ')
+    ]
+    assert stages == [
+        'FROM ${BASE_IMAGE} AS sys',
+        'FROM sys AS devel-base',
+        'FROM devel-base AS devel',
+        'FROM devel AS gui',
+        'FROM devel AS headless',
+        'FROM devel AS stream',
+        'FROM ${TEST_TOOLS_IMAGE} AS test-tools-stage',
+        'FROM devel AS devel-test',
+    ]
