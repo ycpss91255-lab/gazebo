@@ -2,12 +2,12 @@
 {"timestamp":"2026-12-08T01:06:46.757629Z","severity_text":"WARN","severity_number":13,"body":"env_drift_detected","attributes":{"service.name":"setup","service.lang":"bash","code.filepath":"[local path not retained]","code.lineno":77,"thread.id":"478724","display":"drift detected since last setup.sh run:"}}
 {"timestamp":"2026-12-08T01:06:46.779773Z","severity_text":"WARN","severity_number":13,"body":"env_drift_detail","attributes":{"service.name":"setup","service.lang":"bash","code.filepath":"[local path not retained]","code.lineno":79,"thread.id":"478724","display":"  - setup.toml modified since last setup","detail":"setup.toml modified since last setup"}}
 {"timestamp":"2026-12-08T01:06:46.905952Z","severity_text":"INFO","severity_number":9,"body":"build_drift_regen","attributes":{"service.name":"build","service.lang":"bash","code.filepath":"[local path not retained]","code.lineno":648,"thread.id":"478427","display":"regenerating .env.generated / compose.yaml (setup.toml drifted)"}}
-{"timestamp":"2026-12-08T01:07:11.371255Z","severity_text":"WARN","severity_number":13,"body":"project_name_reconfigured","attributes":{"service.name":"setup","service.lang":"bash","code.filepath":"[local path not retained]","code.lineno":2283,"thread.id":"479673","display":"compose project renamed: 'cyc-gazebo' -> 'gazebo-a221e413' (from [project] name). Anything still under 'cyc-gazebo' is no longer addressed by this checkout -- containers, and named volumes, which 'just docker stop' does not remove. Tear the old project down (or move its volumes) before renaming.","from":"cyc-gazebo","to":"gazebo-a221e413"}}
+{"timestamp":"2026-12-08T01:07:11.371255Z","severity_text":"WARN","severity_number":13,"body":"project_name_reconfigured","attributes":{"service.name":"setup","service.lang":"bash","code.filepath":"[local path not retained]","code.lineno":2283,"thread.id":"479673","display":"compose project renamed: 'local-gazebo' -> 'gazebo-a221e413' (from [project] name). Anything still under 'local-gazebo' is no longer addressed by this checkout -- containers, and named volumes, which 'just docker stop' does not remove. Tear the old project down (or move its volumes) before renaming.","from":"local-gazebo","to":"gazebo-a221e413"}}
 {"timestamp":"2026-12-08T01:07:15.490897Z","severity_text":"WARN","severity_number":13,"body":"lifecycle_restart_invalid","attributes":{"service.name":"setup","service.lang":"bash","code.filepath":"[local path not retained]","code.lineno":151,"thread.id":"479673","display":"setup.toml:[lifecycle] restart is invalid (not one of no/always/unless-stopped/on-failure/on-failure:N), so the restart field is omitted (restart=)","restart":""}}
 {"timestamp":"2026-12-08T01:07:16.427026Z","severity_text":"INFO","severity_number":9,"body":"config_components_provisioned","attributes":{"service.name":"setup","service.lang":"bash","code.filepath":"[local path not retained]","code.lineno":1018,"thread.id":"479673","display":"[setup] config components provisioned (dev bind-mount / deploy bake): gazebo shell","count":"2"}}
 {"timestamp":"2026-12-08T01:07:16.454081Z","severity_text":"WARN","severity_number":13,"body":"config_files_unprovisioned","attributes":{"service.name":"setup","service.lang":"bash","code.filepath":"[local path not retained]","code.lineno":1033,"thread.id":"479673","display":"[setup] these files sit directly under [local path not retained] and are provisioned by NEITHER half of the config channel (it works per component directory): host.yaml.example. Move them under config/<component>/ to have them bind-mounted in development and baked at deploy.","count":"1"}}
 {"timestamp":"2026-12-08T01:07:16.498335Z","severity_text":"INFO","severity_number":9,"body":"env_regenerated","attributes":{"service.name":"setup","service.lang":"bash","code.filepath":"[local path not retained]","code.lineno":2516,"thread.id":"479673","display":".env / .env.generated / compose.yaml updated"}}
-[setup] USER=cyc (1000:1000)  GPU=false/auto  GUI=false/off  IMAGE=gazebo-a221e413  WS=[local path not retained]
+[setup] USER=user (1000:1000)  GPU=false/auto  GUI=false/off  IMAGE=gazebo-a221e413  WS=[local path not retained]
 [build] ────────────────────────────────────────────────────────────
 [build] Files
 [build]   setup.toml   : [local path not retained]
@@ -15,15 +15,15 @@
 [build]   .env         : [local path not retained]
 [build]   compose.yaml : [local path not retained]
 [build] Identity
-[build]   user         : cyc (uid=1000)  group=cyc (gid=1000)
+[build]   user         : user (uid=1000)  group=user (gid=1000)
 [build]   hardware     : x86_64
-[build]   image / tag  : cyc/gazebo-a221e413
+[build]   image / tag  : local/gazebo-a221e413
 [build]   project      : gazebo-a221e413
 [build]   workspace    : [local path not retained]
 [build] Variables
-[build]   ${USER_NAME} = cyc
+[build]   ${USER_NAME} = user
 [build]   ${USER_UID}  = 1000
-[build]   ${USER_GROUP} = cyc
+[build]   ${USER_GROUP} = user
 [build]   ${USER_GID}  = 1000
 [build]   ${WS_PATH}   = [local path not retained]
 [build] setup.toml
@@ -92,7 +92,7 @@
 [build]   TZ=Asia/Taipei  apt_ubuntu=tw.archive.ubuntu.com  apt_debian=mirror.twds.com.tw
 [build] Customize: just docker setup-tui  |  just docker build --setup  |  edit setup.toml
 [build] ────────────────────────────────────────────────────────────
- Image cyc/gazebo-a221e413:stream Building
+ Image local/gazebo-a221e413:stream Building
 #1 [internal] load local bake definitions
 #1 reading from stdin 965B done
 #1 DONE 0.0s
@@ -293,16 +293,16 @@
 #10 17.40 + dpkg-query -W
 #10 DONE 17.5s
 
-#11 [sys 5/5] RUN if getent group "1000" >/dev/null; then         groupmod -n "cyc" "$(getent group "1000" | cut -d: -f1)";     else         groupadd -g "1000" "cyc";     fi &&     if getent passwd "1000" >/dev/null; then         usermod -l "cyc" -d "[local path not retained]" -m             "$(getent passwd "1000" | cut -d: -f1)";     else         useradd -m -l -s /bin/bash -u "1000" -g "1000" "cyc";     fi &&     echo "cyc ALL=(ALL) NOPASSWD:ALL" >> /etc/sudoers
+#11 [sys 5/5] RUN if getent group "1000" >/dev/null; then         groupmod -n "user" "$(getent group "1000" | cut -d: -f1)";     else         groupadd -g "1000" "user";     fi &&     if getent passwd "1000" >/dev/null; then         usermod -l "user" -d "[local path not retained]" -m             "$(getent passwd "1000" | cut -d: -f1)";     else         useradd -m -l -s /bin/bash -u "1000" -g "1000" "user";     fi &&     echo "user ALL=(ALL) NOPASSWD:ALL" >> /etc/sudoers
 #11 0.443 + getent group 1000
 #11 0.445 ++ getent group 1000
 #11 0.445 ++ cut -d: -f1
-#11 0.446 + groupmod -n cyc ubuntu
+#11 0.446 + groupmod -n user ubuntu
 #11 0.469 + getent passwd 1000
 #11 0.471 ++ getent passwd 1000
 #11 0.471 ++ cut -d: -f1
-#11 0.472 + usermod -l cyc -d [local path not retained] -m ubuntu
-#11 0.509 + echo 'cyc ALL=(ALL) NOPASSWD:ALL'
+#11 0.472 + usermod -l user -d [local path not retained] -m ubuntu
+#11 0.509 + echo 'user ALL=(ALL) NOPASSWD:ALL'
 #11 DONE 0.5s
 
 #12 [devel-base 1/1] RUN /usr/local/libexec/base/apt-retry.sh 4 15 -- apt-get install -y --no-install-recommends         -o Dpkg::Options::="--force-confdef"         -o Dpkg::Options::="--force-confold"         sudo         ca-certificates         git         vim         tmux         terminator         curl         wget         bash-completion         python3-pip         python3-colcon-common-extensions         python3-rosdep         python3-vcstool         &&     apt-get clean &&     rm -rf /var/lib/apt/lists/* &&     dpkg-query -W > /usr/local/share/base/packages.txt
@@ -875,18 +875,18 @@
 #20 [devel  8/13] COPY --chmod=0755 .base/dist/script/docker/runtime/ /usr/local/lib/base/
 #20 DONE 0.0s
 
-#21 [devel  9/13] COPY --chown=cyc:cyc --chmod=0755 .base/dist/config [local path not retained]
+#21 [devel  9/13] COPY --chown=user:user --chmod=0755 .base/dist/config [local path not retained]
 #21 DONE 0.1s
 
-#22 [devel 10/13] COPY --chown=cyc:cyc --chmod=0755 config [local path not retained]
+#22 [devel 10/13] COPY --chown=user:user --chmod=0755 config [local path not retained]
 #22 DONE 0.1s
 
-#23 [devel 11/13] RUN cat "[local path not retained]"/shell/bashrc >> "[local path not retained]" &&     chown "cyc":"cyc" "[local path not retained]" &&     mkdir -p "[local path not retained]" &&     cp -n "[local path not retained]"/shell/bashrc.d/*.sh "[local path not retained]" 2>/dev/null || true &&     chown -R "cyc":"cyc" "[local path not retained]" &&     "[local path not retained]"/shell/terminator/setup.sh &&     "[local path not retained]"/shell/tmux/setup.sh &&     sudo rm -rf "[local path not retained]"
+#23 [devel 11/13] RUN cat "[local path not retained]"/shell/bashrc >> "[local path not retained]" &&     chown "user":"user" "[local path not retained]" &&     mkdir -p "[local path not retained]" &&     cp -n "[local path not retained]"/shell/bashrc.d/*.sh "[local path not retained]" 2>/dev/null || true &&     chown -R "user":"user" "[local path not retained]" &&     "[local path not retained]"/shell/terminator/setup.sh &&     "[local path not retained]"/shell/tmux/setup.sh &&     sudo rm -rf "[local path not retained]"
 #23 0.485 + cat [local path not retained]
-#23 0.492 + chown cyc:cyc [local path not retained]
+#23 0.492 + chown user:user [local path not retained]
 #23 0.494 + mkdir -p [local path not retained]
 #23 0.496 + cp -n [local path not retained] [local path not retained] [local path not retained]
-#23 0.499 + chown -R cyc:cyc [local path not retained]
+#23 0.499 + chown -R user:user [local path not retained]
 #23 0.500 + [local path not retained]
 #23 0.512 + [local path not retained]
 #23 0.522 Cloning into '[local path not retained]
@@ -912,12 +912,12 @@
 #26 exporting config sha256:19d7347fff29e09f49d1c3f88366b46fc188f1c4b558f15ac0fd08801d4a84a4 0.0s done
 #26 exporting attestation manifest sha256:d1f76b2f16ae234d93817daf45660693b135097242bd6610265c7737faa4bcf9 0.0s done
 #26 exporting manifest list sha256:92f807862de17a420e357e3b8cd54f8773fbff4ac68d9ad5741d773be8130978 0.0s done
-#26 naming to docker.io/cyc/gazebo-a221e413:stream
-#26 naming to docker.io/cyc/gazebo-a221e413:stream done
-#26 unpacking to docker.io/cyc/gazebo-a221e413:stream
-#26 unpacking to docker.io/cyc/gazebo-a221e413:stream 4.7s done
+#26 naming to docker.io/local/gazebo-a221e413:stream
+#26 naming to docker.io/local/gazebo-a221e413:stream done
+#26 unpacking to docker.io/local/gazebo-a221e413:stream
+#26 unpacking to docker.io/local/gazebo-a221e413:stream 4.7s done
 #26 DONE 10.1s
 
 #27 resolving provenance for metadata file
 #27 DONE 0.0s
- Image cyc/gazebo-a221e413:stream Built
+ Image local/gazebo-a221e413:stream Built

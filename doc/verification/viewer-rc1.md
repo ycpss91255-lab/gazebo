@@ -56,7 +56,7 @@ $ viewer_images
 gazebo-web-viewer-r4:devel-test 10c8b11844fa
 parity-codex-679669/gazebo_web_viewer:e2e-test 9ed491bcf99d
 parity-codex-679669/gazebo_web_viewer:devel-test 7607bb916c81
-cyc/gazebo_web_viewer:runtime ae2f85070106
+local/gazebo_web_viewer:runtime ae2f85070106
 parity-codex-679669/gazebo_web_viewer:runtime-test 4d6bc5054bb9
 parity-codex-679669/gazebo_web_viewer:example 89f6d58f91c8
 parity-codex-679669/gazebo_web_viewer:runtime 3b65528cbe9d
@@ -90,8 +90,8 @@ Untagged: parity-codex-679669/gazebo_web_viewer:devel-test
 Deleted: sha256:7607bb916c81a5f533efdf26d26e133e29373071c80d731e4e166df4f1362be0
 [exit 0]
 
-$ docker image rm cyc/gazebo_web_viewer:runtime
-Untagged: cyc/gazebo_web_viewer:runtime
+$ docker image rm local/gazebo_web_viewer:runtime
+Untagged: local/gazebo_web_viewer:runtime
 Deleted: sha256:ae2f850701065b47e0643a49b405469dcb8e24001d12a0265b3a68d3c37b9aba
 [exit 0]
 
@@ -180,7 +180,7 @@ $ viewer_images
 
 $ ./script/checkout_identity.sh isolate
 [checkout_identity] this checkout now builds and runs as "gazebo-clean-64a2fa03"
-[checkout_identity] (written to /tmp/claude-1000/s/679669791909/scratchpad/codex/rc1-gazebo/clean/setup.local.toml)
+[checkout_identity] (written to [scratch]/s/679669791909/scratchpad/codex/rc1-gazebo/clean/setup.local.toml)
 [exit 0]
 
 $ python3 -c $'import pathlib, secrets, socket\nsockets = [socket.socket(),socket.socket()]\nfor sock in sockets: sock.bind(("127.0.0.1",0))\nws,serve = [s.getsockname()[1] for s in sockets]\npartition = "gazebo-rc1-" + secrets.token_hex(8)\ndomain = 1 + secrets.randbelow(100)\nhost = f"network:\\n  public_ip: 127.0.0.1\\nstream:\\n  ports:\\n    ws: {ws}\\n    serve: {serve}\\n"\nenv = f"GZ_PARTITION={partition}\\nROS_DOMAIN_ID={domain}\\nGZ_WORLD=/opt/gazebo/example/worlds/pendulum.sdf\\n"\npathlib.Path("config/host.yaml").write_text(host)\npathlib.Path(".env.local").write_text(env)\nprint(host + env, end="")'
@@ -197,8 +197,8 @@ GZ_WORLD=/opt/gazebo/example/worlds/pendulum.sdf
 
 $ just docker build -t stream
 ./script/build.sh "$@"
-{"timestamp":"2026-12-08T11:14:30.994687Z","severity_text":"INFO","severity_number":9,"body":"build_bootstrap","attributes":{"service.name":"build","service.lang":"bash","code.filepath":"/tmp/claude-1000/s/679669791909/scratchpad/codex/rc1-gazebo/clean/.base/dist/script/docker/wrapper/../lib/wrapper.sh","code.lineno":640,"thread.id":"365","display":"First run — bootstrapping..."}}
-ERROR: failed to build: failed to update builder last activity time: open /home/cyc/.docker/buildx/activity/.tmp-rootless2619723092: read-only file system
+{"timestamp":"2026-12-08T11:14:30.994687Z","severity_text":"INFO","severity_number":9,"body":"build_bootstrap","attributes":{"service.name":"build","service.lang":"bash","code.filepath":"[scratch]/s/679669791909/scratchpad/codex/rc1-gazebo/clean/.base/dist/script/docker/wrapper/../lib/wrapper.sh","code.lineno":640,"thread.id":"365","display":"First run — bootstrapping..."}}
+ERROR: failed to build: failed to update builder last activity time: open ~/.docker/buildx/activity/.tmp-rootless2619723092: read-only file system
 error: recipe `build` failed on line 84 with exit code 1
 [exit 1]
 
@@ -209,8 +209,8 @@ Error response from daemon: No such image: ghcr.io/ycpss91255-lab/gazebo_web_vie
 
 $ just docker run -t stream -d
 ./script/run.sh "$@"
- Image cyc/gazebo-clean-64a2fa03:stream pull access denied for cyc/gazebo-clean-64a2fa03, repository does not exist or may require 'docker login'
-failed to update builder last activity time: open /home/cyc/.docker/buildx/activity/.tmp-default4150230305: read-only file system
+ Image local/gazebo-clean-64a2fa03:stream pull access denied for local/gazebo-clean-64a2fa03, repository does not exist or may require 'docker login'
+failed to update builder last activity time: open ~/.docker/buildx/activity/.tmp-default4150230305: read-only file system
 error: recipe `run` failed on line 93 with exit code 1
 [exit 1]
 
@@ -227,7 +227,7 @@ Error response from daemon: No such image: ghcr.io/ycpss91255-lab/gazebo_web_vie
 
 $ just docker build -t stream
 ./script/build.sh "$@"
- Image cyc/gazebo-clean-64a2fa03:stream Building
+ Image local/gazebo-clean-64a2fa03:stream Building
 
 
 
@@ -253,7 +253,7 @@ $ just docker build -t stream
 
 
 
- Image cyc/gazebo-clean-64a2fa03:stream Built
+ Image local/gazebo-clean-64a2fa03:stream Built
 [exit 0]
 
 $ just docker run -t stream -d
@@ -270,8 +270,8 @@ c0a21ab873cf33c38d0c1fb3c55c95027442ea1082f69329d8b6aa31cd14a658
 [exit 0]
 
 $ docker ps -a --filter name=gazebo-clean-64a2fa03 --format \{\{.Names\}\}\ \{\{.Image\}\}\ \{\{.Status\}\}
-cyc-gazebo-clean-64a2fa03-viewer-gazebo-clean-64a2fa03 ghcr.io/ycpss91255-lab/gazebo_web_viewer:0.1.0-rc1 Up Less than a second
-gazebo-clean-64a2fa03-stream-1 cyc/gazebo-clean-64a2fa03:stream Up 6 seconds
+local-gazebo-clean-64a2fa03-viewer-gazebo-clean-64a2fa03 ghcr.io/ycpss91255-lab/gazebo_web_viewer:0.1.0-rc1 Up Less than a second
+gazebo-clean-64a2fa03-stream-1 local/gazebo-clean-64a2fa03:stream Up 6 seconds
 [exit 0]
 
 $ docker image inspect ghcr.io/ycpss91255-lab/gazebo_web_viewer:0.1.0-rc1 --format \{\{json\ .RepoDigests\}\}
@@ -306,8 +306,8 @@ $ just docker stop
  Container gazebo-clean-64a2fa03-stream-1 Stopped
  Container gazebo-clean-64a2fa03-stream-1 Removing
  Container gazebo-clean-64a2fa03-stream-1 Removed
-{"timestamp":"2026-12-08T11:16:58.960882Z","severity_text":"INFO","severity_number":9,"body":"reclaim_scan","attributes":{"service.name":"reclaim","service.lang":"bash","code.filepath":"/tmp/claude-1000/s/679669791909/scratchpad/codex/rc1-gazebo/clean/.base/dist/script/docker/lib/project_reclaim.sh","code.lineno":791,"thread.id":"208","display":"scoped reclaim: 15 labelled network(s); keeping 15 whose checkout still exists, 0 with a container attached, 0 inside the 6h grace window; left alone 0 that record no readable checkout path and 0 whose age could not be read.","scanned":"15","live":"15","attached":"0","young":"0","unattributable":"0","age_unreadable":"0"}}
-{"timestamp":"2026-12-08T11:16:59.571215Z","severity_text":"INFO","severity_number":9,"body":"reclaim_image_scan","attributes":{"service.name":"reclaim","service.lang":"bash","code.filepath":"/tmp/claude-1000/s/679669791909/scratchpad/codex/rc1-gazebo/clean/.base/dist/script/docker/lib/project_reclaim.sh","code.lineno":959,"thread.id":"208","display":"scoped reclaim: 0 labelled build image(s); keeping 0 whose checkout still exists and 0 inside the grace window; left alone 0 that record no readable checkout path.","scanned":"0","live":"0","young":"0","unattributable":"0"}}
+{"timestamp":"2026-12-08T11:16:58.960882Z","severity_text":"INFO","severity_number":9,"body":"reclaim_scan","attributes":{"service.name":"reclaim","service.lang":"bash","code.filepath":"[scratch]/s/679669791909/scratchpad/codex/rc1-gazebo/clean/.base/dist/script/docker/lib/project_reclaim.sh","code.lineno":791,"thread.id":"208","display":"scoped reclaim: 15 labelled network(s); keeping 15 whose checkout still exists, 0 with a container attached, 0 inside the 6h grace window; left alone 0 that record no readable checkout path and 0 whose age could not be read.","scanned":"15","live":"15","attached":"0","young":"0","unattributable":"0","age_unreadable":"0"}}
+{"timestamp":"2026-12-08T11:16:59.571215Z","severity_text":"INFO","severity_number":9,"body":"reclaim_image_scan","attributes":{"service.name":"reclaim","service.lang":"bash","code.filepath":"[scratch]/s/679669791909/scratchpad/codex/rc1-gazebo/clean/.base/dist/script/docker/lib/project_reclaim.sh","code.lineno":959,"thread.id":"208","display":"scoped reclaim: 0 labelled build image(s); keeping 0 whose checkout still exists and 0 inside the grace window; left alone 0 that record no readable checkout path.","scanned":"0","live":"0","young":"0","unattributable":"0"}}
 [exit 0]
 
 $ assert_stopped
@@ -324,8 +324,8 @@ $ just docker run -t stream -d
 [exit 0]
 
 $ list_project
-cyc-gazebo-clean-64a2fa03-viewer-gazebo-clean-64a2fa03 ghcr.io/ycpss91255-lab/gazebo_web_viewer:0.1.0-rc1 Up Less than a second
-gazebo-clean-64a2fa03-stream-1 cyc/gazebo-clean-64a2fa03:stream Up 1 second
+local-gazebo-clean-64a2fa03-viewer-gazebo-clean-64a2fa03 ghcr.io/ycpss91255-lab/gazebo_web_viewer:0.1.0-rc1 Up Less than a second
+gazebo-clean-64a2fa03-stream-1 local/gazebo-clean-64a2fa03:stream Up 1 second
 [exit 0]
 
 $ bash capture.sh camera_bot
@@ -340,8 +340,8 @@ $ just docker stop
  Container gazebo-clean-64a2fa03-stream-1 Stopped
  Container gazebo-clean-64a2fa03-stream-1 Removing
  Container gazebo-clean-64a2fa03-stream-1 Removed
-{"timestamp":"2026-12-08T11:17:22.836692Z","severity_text":"INFO","severity_number":9,"body":"reclaim_scan","attributes":{"service.name":"reclaim","service.lang":"bash","code.filepath":"/tmp/claude-1000/s/679669791909/scratchpad/codex/rc1-gazebo/clean/.base/dist/script/docker/lib/project_reclaim.sh","code.lineno":791,"thread.id":"1787","display":"scoped reclaim: 15 labelled network(s); keeping 15 whose checkout still exists, 0 with a container attached, 0 inside the 6h grace window; left alone 0 that record no readable checkout path and 0 whose age could not be read.","scanned":"15","live":"15","attached":"0","young":"0","unattributable":"0","age_unreadable":"0"}}
-{"timestamp":"2026-12-08T11:17:23.435789Z","severity_text":"INFO","severity_number":9,"body":"reclaim_image_scan","attributes":{"service.name":"reclaim","service.lang":"bash","code.filepath":"/tmp/claude-1000/s/679669791909/scratchpad/codex/rc1-gazebo/clean/.base/dist/script/docker/lib/project_reclaim.sh","code.lineno":959,"thread.id":"1787","display":"scoped reclaim: 0 labelled build image(s); keeping 0 whose checkout still exists and 0 inside the grace window; left alone 0 that record no readable checkout path.","scanned":"0","live":"0","young":"0","unattributable":"0"}}
+{"timestamp":"2026-12-08T11:17:22.836692Z","severity_text":"INFO","severity_number":9,"body":"reclaim_scan","attributes":{"service.name":"reclaim","service.lang":"bash","code.filepath":"[scratch]/s/679669791909/scratchpad/codex/rc1-gazebo/clean/.base/dist/script/docker/lib/project_reclaim.sh","code.lineno":791,"thread.id":"1787","display":"scoped reclaim: 15 labelled network(s); keeping 15 whose checkout still exists, 0 with a container attached, 0 inside the 6h grace window; left alone 0 that record no readable checkout path and 0 whose age could not be read.","scanned":"15","live":"15","attached":"0","young":"0","unattributable":"0","age_unreadable":"0"}}
+{"timestamp":"2026-12-08T11:17:23.435789Z","severity_text":"INFO","severity_number":9,"body":"reclaim_image_scan","attributes":{"service.name":"reclaim","service.lang":"bash","code.filepath":"[scratch]/s/679669791909/scratchpad/codex/rc1-gazebo/clean/.base/dist/script/docker/lib/project_reclaim.sh","code.lineno":959,"thread.id":"1787","display":"scoped reclaim: 0 labelled build image(s); keeping 0 whose checkout still exists and 0 inside the grace window; left alone 0 that record no readable checkout path.","scanned":"0","live":"0","young":"0","unattributable":"0"}}
 [exit 0]
 
 $ assert_stopped
@@ -412,7 +412,7 @@ Error response from daemon: No such image: ghcr.io/ycpss91255-lab/gazebo_web_vie
 
 $ just docker build -t stream
 ./script/build.sh "$@"
- Image cyc/gazebo-clean-64a2fa03:stream Building
+ Image local/gazebo-clean-64a2fa03:stream Building
 
 
 
@@ -544,7 +544,7 @@ $ just docker build -t stream
 
 
 
- Image cyc/gazebo-clean-64a2fa03:stream Built
+ Image local/gazebo-clean-64a2fa03:stream Built
 [exit 0]
 
 $ just docker run -t stream -d
@@ -561,15 +561,15 @@ $ just docker stop
  Container gazebo-clean-64a2fa03-stream-1 Stopped
  Container gazebo-clean-64a2fa03-stream-1 Removing
  Container gazebo-clean-64a2fa03-stream-1 Removed
-{"timestamp":"2026-12-08T11:18:44.359418Z","severity_text":"INFO","severity_number":9,"body":"reclaim_scan","attributes":{"service.name":"reclaim","service.lang":"bash","code.filepath":"/tmp/claude-1000/s/679669791909/scratchpad/codex/rc1-gazebo/clean/.base/dist/script/docker/lib/project_reclaim.sh","code.lineno":791,"thread.id":"68","display":"scoped reclaim: 0 labelled network(s); keeping 0 whose checkout still exists, 0 with a container attached, 0 inside the 6h grace window; left alone 0 that record no readable checkout path and 0 whose age could not be read.","scanned":"0","live":"0","attached":"0","young":"0","unattributable":"0","age_unreadable":"0"}}
-{"timestamp":"2026-12-08T11:18:44.450908Z","severity_text":"INFO","severity_number":9,"body":"reclaim_image_scan","attributes":{"service.name":"reclaim","service.lang":"bash","code.filepath":"/tmp/claude-1000/s/679669791909/scratchpad/codex/rc1-gazebo/clean/.base/dist/script/docker/lib/project_reclaim.sh","code.lineno":959,"thread.id":"68","display":"scoped reclaim: 0 labelled build image(s); keeping 0 whose checkout still exists and 0 inside the grace window; left alone 0 that record no readable checkout path.","scanned":"0","live":"0","young":"0","unattributable":"0"}}
+{"timestamp":"2026-12-08T11:18:44.359418Z","severity_text":"INFO","severity_number":9,"body":"reclaim_scan","attributes":{"service.name":"reclaim","service.lang":"bash","code.filepath":"[scratch]/s/679669791909/scratchpad/codex/rc1-gazebo/clean/.base/dist/script/docker/lib/project_reclaim.sh","code.lineno":791,"thread.id":"68","display":"scoped reclaim: 0 labelled network(s); keeping 0 whose checkout still exists, 0 with a container attached, 0 inside the 6h grace window; left alone 0 that record no readable checkout path and 0 whose age could not be read.","scanned":"0","live":"0","attached":"0","young":"0","unattributable":"0","age_unreadable":"0"}}
+{"timestamp":"2026-12-08T11:18:44.450908Z","severity_text":"INFO","severity_number":9,"body":"reclaim_image_scan","attributes":{"service.name":"reclaim","service.lang":"bash","code.filepath":"[scratch]/s/679669791909/scratchpad/codex/rc1-gazebo/clean/.base/dist/script/docker/lib/project_reclaim.sh","code.lineno":959,"thread.id":"68","display":"scoped reclaim: 0 labelled build image(s); keeping 0 whose checkout still exists and 0 inside the grace window; left alone 0 that record no readable checkout path.","scanned":"0","live":"0","young":"0","unattributable":"0"}}
 [exit 0]
 
 $ docker ps -a --filter name=gazebo-clean-64a2fa03 --format \{\{.Names\}\}\ \{\{.Image\}\}\ \{\{.Status\}\}
 [exit 0]
 
-$ docker image rm cyc/gazebo-clean-64a2fa03:stream ghcr.io/ycpss91255-lab/gazebo_web_viewer:0.1.0-rc1
-Untagged: cyc/gazebo-clean-64a2fa03:stream
+$ docker image rm local/gazebo-clean-64a2fa03:stream ghcr.io/ycpss91255-lab/gazebo_web_viewer:0.1.0-rc1
+Untagged: local/gazebo-clean-64a2fa03:stream
 Deleted: sha256:88e6747955b62aa701c50e7b6955495750b30a6c7581ba7c98bbac0a42365c3b
 Error response from daemon: No such image: ghcr.io/ycpss91255-lab/gazebo_web_viewer:0.1.0-rc1
 [exit 1]
@@ -578,8 +578,8 @@ Error response from daemon: No such image: ghcr.io/ycpss91255-lab/gazebo_web_vie
 ### Rootless test image cleanup
 
 ```text
-$ docker image rm cyc/gazebo-clean-64a2fa03:stream ghcr.io/ycpss91255-lab/gazebo_web_viewer:0.1.0-rc1
-Untagged: cyc/gazebo-clean-64a2fa03:stream
+$ docker image rm local/gazebo-clean-64a2fa03:stream ghcr.io/ycpss91255-lab/gazebo_web_viewer:0.1.0-rc1
+Untagged: local/gazebo-clean-64a2fa03:stream
 Deleted: sha256:b1def607f5285f6aa82f295ed0058fbb4f0d3458e6fd945821f59380f43ec899
 Untagged: ghcr.io/ycpss91255-lab/gazebo_web_viewer:0.1.0-rc1
 Deleted: sha256:2cf4e5fe5f7d7f7a2d8fce52b332d52604a0c36c074d564f06330b9536347725

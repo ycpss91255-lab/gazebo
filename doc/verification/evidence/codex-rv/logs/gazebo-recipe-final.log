@@ -4,7 +4,7 @@
 {"timestamp":"2026-12-08T02:24:16.438711Z","severity_text":"INFO","severity_number":9,"body":"config_components_provisioned","attributes":{"service.name":"setup","service.lang":"bash","code.filepath":"[local path not retained]","code.lineno":1018,"thread.id":"28","display":"[setup] config components provisioned (dev bind-mount / deploy bake): gazebo shell","count":"2"}}
 {"timestamp":"2026-12-08T02:24:16.699468Z","severity_text":"WARN","severity_number":13,"body":"config_files_unprovisioned","attributes":{"service.name":"setup","service.lang":"bash","code.filepath":"[local path not retained]","code.lineno":1033,"thread.id":"28","display":"[setup] these files sit directly under [local path not retained] and are provisioned by NEITHER half of the config channel (it works per component directory): host.yaml.example. Move them under config/<component>/ to have them bind-mounted in development and baked at deploy.","count":"1"}}
 {"timestamp":"2026-12-08T02:24:16.113437Z","severity_text":"INFO","severity_number":9,"body":"env_regenerated","attributes":{"service.name":"setup","service.lang":"bash","code.filepath":"[local path not retained]","code.lineno":2516,"thread.id":"28","display":".env / .env.generated / compose.yaml updated"}}
-[setup] USER=cyc (1000:1000)  GPU=false/auto  GUI=false/off  IMAGE=gazebo-repo-root-cc96e739  WS=[local path not retained]
+[setup] USER=user (1000:1000)  GPU=false/auto  GUI=false/off  IMAGE=gazebo-repo-root-cc96e739  WS=[local path not retained]
 [run] ────────────────────────────────────────────────────────────
 [run] Files
 [run]   setup.toml   : [local path not retained]
@@ -12,15 +12,15 @@
 [run]   .env         : [local path not retained]
 [run]   compose.yaml : [local path not retained]
 [run] Identity
-[run]   user         : cyc (uid=1000)  group=cyc (gid=1000)
+[run]   user         : user (uid=1000)  group=user (gid=1000)
 [run]   hardware     : x86_64
-[run]   image / tag  : cyc/gazebo-repo-root-cc96e739
+[run]   image / tag  : local/gazebo-repo-root-cc96e739
 [run]   project      : gazebo-repo-root-cc96e739
 [run]   workspace    : [local path not retained]
 [run] Variables
-[run]   ${USER_NAME} = cyc
+[run]   ${USER_NAME} = user
 [run]   ${USER_UID}  = 1000
-[run]   ${USER_GROUP} = cyc
+[run]   ${USER_GROUP} = user
 [run]   ${USER_GID}  = 1000
 [run]   ${WS_PATH}   = [local path not retained]
 [run] setup.toml
@@ -107,7 +107,7 @@ Scene recipe passed in repo-root layout
 {"timestamp":"2026-12-08T02:25:00.643601Z","severity_text":"INFO","severity_number":9,"body":"config_components_provisioned","attributes":{"service.name":"setup","service.lang":"bash","code.filepath":"[local path not retained]","code.lineno":1018,"thread.id":"2975","display":"[setup] config components provisioned (dev bind-mount / deploy bake): gazebo shell","count":"2"}}
 {"timestamp":"2026-12-08T02:25:00.660870Z","severity_text":"WARN","severity_number":13,"body":"config_files_unprovisioned","attributes":{"service.name":"setup","service.lang":"bash","code.filepath":"[local path not retained]","code.lineno":1033,"thread.id":"2975","display":"[setup] these files sit directly under [local path not retained] and are provisioned by NEITHER half of the config channel (it works per component directory): host.yaml.example. Move them under config/<component>/ to have them bind-mounted in development and baked at deploy.","count":"1"}}
 {"timestamp":"2026-12-08T02:25:00.692116Z","severity_text":"INFO","severity_number":9,"body":"env_regenerated","attributes":{"service.name":"setup","service.lang":"bash","code.filepath":"[local path not retained]","code.lineno":2516,"thread.id":"2975","display":".env / .env.generated / compose.yaml updated"}}
-[setup] USER=cyc (1000:1000)  GPU=false/auto  GUI=false/off  IMAGE=gazebo-9da8f7c2  WS=[local path not retained]
+[setup] USER=user (1000:1000)  GPU=false/auto  GUI=false/off  IMAGE=gazebo-9da8f7c2  WS=[local path not retained]
 [run] ────────────────────────────────────────────────────────────
 [run] Files
 [run]   setup.toml   : [local path not retained]
@@ -115,15 +115,15 @@ Scene recipe passed in repo-root layout
 [run]   .env         : [local path not retained]
 [run]   compose.yaml : [local path not retained]
 [run] Identity
-[run]   user         : cyc (uid=1000)  group=cyc (gid=1000)
+[run]   user         : user (uid=1000)  group=user (gid=1000)
 [run]   hardware     : x86_64
-[run]   image / tag  : cyc/gazebo-9da8f7c2
+[run]   image / tag  : local/gazebo-9da8f7c2
 [run]   project      : gazebo-9da8f7c2
 [run]   workspace    : [local path not retained]
 [run] Variables
-[run]   ${USER_NAME} = cyc
+[run]   ${USER_NAME} = user
 [run]   ${USER_UID}  = 1000
-[run]   ${USER_GROUP} = cyc
+[run]   ${USER_GROUP} = user
 [run]   ${USER_GID}  = 1000
 [run]   ${WS_PATH}   = [local path not retained]
 [run] setup.toml

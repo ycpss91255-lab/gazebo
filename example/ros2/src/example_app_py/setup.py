@@ -1,4 +1,4 @@
-# Copyright 2026 cyc
+# Copyright 2026 ycpss91255
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -30,8 +30,8 @@ setup(
     ],
     install_requires=['setuptools'],
     zip_safe=True,
-    maintainer='cyc',
-    maintainer_email='ycpss91255@gmail.com',
+    maintainer='ycpss91255',
+    maintainer_email='54975526+ycpss91255@users.noreply.github.com',
     description=(
         'App-side ament_python template for the base-repo ROS 2 example: a '
         'camera subscriber and a /cmd_vel publisher.'

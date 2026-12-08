@@ -2,7 +2,7 @@
 {"timestamp":"2026-12-08T02:24:16.637371Z","severity_text":"INFO","severity_number":9,"body":"config_components_absent","attributes":{"service.name":"setup","service.lang":"bash","code.filepath":"[local path not retained]","code.lineno":1022,"thread.id":"25","display":"[setup] no config/<component>/ directory under [local path not retained]; nothing is bind-mounted in development or baked at deploy."}}
 {"timestamp":"2026-12-08T02:24:16.659474Z","severity_text":"WARN","severity_number":13,"body":"config_files_unprovisioned","attributes":{"service.name":"setup","service.lang":"bash","code.filepath":"[local path not retained]","code.lineno":1033,"thread.id":"25","display":"[setup] these files sit directly under [local path not retained] and are provisioned by NEITHER half of the config channel (it works per component directory): host.yaml.example serve.json. Move them under config/<component>/ to have them bind-mounted in development and baked at deploy.","count":"2"}}
 {"timestamp":"2026-12-08T02:24:16.699537Z","severity_text":"INFO","severity_number":9,"body":"env_regenerated","attributes":{"service.name":"setup","service.lang":"bash","code.filepath":"[local path not retained]","code.lineno":2516,"thread.id":"25","display":".env / .env.generated / compose.yaml updated"}}
-[setup] USER=cyc (1000:1000)  GPU=false/off  GUI=false/off  IMAGE=gazebo_web_viewer  WS=[local path not retained]
+[setup] USER=user (1000:1000)  GPU=false/off  GUI=false/off  IMAGE=gazebo_web_viewer  WS=[local path not retained]
 [build] ────────────────────────────────────────────────────────────
 [build] Files
 [build]   setup.toml   : [local path not retained]
@@ -10,15 +10,15 @@
 [build]   .env         : [local path not retained]
 [build]   compose.yaml : [local path not retained]
 [build] Identity
-[build]   user         : cyc (uid=1000)  group=cyc (gid=1000)
+[build]   user         : user (uid=1000)  group=user (gid=1000)
 [build]   hardware     : x86_64
-[build]   image / tag  : cyc/gazebo_web_viewer
+[build]   image / tag  : local/gazebo_web_viewer
 [build]   project      : gz-viewer-runtime-3-4710
 [build]   workspace    : [local path not retained]
 [build] Variables
-[build]   ${USER_NAME} = cyc
+[build]   ${USER_NAME} = user
 [build]   ${USER_UID}  = 1000
-[build]   ${USER_GROUP} = cyc
+[build]   ${USER_GROUP} = user
 [build]   ${USER_GID}  = 1000
 [build]   ${WS_PATH}   = [local path not retained]
 [build] setup.toml
@@ -67,7 +67,7 @@
 [build]   TZ=Asia/Taipei  apt_ubuntu=tw.archive.ubuntu.com  apt_debian=mirror.twds.com.tw
 [build] Customize: just docker setup-tui  |  just docker build --setup  |  edit setup.toml
 [build] ────────────────────────────────────────────────────────────
- Image cyc/gazebo_web_viewer:runtime Building
+ Image local/gazebo_web_viewer:runtime Building
 #1 [internal] load local bake definitions
 #1 reading from stdin 877B done
 #1 DONE 0.0s
@@ -92,13 +92,13 @@
 #6 transferring context: 143.48kB 0.0s done
 #6 DONE 0.0s
 
-#7 [devel-base 4/6] COPY --chown=cyc:cyc packages/gz-core/package.json packages/gz-core/
+#7 [devel-base 4/6] COPY --chown=user:user packages/gz-core/package.json packages/gz-core/
 #7 CACHED
 
 #8 [server-deps 1/3] WORKDIR /server
 #8 CACHED
 
-#9 [runtime 2/8] COPY --from=scene-build --chown=cyc:cyc /src/apps/scene-only/dist /app/dist
+#9 [runtime 2/8] COPY --from=scene-build --chown=user:user /src/apps/scene-only/dist /app/dist
 #9 CACHED
 
 #10 [devel-base 1/6] WORKDIR /src
@@ -125,7 +125,7 @@
 #17 [scene-build 4/4] RUN npm run build     && bash script/ci/prepare-dist.sh apps/scene-only/dist /src/templates
 #17 CACHED
 
-#18 [devel-base 2/6] RUN chown "cyc:cyc" /src
+#18 [devel-base 2/6] RUN chown "user:user" /src
 #18 CACHED
 
 #19 [runtime 4/8] COPY script/read-host-config.mjs /app/script/
@@ -140,22 +140,22 @@
 #22 [runtime 3/8] COPY --from=scene-build /src/templates /app/templates
 #22 CACHED
 
-#23 [devel-base 3/6] COPY --chown=cyc:cyc package.json package-lock.json ./
+#23 [devel-base 3/6] COPY --chown=user:user package.json package-lock.json ./
 #23 CACHED
 
-#24 [scene-build 2/4] COPY --chown=cyc:cyc apps/scene-only apps/scene-only
+#24 [scene-build 2/4] COPY --chown=user:user apps/scene-only apps/scene-only
 #24 CACHED
 
 #25 [runtime 7/8] COPY --chmod=0755 .base/dist/script/docker/runtime/ /usr/local/lib/base/
 #25 CACHED
 
-#26 [devel-base 5/6] COPY --chown=cyc:cyc apps/scene-only/package.json apps/scene-only/
+#26 [devel-base 5/6] COPY --chown=user:user apps/scene-only/package.json apps/scene-only/
 #26 CACHED
 
-#27 [sys 2/3] RUN groupmod -n "cyc" -g "1000" node     && usermod -l "cyc" -u "1000" -g "cyc" -d "[local path not retained]" -m node     && install -d -o "cyc" -g "cyc" "[local path not retained]"
+#27 [sys 2/3] RUN groupmod -n "user" -g "1000" node     && usermod -l "user" -u "1000" -g "user" -d "[local path not retained]" -m node     && install -d -o "user" -g "user" "[local path not retained]"
 #27 CACHED
 
-#28 [scene-build 1/4] COPY --chown=cyc:cyc packages/gz-core packages/gz-core
+#28 [scene-build 1/4] COPY --chown=user:user packages/gz-core packages/gz-core
 #28 CACHED
 
 #29 [runtime 8/8] RUN rm -rf /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack
@@ -168,13 +168,13 @@
 #30 exporting attestation manifest sha256:76f0e813d6fcbf8eeb067578b456fb8d1bb67975021fdf2868e6ec57adfd0367 0.0s done
 #30 exporting manifest list sha256:ae2f850701065b47e0643a49b405469dcb8e24001d12a0265b3a68d3c37b9aba
 #30 exporting manifest list sha256:ae2f850701065b47e0643a49b405469dcb8e24001d12a0265b3a68d3c37b9aba 0.0s done
-#30 naming to docker.io/cyc/gazebo_web_viewer:runtime done
-#30 unpacking to docker.io/cyc/gazebo_web_viewer:runtime done
+#30 naming to docker.io/local/gazebo_web_viewer:runtime done
+#30 unpacking to docker.io/local/gazebo_web_viewer:runtime done
 #30 DONE 0.2s
 
 #31 resolving provenance for metadata file
 #31 DONE 0.0s
- Image cyc/gazebo_web_viewer:runtime Built
+ Image local/gazebo_web_viewer:runtime Built
 {"timestamp":"2026-12-08T02:24:41.122891Z","severity_text":"INFO","severity_number":9,"body":"build_prune_displaced","attributes":{"service.name":"build","service.lang":"bash","code.filepath":"./script/build.sh","code.lineno":1100,"thread.id":"1697","display":"pruning displaced predecessor 54984392b6dd","image_id":"54984392b6dd"}}
 [run] ────────────────────────────────────────────────────────────
 [run] Files
@@ -183,15 +183,15 @@
 [run]   .env         : [local path not retained]
 [run]   compose.yaml : [local path not retained]
 [run] Identity
-[run]   user         : cyc (uid=1000)  group=cyc (gid=1000)
+[run]   user         : user (uid=1000)  group=user (gid=1000)
 [run]   hardware     : x86_64
-[run]   image / tag  : cyc/gazebo_web_viewer
+[run]   image / tag  : local/gazebo_web_viewer
 [run]   project      : gz-viewer-runtime-3-4710
 [run]   workspace    : [local path not retained]
 [run] Variables
-[run]   ${USER_NAME} = cyc
+[run]   ${USER_NAME} = user
 [run]   ${USER_UID}  = 1000
-[run]   ${USER_GROUP} = cyc
+[run]   ${USER_GROUP} = user
 [run]   ${USER_GID}  = 1000
 [run]   ${WS_PATH}   = [local path not retained]
 [run] setup.toml

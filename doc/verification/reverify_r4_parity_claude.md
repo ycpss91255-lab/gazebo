@@ -74,4 +74,4 @@ I built the images locally from these SHAs with the label `owner=claude-r4verify
 
 ## Cleanup
 
-I removed only resources labelled `owner=claude-r4verify`, the two wrapper image tags I created (`cyc/gazebo-gz-wrap-3cb1d442:stream` and `cyc/mujoco-mj-wrap-9e023b627a3c:stream`, both tags of my labelled images), and my git worktrees. The compose stacks were already removed by `stop.sh`. Afterwards I checked for leftover networks and volumes from both wrapper projects and for new toml-bridge or test-tools images. There were none.
+I removed only resources labelled `owner=claude-r4verify`, the two wrapper image tags I created (`local/gazebo-gz-wrap-3cb1d442:stream` and `local/mujoco-mj-wrap-9e023b627a3c:stream`, both tags of my labelled images), and my git worktrees. The compose stacks were already removed by `stop.sh`. Afterwards I checked for leftover networks and volumes from both wrapper projects and for new toml-bridge or test-tools images. There were none.

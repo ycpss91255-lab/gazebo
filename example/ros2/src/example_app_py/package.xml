@@ -9,7 +9,7 @@
     subscriber and a /cmd_vel publisher. Copy this package, rename it, and
     replace the node bodies with your application logic.
   </description>
-  <maintainer email="ycpss91255@gmail.com">cyc</maintainer>
+  <maintainer email="54975526+ycpss91255@users.noreply.github.com">ycpss91255</maintainer>
   <license>Apache-2.0</license>
 
   <depend>rclpy</depend>
