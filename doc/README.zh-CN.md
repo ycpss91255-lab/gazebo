@@ -132,6 +132,8 @@ path = "/dev/video0:/dev/video0"
 
 运行 `just docker build -t test` 进行构建检查，运行 `bash script/ci/stream_smoke.sh` 进行 WebSocket 集成测试。参见 [TEST.md](test/TEST.md) 和[组织设置](ORG_SETUP.md)。
 
+运行 `bash script/ci/gui_runtime.sh`，确认 Gazebo 在 Xvfb 下使用软件 OpenGL 渲染摆锤场景。脚本会将 GUI 截图和日志保存到 `.demo-artifacts/gui-runtime/`。CI 会将这些文件上传为 `gazebo-gui-runtime` 构建产物。
+
 <a name="pr-checklist"></a>
 
 ## PR 检查清单
