@@ -141,6 +141,12 @@ path = "/dev/video0:/dev/video0"
 
 运行 `bash script/ci/gui_runtime.sh`，确认 Gazebo 在 Xvfb 下使用软件 OpenGL 渲染摆锤场景。脚本会将 GUI 截图和日志保存到 `.demo-artifacts/gui-runtime/`。CI 会将这些文件上传为 `gazebo-gui-runtime` 构建产物。
 
+安装 Python 3、pytest、NumPy 和 PyYAML 后，即可在本地运行检查。
+`./script/test --changed` 会根据与 `origin/main` 的共同祖先之间的差异（含未提交的改动）选择检查，`./script/test --all` 则运行所有本地检查。可设置 `GZ_TEST_BASE` 来指定其他比较基准。
+命令会列出选定的分组，并在本地运行 Python 单元测试与 README 检查。构建、Bats 与集成测试由 CI 运行。
+
+运行 `git config core.hooksPath .githooks` 可启用可选的 pre-push hook。它会在临时工作树中对即将推送的提交运行 `script/test --changed`。
+
 <a name="pr-checklist"></a>
 
 ## PR 检查清单

@@ -141,6 +141,12 @@ path = "/dev/video0:/dev/video0"
 
 執行 `bash script/ci/gui_runtime.sh`，確認 Gazebo 在 Xvfb 下使用軟體 OpenGL 渲染擺錘場景。指令會將 GUI 截圖及日誌存到 `.demo-artifacts/gui-runtime/`。CI 會將這些檔案上傳為 `gazebo-gui-runtime` 成品。
 
+安裝 Python 3、pytest、NumPy 和 PyYAML 後，即可在本機執行檢查。
+`./script/test --changed` 會依與 `origin/main` 的共同祖先之間的差異（含未提交的變更）選擇檢查，`./script/test --all` 則執行所有本機檢查。可設定 `GZ_TEST_BASE` 以指定其他比較基準。
+指令會列出選定的群組，並在本機執行 Python 單元測試與 README 檢查。建置、Bats 與整合測試由 CI 執行。
+
+執行 `git config core.hooksPath .githooks` 可啟用選用的 pre-push hook。它會在暫存工作樹中對即將推送的提交執行 `script/test --changed`。
+
 <a name="pr-checklist"></a>
 
 ## PR 檢查清單

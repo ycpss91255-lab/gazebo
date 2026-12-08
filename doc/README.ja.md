@@ -148,6 +148,12 @@ path = "/dev/video0:/dev/video0"
 
 `bash script/ci/gui_runtime.sh` を実行すると、Gazebo が Xvfb 上でソフトウェア OpenGL を使って振り子のワールドを描画できることを確認できます。GUI のスクリーンショットとログは `.demo-artifacts/gui-runtime/` に保存され、CI では `gazebo-gui-runtime` アーティファクトとしてアップロードされます。
 
+ローカルで検査を実行するには Python 3、pytest、NumPy、PyYAML をインストールします。
+`./script/test --changed` は `origin/main` との共通祖先からの差分（未コミットの変更も含む）に応じて検査を選択し、`./script/test --all` はローカルで実行できる検査をすべて実行します。`GZ_TEST_BASE` で比較対象を指定できます。
+コマンドは選択したグループを表示し、Python の単体テストと README の検査をローカルで実行します。ビルド、Bats、統合テストは CI で実行します。
+
+任意の pre-push フックを有効にするには `git config core.hooksPath .githooks` を実行します。フックは一時的なワークツリーで、プッシュ対象のコミットに対して `script/test --changed` を実行します。
+
 <a name="pr-checklist"></a>
 
 ## PR チェックリスト

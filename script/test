@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if [[ $# != 1 || ( $1 != --changed && $1 != --all ) ]]; then
+  echo "usage: script/test --changed | --all" >&2
+  exit 2
+fi
+
+cd "$(git rev-parse --show-toplevel)"
+case "$1" in
+  --changed)
+    base=$(git merge-base "${GZ_TEST_BASE:-origin/main}" HEAD)
+    git diff --check "$base" --
+    selected=$(
+      { git diff --no-renames --name-only -z "$base" -- &&
+        git ls-files --others --exclude-standard -z; } |
+        EVENT_NAME=pull_request python3 script/ci/changed_groups.py --stdin --groups-only
+    )
+    ;;
+  --all)
+    selected=$(EVENT_NAME=push python3 script/ci/changed_groups.py --groups-only)
+    ;;
+esac
+
+printf 'Selected CI groups: %s\n' "$selected"
+IFS=, read -ra groups <<< "$selected"
+for group in "${groups[@]}"; do
+  case "$group" in
+    unit) bash script/ci/unit.sh ;;
+    docs) bash script/ci/docs.sh ;;
+    *) printf '%s runs in CI\n' "$group" ;;
+  esac
+done
