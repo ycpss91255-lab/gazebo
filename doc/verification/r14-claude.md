@@ -48,7 +48,7 @@ Hosts: core.cyc-nuc-001 (Gazebo), core.cyc-nuc-002 (MuJoCo). Browser: Playwright
 | Viewer pull failure | FIXED: rc 1, both images named, no container left | FIXED: rc 1, stream stopped (Exited 143); the stopped container stays until `just docker stop` | |
 | Pendulum framing | FIXED: swing clearly visible | FIXED | |
 | warehouse_pushback driven by `/cmd_vel` | FIXED: robot y −1.150 → −0.080 m, pallet_0 +0.140 m | FIXED: robot 2.847 m, floor pallet x 1.45 → 3.425 m; requires `MJ_IO_PLUGIN=mjviz.ros:setup_ros`, documented only in `example/README.md` | |
-| Physics re-run (A-212, B-218, D1, load, planar `/cmd_vel`, C-221 artic) | PASS, measurement blocks bit-identical to committed | PASS, identical apart from timestamps | B-218 brackets still sit 5–7.5 % below √(2μgL) and pass only on the 10 % tolerance |
+| Physics re-run (A-212, B-218, D1, load, planar `/cmd_vel`, C-221 artic) | PASS, measurement blocks bit-identical to committed | PASS, identical apart from timestamps | B-218 carried/failed brackets sit below √(2μgL) = 2.078 / 3.285 m/s: Gazebo [1.974, 2.026] and [3.039, 3.121] (2.5–7.5 % low), MuJoCo [1.922, 1.974] and [3.039, 3.121] (5–7.5 % low); both pass only on the 10 % tolerance |
 | `record_demo` 60 fps | FIXED: 60/1, every frame distinct | FIXED; REPRODUCE §3 `--video` commands fail without `imageio_ffmpeg` in the image | |
 | Low distinct-fps clips | static/slow scene + mpdecimate threshold, **not dropped frames** | same, with hardware WebGL; **SwiftShader does drop frames** (31–42 rAF/s vs 58 states/s) | see "Low distinct-frame clips" below |
 | SIM_DIFFERENCES.md | byte-identical in all three repos (sha256 `e61300ee…`), 101 pinned links resolve | | **incomplete/inaccurate**: D1 rows mis-aligned, MuJoCo planar `/cmd_vel` missing, uncovered Isaac items absent, sync check not enforced |
@@ -93,7 +93,7 @@ MuJoCo warehouse_pushback, hardware WebGL:
 
 ### Safety finding: default ROS/Gazebo isolation
 
-On both NUCs, `/cmd_vel` traffic crossed between unrelated stacks on the shared subnet. On core.cyc-nuc-001 the warehouse robot had already been driven (y = −0.086 m, pallet_0 at 0.634 m) before I published anything; on core.cyc-nuc-002 a foreign `ros_gz_bridge` subscriber appeared on `/cmd_vel`, so my first 6 s publish on domain 0 probably reached another machine's Gazebo robot. The stream containers run with `ROS_DOMAIN_ID` unset (0), `ROS_AUTOMATIC_DISCOVERY_RANGE=SUBNET` and no `GZ_PARTITION`; `checkout_identity.sh isolate` only isolates image and project names. After setting a private domain and partition no foreign motion appeared. Fix: have `isolate` write a unique `ROS_DOMAIN_ID`/`GZ_PARTITION` (or `ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST`) into `.env.local`, and say so in the quick start and in the example drive commands.
+On both NUCs, `/cmd_vel` traffic crossed between unrelated stacks on the shared subnet. On core.cyc-nuc-001 the warehouse robot had already been driven (y = −0.086 m, pallet_0 at 0.634 m) before I published anything; on core.cyc-nuc-002 a foreign `ros_gz_bridge` subscriber appeared on `/cmd_vel`, so my first 6 s publish on domain 0 probably reached another machine's Gazebo robot. Source: both sims run the container on the host network (`setup.toml` `[network] mode = "host"`, gazebo line 133, mujoco line 35), and no file in either repo sets a default `ROS_DOMAIN_ID`, `ROS_AUTOMATIC_DISCOVERY_RANGE` or `GZ_PARTITION` (in the running stream containers they were unset/0, SUBNET and unset). gazebo `README.md:51` asks for a distinct partition and domain only for multiple instances; the mujoco ROS example uses a fixed `ROS_DOMAIN_ID=37`. `checkout_identity.sh isolate` only isolates image and project names. Any warehouse evidence recorded on this shared network around the same time (including other verifiers' runs) may have been driven by a foreign publisher and should be cross-checked. After setting a private domain and partition no foreign motion appeared. Fix: have `isolate` write a unique `ROS_DOMAIN_ID`/`GZ_PARTITION` (or `ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST`) into `.env.local`, and say so in the quick start and in the example drive commands.
 
 ### R11 gaps, re-checked
 
@@ -120,6 +120,12 @@ On both NUCs, `/cmd_vel` traffic crossed between unrelated stacks on the shared 
 | 19 | A-212/D1 time series in result JSON; load `payload_gap` metric; experiments in CI; mujoco integration tests; Model B wheel | STILL OPEN | result JSON, ci.yaml |
 | 20 | Codex: Isaac B-218 pitch, aligned D1 traces, timed planar trajectory | STILL OPEN (no new Isaac runs) | isaac_physics_test |
 | 21 | Process: PRs without issue, non-60 fps screen PRs | FIXED for all PRs since R11, except mujoco_physics_test #64 without video | PR audit |
+| 22 | Codex: host override, two isolated instances and stop in the published-image integration job | STILL OPEN: `stream_visual_e2e.sh` runs one instance with the pinned image | source read |
+| 23 | Codex: per-example canvas/state checks in CI (camera_bot, warehouse actuation) | STILL OPEN: CI visual e2e uses the pendulum only; warehouse actuation checked only in PR evidence and here | source read |
+| 24 | Codex: D1-viz media paired with simulation timestamps | PARTIAL: law clips now render one frame per 1/60 s of simulated time with an on-screen sim-time HUD; no separate timestamp track | physics clips |
+| 25 | Claude: MuJoCo D1 back-off at k = 1e7 noise-dominated | STILL OPEN: contact back-off 0.000607 mm vs predicted 0.000499 mm (+22 %), passes via the absolute allowance | MuJoCo `D1.json` |
+| 26 | Claude: PR #52 cites Harmonic "8.15.0" | not a repo defect; repo docs and results say gz-sim 8.11.0 (re-run: 8.11.0 / gz-physics 7.6.0) | result JSON |
+| 27 | Claude: MuJoCo viewer checker floor texture and one 404 per page load | STILL OPEN: no viewer code change since R11 except the release gate (no builtin-texture support in `apps/`/`packages/`); not re-checked visually | git log, source read |
 
 No gap was found REGRESSED.
 
