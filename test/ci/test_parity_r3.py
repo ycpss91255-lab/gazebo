@@ -1,0 +1,128 @@
+import base64
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+
+import numpy as np
+import pytest
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / 'framework'))
+
+
+@pytest.mark.parametrize('nested', [False, True], ids=['repo-root', 'workspace-src'])
+def test_scene_recipe_workspace_layout(tmp_path, nested):
+    if not shutil.which('just'):
+        pytest.skip('just is exercised by the live CI recipe test')
+    repo = tmp_path / 'src/gazebo' if nested else tmp_path
+    (repo / 'script/local/run').mkdir(parents=True)
+    shutil.copy(ROOT / 'script/local/run/justfile.run', repo / 'script/local/run')
+    if (ROOT / 'script/exec_scene.sh').exists():
+        shutil.copy(ROOT / 'script/exec_scene.sh', repo / 'script')
+    wrapper = repo / 'script/exec.sh'
+    wrapper.write_text(
+        '#!/bin/bash\nshift 2\n'
+        'while [[ "$1" == -- || "$1" == -T ]]; do shift; done\n'
+        'cd "$TEST_WORKSPACE"\nexec "$@"\n')
+    wrapper.chmod(0o755)
+    (repo / 'script/run_scene.sh').write_text('printf "%s\\n" "$PWD" "$@"\n')
+    result = subprocess.run(
+        ['just', '-f', 'script/local/run/justfile.run', 'scene', 'some world.sdf'],
+        cwd=repo, env=dict(os.environ, TEST_WORKSPACE=str(tmp_path), GZ_SCENE_STAGE='stream'),
+        capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.splitlines() == [str(repo), '--stage', 'stream', 'some world.sdf']
+
+
+def test_portable_visibility_golden(tmp_path):
+    from gz_devkit.scene import build_world
+
+    model = tmp_path / 'crate.sdf'
+    model.write_text('<sdf version="1.9"><model name="crate"><link name="body">'
+                     '<visual name="skin"/><collision name="solid"/>'
+                     '</link></model></sdf>')
+    scene = {'objects': [
+        {'model': 'crate.sdf', 'name': 'hidden', 'spawn_overrides': {'visible': False}},
+        {'model': 'crate.sdf', 'name': 'shown', 'spawn_overrides': {'visible': True}},
+    ]}
+    world = build_world(scene, [tmp_path])
+    hidden = world.find("world/model[@name='hidden']")
+    assert hidden is not None
+    assert hidden.find('link/visual') is None
+    assert hidden.find('link/collision').attrib == {'name': 'solid'}
+    assert world.findtext('world/include/name') == 'shown'
+    assert '<visual' in model.read_text()
+
+
+@pytest.mark.parametrize('override', [{'mass': 1}, {'visible': 'false'}, []])
+def test_reject_invalid_spawn_overrides(tmp_path, override):
+    from gz_devkit.scene import build_world
+
+    (tmp_path / 'crate.sdf').touch()
+    with pytest.raises(ValueError, match='spawn_overrides'):
+        build_world({'objects': [{'model': 'crate.sdf', 'spawn_overrides': override}]}, [tmp_path])
+
+
+def frame(kind, message):
+    from gz_devkit.output import setup_output
+    from gz_devkit.transport import decode
+
+    frames = []
+    output = setup_output(cameras=[('sensor', kind, lambda: decode(kind, message))])
+    output.register(frames.append)
+    output.step(2.0)
+    assert [(item.name, item.kind, item.stamp) for item in frames] == [('sensor', kind, 2.0)]
+    return frames[0].data
+
+
+def test_depth_frame_contract():
+    # Native Image has byte strides. The fourth float of each row is padding.
+    data = np.array([[1, np.inf, 3, 99], [4, 5, 6, 99]], dtype='<f4')
+    depth = frame('depth', dict(width=3, height=2, step=16, pixelFormatType='R_FLOAT32',
+                                data=base64.b64encode(data.tobytes()).decode()))
+    assert depth.shape == (2, 3) and depth.dtype == np.float32 and depth.flags.c_contiguous
+    np.testing.assert_array_equal(depth, [[1, np.inf, 3], [4, 5, 6]])
+
+
+def test_imu_frame_contract():
+    imu = frame('imu', {'linearAcceleration': {'x': 1, 'z': 3},
+                        'angularVelocity': {'y': -2},
+                        'orientation': {'x': 0.6, 'w': 0.8}})
+    assert imu == {'lin_acc': [1., 0., 3.], 'ang_vel': [0., -2., 0.],
+                   'orientation': [0.8, 0.6, 0., 0.]}
+    assert all(type(value) is float for vector in imu.values() for value in vector)
+
+
+@pytest.fixture
+def scan_message():
+    return {'count': 2, 'angleMin': 0, 'angleStep': np.pi / 2, 'rangeMin': 0.1,
+            'rangeMax': 9., 'ranges': [2., 'Infinity', '-Infinity', 3.],
+            'verticalAngleMin': 0, 'verticalAngleStep': np.pi / 6}
+
+
+def test_lidar_2d_frame_contract(scan_message):
+    scan = frame('lidar_2d', scan_message)
+    for vector in scan.values():
+        assert vector.shape == (2,) and vector.dtype == np.float32
+    np.testing.assert_allclose(scan['angles'], [0, np.pi / 2])
+    np.testing.assert_allclose(scan['ranges'], [0.1, 3.])
+
+
+def test_lidar_3d_frame_contract(scan_message):
+    points = frame('lidar_3d', scan_message)
+    assert points.shape == (2, 3) and points.dtype == np.float32 and points.flags.c_contiguous
+    np.testing.assert_allclose(points, [[2, 0, 0], [0, 3 * np.sqrt(3) / 2, 1.5]], atol=1e-6)
+
+
+def test_unit_floor_counts_distinct_functions(tmp_path):
+    pytest_stub = tmp_path / 'python3'
+    pytest_stub.write_text('#!/bin/bash\nif [[ "$*" == *--collect-only* ]]; then\n'
+                           'for i in {1..200}; do echo "test_many.py::test_one[$i]"; done\nfi\n')
+    pytest_stub.chmod(0o755)
+    result = subprocess.run(['bash', 'script/ci/unit.sh'], cwd=ROOT,
+                            env=dict(os.environ, PATH=f'{tmp_path}:{os.environ["PATH"]}'),
+                            capture_output=True, text=True)
+    assert result.returncode == 1, result.stderr
+    assert '1 distinct' in result.stderr
