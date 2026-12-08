@@ -12,11 +12,11 @@ cleanup() {
 }
 trap cleanup EXIT
 if [[ ! -v GZ_HEADLESS_IMAGE ]]; then
-  docker build --label owner=gazebo-ci --target headless --build-arg TEST_TOOLS_IMAGE=scratch \
+  docker build --label "owner=${GZ_CI_OWNER:-gazebo-ci}" --target headless --build-arg TEST_TOOLS_IMAGE=scratch \
     --build-arg APT_MIRROR_UBUNTU=archive.ubuntu.com -t "$image" .
 fi
-docker run -d --init --network host --label owner=gazebo-ci --name "$name" \
-  -e "GZ_PARTITION=$name" -e "GZ_RUN=${GZ_RUN:-1}"  \
+docker run -d --init --network host --label "owner=${GZ_CI_OWNER:-gazebo-ci}" --name "$name" \
+  -e GZ_IP=127.0.0.1 -e "GZ_PARTITION=$name" -e "GZ_RUN=${GZ_RUN:-1}"  \
   -e ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST -e "ROS_DOMAIN_ID=${GZ_CI_ROS_DOMAIN_ID:-$((RANDOM % 102))}" \
   -v "$PWD:/repo:ro" -w /repo "$image"
 gz() {

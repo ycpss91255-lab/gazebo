@@ -10,6 +10,7 @@ import pytest
 @pytest.mark.parametrize('command', [
     ('script/ci/stream_smoke.sh',),
     ('script/ci/record_pendulum.sh', '/unused-capture'),
+    ('script/ci/headless_smoke.sh',),
 ])
 def test_simulation_runs_are_isolated_on_the_host_network(tmp_path, command):
     docker = tmp_path / 'docker'
@@ -30,7 +31,7 @@ def test_simulation_runs_are_isolated_on_the_host_network(tmp_path, command):
     env = dict(
         os.environ, PATH=f'{tmp_path}:{os.environ["PATH"]}',
         LAUNCH_ARGS=str(output), GZ_SMOKE_IMAGE='stub-sim',
-        GZ_DEMO_IMAGE='stub-sim', VIEWER_IMAGE='stub-viewer',
+        GZ_DEMO_IMAGE='stub-sim', VIEWER_IMAGE='stub-viewer', GZ_HEADLESS_IMAGE='stub-sim',
     )
     run = subprocess.run(['bash', *command], env=env, capture_output=True, text=True)
     assert run.returncode == 97, run.stdout + run.stderr
@@ -39,6 +40,7 @@ def test_simulation_runs_are_isolated_on_the_host_network(tmp_path, command):
     assert '--init' in args
     name = args[args.index('--name') + 1]
     assert f'GZ_PARTITION={name}' in args
+    assert 'GZ_IP=127.0.0.1' in args
     assert any(
         arg.startswith('ROS_DOMAIN_ID=') and 0 <= int(arg.split('=')[1]) < 102
         for arg in args
@@ -139,6 +141,7 @@ def test_checkout_network_defaults_are_distinct_and_idempotent(checkout_pair):
     assert len({config['ROS_DOMAIN_ID'] for config in configs}) == 2
     assert all(1 <= int(config['ROS_DOMAIN_ID']) <= 101 for config in configs)
     assert all(config['ROS_AUTOMATIC_DISCOVERY_RANGE'] == 'LOCALHOST' for config in configs)
+    assert all(config.get('GZ_IP') == '127.0.0.1' for config in configs)
 
 
 def test_same_checkout_path_has_distinct_partitions_for_different_machine_ids(tmp_path, monkeypatch):
@@ -167,7 +170,7 @@ def test_checkout_network_defaults_keep_operator_values(checkout_pair):
     assert configured.count('ROS_AUTOMATIC_DISCOVERY_RANGE') == 1
     assert 'GZ_PARTITION=gazebo-' in configured
 
-    complete = operator + '\nGZ_PARTITION=chosen'
+    complete = operator + '\nGZ_PARTITION=chosen\nGZ_IP=192.0.2.1'
     (root / '.env.local').write_text(complete)
     assert isolate(root) == complete
 

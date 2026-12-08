@@ -20,9 +20,9 @@
 
 ## 快速开始
 
-先运行 `./script/checkout_identity.sh isolate`，为各工作副本设置独立的镜像与项目名称。命令也会将各工作副本专用的 `GZ_PARTITION`、`ROS_DOMAIN_ID`（1–101）和 `ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST` 补入 `.env.local`。启动容器时，`just docker run` 也会补入缺少的设置。接着通过 `just docker exec -t stream gz-up stream` 启动仿真。
+先运行 `./script/checkout_identity.sh isolate`，为各工作副本设置独立的镜像与项目名称。命令也会将各工作副本专用的 `GZ_PARTITION`、`ROS_DOMAIN_ID`（1–101）、`ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST` 和 Gazebo Transport 的回环接口设置 `GZ_IP=127.0.0.1` 补入 `.env.local`。启动容器时，`just docker run` 也会补入缺少的设置。接着通过 `just docker exec -t stream gz-up stream` 启动仿真。
 
-多实例使用 `multi_run -p`，每个实例使用自己的工作副本与不同的 WebSocket 和查看器端口。若要启用跨主机 ROS 2，在仿真端的 `.env.local` 及客户端设置 `ROS_AUTOMATIC_DISCOVERY_RANGE=SUBNET`，并使用相同的 `ROS_DOMAIN_ID`。若也要跨主机共享 Gazebo Transport 话题，请使用相同的 `GZ_PARTITION`，并将各端的 `GZ_IP` 设为自己的局域网 IPv4 地址。修改 `.env.local` 后请重新创建容器。
+多实例使用 `multi_run -p`，每个实例使用自己的工作副本与不同的 WebSocket 和查看器端口。若要启用跨主机 ROS 2，在仿真端的 `.env.local` 及客户端设置 `ROS_AUTOMATIC_DISCOVERY_RANGE=SUBNET`，并使用相同的 `ROS_DOMAIN_ID`。若也要跨主机共享 Gazebo Transport 话题，请使用相同的 `GZ_PARTITION`，并将各端的 `GZ_IP` 设为自己的局域网 IPv4 地址。如果两台主机之间的组播发现不稳定，请将各端的 `GZ_RELAY` 设置为另一台主机的局域网 IPv4 地址。修改 `.env.local` 后请重新创建容器。
 
 | 用途 | 构建 | 运行 |
 |---|---|---|

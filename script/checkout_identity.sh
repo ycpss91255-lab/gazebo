@@ -118,6 +118,9 @@ gazebo_network_defaults() (
     partition="$(printf '%s\n' "${machine}" "${root}" | sha256sum | cut -c1-24)"
     defaults+=("GZ_PARTITION=gazebo-${partition}")
   fi
+  if ! _network_env_entries GZ_IP "${env}" >/dev/null; then
+    defaults+=("GZ_IP=127.0.0.1")
+  fi
   if ! _network_env_entries ROS_AUTOMATIC_DISCOVERY_RANGE "${env}" >/dev/null; then
     defaults+=("ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST")
   fi

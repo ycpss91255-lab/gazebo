@@ -1,70 +1,95 @@
 # Cross-host isolation
 
-The probe runs on two Linux Docker hosts on the same LAN, with fresh copies
-of the repository at the same physical path. It checks peer discovery and
-message delivery for both ROS 2 and Gazebo Transport in both directions.
-The default phase uses the checkout's generated network settings. The opt-in
-phase uses a shared ROS domain with `SUBNET`, a shared Gazebo partition, and
-each host's LAN IPv4 address as `GZ_IP`. The positive control assumes the
-default IPv4 route selects that LAN address.
+Gazebo Transport defaults to loopback (`GZ_IP=127.0.0.1`), and
+ROS 2 discovery defaults to `LOCALHOST`. The checkout also supplies a
+reserved ROS domain and a Gazebo partition derived from the checkout path
+and machine ID. Starting a container fills in any missing settings in
+`.env.local`.
+
+To share ROS 2 traffic across hosts, set the same `ROS_DOMAIN_ID` and
+`ROS_AUTOMATIC_DISCOVERY_RANGE=SUBNET` on each participant. To share Gazebo
+Transport traffic, set the same `GZ_PARTITION` and set `GZ_IP` to each
+participant's own LAN IPv4 address. Set each participant's `GZ_RELAY` to
+the other host's address when multicast discovery is unreliable. Recreate
+the containers after editing `.env.local`.
 
 ## Results
 
-Both NUCs used the same resolved checkout path and shared a LAN subnet.
-Both derived ROS domain `101`. ROS discovery stayed local and Gazebo
-derived distinct partitions by hashing each host's machine ID with the
-checkout path. The control restored peer discovery and payload delivery
-in both directions. Both probes received their own payloads in every run.
+Three consecutive default/opt-in pairs passed. The default phase kept ROS
+and Gazebo discovery and payloads local in both directions, even with the
+same ROS domain and Gazebo partition. The opt-in used reciprocal Gazebo discovery relays. Both hosts observed
+peer ROS and Gazebo discovery and received peer payloads. Every probe received its own ROS and Gazebo payloads.
 
-A separate verifier run forced a shared Gazebo partition with `GZ_IP`
-unset. Both hosts discovered the peer Gazebo publisher, but neither
-received its payload. Use unique machine IDs when provisioning hosts from
-the same image. CI checks that different machine IDs yield distinct
-partitions at an identical checkout path.
+| Run | Phase | Observer | ROS domain | Gazebo partition | ROS discovery | GZ_IP | Listen (s) | Peer ROS discovery / payload | Peer Gazebo discovery / payload |
+| --- | --- | --- | ---: | --- | --- | --- | ---: | --- | --- |
+| 1 | default | core.cyc-nuc-001 | 197 | `gazebo-cross-host-1-default-41` | LOCALHOST | `127.0.0.1` | 22.25 | No / No | No / No |
+| 1 | default | core.cyc-nuc-003 | 197 | `gazebo-cross-host-1-default-41` | LOCALHOST | `127.0.0.1` | 21.59 | No / No | No / No |
+| 1 | opt-in | core.cyc-nuc-001 | 197 | `gazebo-cross-host-1-opt-in-41` | SUBNET | `<LAN-IPv4-A>` | 20.07 | Yes / Yes | Yes / Yes |
+| 1 | opt-in | core.cyc-nuc-003 | 197 | `gazebo-cross-host-1-opt-in-41` | SUBNET | `<LAN-IPv4-B>` | 20.09 | Yes / Yes | Yes / Yes |
+| 2 | default | core.cyc-nuc-001 | 197 | `gazebo-cross-host-2-default-41` | LOCALHOST | `127.0.0.1` | 21.51 | No / No | No / No |
+| 2 | default | core.cyc-nuc-003 | 197 | `gazebo-cross-host-2-default-41` | LOCALHOST | `127.0.0.1` | 21.37 | No / No | No / No |
+| 2 | opt-in | core.cyc-nuc-001 | 197 | `gazebo-cross-host-2-opt-in-41` | SUBNET | `<LAN-IPv4-A>` | 20.02 | Yes / Yes | Yes / Yes |
+| 2 | opt-in | core.cyc-nuc-003 | 197 | `gazebo-cross-host-2-opt-in-41` | SUBNET | `<LAN-IPv4-B>` | 20.05 | Yes / Yes | Yes / Yes |
+| 3 | default | core.cyc-nuc-001 | 197 | `gazebo-cross-host-3-default-41` | LOCALHOST | `127.0.0.1` | 21.56 | No / No | No / No |
+| 3 | default | core.cyc-nuc-003 | 197 | `gazebo-cross-host-3-default-41` | LOCALHOST | `127.0.0.1` | 21.41 | No / No | No / No |
+| 3 | opt-in | core.cyc-nuc-001 | 197 | `gazebo-cross-host-3-opt-in-41` | SUBNET | `<LAN-IPv4-A>` | 20.01 | Yes / Yes | Yes / Yes |
+| 3 | opt-in | core.cyc-nuc-003 | 197 | `gazebo-cross-host-3-opt-in-41` | SUBNET | `<LAN-IPv4-B>` | 20.02 | Yes / Yes | Yes / Yes |
 
-| Observer | Mode | ROS domain | Gazebo partition | ROS discovery | GZ_IP | Listen (s) | Peer ROS discovery / payload | Peer Gazebo discovery / payload |
-| --- | --- | --- | --- | --- | --- | ---: | --- | --- |
-| core.cyc-nuc-001 | default | 101 | `gazebo-c53c305c14b01c19ea709e3b` | LOCALHOST | `<unset>` | 21.75 | No / No | No / No |
-| core.cyc-nuc-003 | default | 101 | `gazebo-e5ec617520fff2b78ad47fa4` | LOCALHOST | `<unset>` | 21.97 | No / No | No / No |
-| core.cyc-nuc-001 | opt-in | 197 | `gazebo-cross-host-control` | SUBNET | `<LAN-IPv4-A>` | 21.55 | Yes / Yes | Yes / Yes |
-| core.cyc-nuc-003 | opt-in | 197 | `gazebo-cross-host-control` | SUBNET | `<LAN-IPv4-B>` | 20.10 | Yes / Yes | Yes / Yes |
+[Sanitized forced-collision output](evidence/cross-host-isolation/loopback-two-host.txt)
 
-A round 2 rerun reproduced default isolation in both directions. In that
-run, the opt-in restored peer ROS traffic on both hosts and peer Gazebo
-traffic on core.cyc-nuc-001. core.cyc-nuc-003 saw no peer Gazebo publisher
-or payload during its observation window. The probe exited with an error.
-A second run passed both phases in both directions with the same settings.
+The headless smoke passed on core.cyc-nuc-003. On core.cyc-nuc-001 the
+WebSocket smoke exchanged messages and loaded the test mesh. Chromium
+rendered five changing canvas samples from the viewer and captured 879
+pendulum poses. The frozen headless and stream controls failed as expected.
 
-The LAN addresses are redacted as `<LAN-IPv4-A>` and `<LAN-IPv4-B>`.
-[Sanitized probe output](evidence/cross-host-isolation/two-host-run.txt)
+[Sanitized smoke output](evidence/cross-host-isolation/loopback-smoke.txt)
+
+Earlier tests with host-derived partitions and a preliminary forced-collision
+runs without a discovery relay recorded intermittent one-way Gazebo opt-in
+misses. Both ROS directions continued to pass.
+An earlier forced-partition check with `GZ_IP` unset saw peer Gazebo discovery
+in both directions without delivering peer payloads.
+
+[Earlier two-host output](evidence/cross-host-isolation/two-host-run.txt) ·
+[Sequential startup output](evidence/cross-host-isolation/loopback-sequential-attempt.txt) ·
+[Multicast-only output](evidence/cross-host-isolation/loopback-multicast-attempt.txt)
 
 ## Reproduce
 
-Use dedicated scratch checkouts. These commands use the normal setup, run
-and exec wrappers, and a Compose override that adds the probe's ownership
-label. They assume the two hosts expose Docker Compose over SSH.
+Use dedicated scratch checkouts at the same physical path on two Linux Docker
+hosts on the same LAN. Build the labeled headless image on each host.
 
 ```bash
+set -e
 for host in core.cyc-nuc-001 core.cyc-nuc-003; do
-  ssh "$host" 'mkdir ~/work-60' || break
-  git ls-files -z | rsync -a --from0 --files-from=- ./ "$host:work-60/gazebo/" || break
+  ssh "$host" 'mkdir ~/work-60'
+  git ls-files -z | rsync -a --from0 --files-from=- ./ "$host:work-60/gazebo/"
   ssh "$host" 'cd ~/work-60/gazebo && docker build --target headless \
     --build-arg TEST_TOOLS_IMAGE=scratch --build-arg APT_MIRROR_UBUNTU=archive.ubuntu.com \
     --build-arg USER_NAME="$(id -un)" --build-arg USER_UID="$(id -u)" \
     --build-arg USER_GROUP="$(id -gn)" --build-arg USER_GID="$(id -g)" \
-    --label owner=gazebo-60 -t gazebo:issue-60-headless .' || break
+    --label owner=gazebo-60 -t gazebo:issue-60-headless .'
 done
-bash script/ci/cross_host_isolation.sh core.cyc-nuc-001 core.cyc-nuc-003
+./script/ci/cross_host_isolation.sh core.cyc-nuc-001 core.cyc-nuc-003 work-60/gazebo
 ```
 
-`GZ_ISOLATION_SSH` can point to an SSH wrapper for site-specific routing.
-The probe removes its labeled containers, temporary image tags, and ROS
-domain reservations when it exits. Remove the scratch directories and the
-`gazebo:issue-60-headless` image on both hosts when done.
+The third argument defaults to `work-60/gazebo` relative to the SSH login
+directory. Set `GZ_ISOLATION_SSH` to an SSH wrapper for site-specific routing
+and use the same route for the setup commands. The opt-in phase uses the
+source address of each host's default IPv4 route.
 
-On each host, `/cmd_vel` carries a host-specific `Twist.linear.x` value.
-The simulator publishes `/world/cross_host_0/stats` on the first host and
-`/world/cross_host_1/stats` on the second. Each probe listens for at least
-20 seconds after receiving its own ROS and Gazebo messages. A peer publisher
-or payload fails the default phase. The control requires both discovery and
-delivery from the peer.
+The probe runs three default/opt-in pairs using the normal setup, run and
+exec wrappers. In each phase both hosts use a forced shared ROS domain and
+Gazebo partition, simulating a collision between identical checkouts on
+cloned hosts. The default phase keeps the generated interfaces and discovery
+range. The opt-in phase switches to LAN IPv4 addresses and `SUBNET`. It
+sets reciprocal `GZ_RELAY` addresses and uses dedicated Gazebo discovery
+ports 11317 (messages) and 11318 (services) on both hosts.
+Each host publishes a distinct `Twist.linear.x` on `/cmd_vel`, and its
+simulator publishes `/world/cross_host_0/stats` or
+`/world/cross_host_1/stats`. The probe verifies local delivery, then observes
+for at least 20 seconds. The opt-in phase allows up to 100 seconds per host
+for discovery and retries Gazebo subscriptions in 10-second windows.
+The probe removes its labeled containers, temporary image tags, and ROS
+domain reservations. Remove the scratch checkout and the
+`gazebo:issue-60-headless` image from both hosts when done.

@@ -30,7 +30,8 @@ Run `./script/checkout_identity.sh isolate` once per checkout before building
 or starting containers. Build and start the stage, then launch the workload
 with `exec`. Isolation fills in missing network settings in `.env.local`.
 Each checkout gets its own `GZ_PARTITION` and a reserved `ROS_DOMAIN_ID`
-from 1–101. ROS 2 discovery defaults to `LOCALHOST`. Starting a container
+from 1–101. ROS 2 discovery defaults to `LOCALHOST`, and Gazebo Transport
+uses the loopback interface (`GZ_IP=127.0.0.1`). Starting a container
 through `just docker run` also fills in missing settings for existing
 checkouts. Rebuild the stage image and recreate containers created before this change.
 
@@ -59,6 +60,8 @@ To opt in to cross-host ROS 2, set `ROS_AUTOMATIC_DISCOVERY_RANGE=SUBNET`
 and the same explicitly chosen `ROS_DOMAIN_ID` on the participating simulator
 and clients. To share Gazebo Transport topics across hosts, set the same
 `GZ_PARTITION` and set `GZ_IP` on each participant to its own LAN IPv4 address.
+If multicast discovery is unreliable between two hosts, set each participant’s
+`GZ_RELAY` to the other host’s LAN IPv4 address.
 Recreate the simulator container after modifying `.env.local`.
 
 Automatic domains use host-local reservation links named

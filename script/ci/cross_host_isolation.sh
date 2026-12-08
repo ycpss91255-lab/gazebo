@@ -1,21 +1,40 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+usage() {
+  printf 'Usage: %s HOST_A HOST_B [REMOTE_CHECKOUT]\n' "${0##*/}"
+  printf 'Run three default/opt-in pairs. REMOTE_CHECKOUT defaults to work-60/gazebo relative to each SSH login directory.\n'
+  printf 'Set GZ_ISOLATION_SSH to use a site-specific SSH wrapper.\n'
+}
+
 if [[ ${1:-} != --remote ]]; then
-  if (( $# != 2 )) || [[ $1 == "$2" || $1 == -* || $2 == -* ]]; then
-    printf 'Usage: bash script/ci/cross_host_isolation.sh HOST_A HOST_B\n' >&2
+  if [[ ${1:-} == --help || ${1:-} == -h ]]; then
+    usage
+    exit 0
+  fi
+  if (( $# < 2 || $# > 3 )) || [[ $1 == "$2" || $1 == -* || $2 == -* ]]; then
+    usage >&2
     exit 2
   fi
   hosts=("$1" "$2")
+  checkout=${3:-work-60/gazebo}
+  if [[ ! "$checkout" =~ ^[[:alnum:]_./-]+$ ]]; then
+    printf 'Use a home-relative or absolute checkout path with no shell metacharacters.\n' >&2
+    exit 2
+  fi
   remote() {
     "${GZ_ISOLATION_SSH:-ssh}" -o BatchMode=yes "${hosts[$1]}" \
-      'cd ~/work-60/gazebo && bash script/ci/cross_host_isolation.sh --remote' "${@:2}"
+      "cd -- '$checkout' && ./script/ci/cross_host_isolation.sh --remote" "${@:2}"
   }
   path_a=$(remote 0 path)
   path_b=$(remote 1 path)
   [[ "$path_a" == "$path_b" ]] || { printf 'Checkout paths differ\n' >&2; exit 1; }
-  printf 'Both hosts resolved the same physical checkout path (~/work-60/gazebo)\n'
+  printf 'Both hosts resolved the same physical checkout path\n'
   for i in 0 1; do remote "$i" preflight; done
+  lan_a=$(remote 0 lan-ip)
+  lan_b=$(remote 1 lan-ip)
+  [[ "$lan_a" =~ ^[0-9.]+$ && "$lan_b" =~ ^[0-9.]+$ && "$lan_a" != "$lan_b" ]]
+  lan=("$lan_a" "$lan_b")
   cleanup() {
     local status=$? i
     for i in 0 1; do remote "$i" cleanup || status=1; done
@@ -25,20 +44,34 @@ if [[ ${1:-} != --remote ]]; then
   trap 'exit 130' INT
   trap 'exit 143' TERM
 
-  status=0
-  for mode in default opt-in; do
-    for i in 0 1; do
-      printf '%s %s: isolate, run headless, exec gz-up headless, publish /cmd_vel\n' "${hosts[i]}" "$mode"
-      remote "$i" start "$mode" "$i"
+  for run in 1 2 3; do
+    for mode in default opt-in; do
+      partition="gazebo-cross-host-$run-$mode-$$"
+      printf 'Run %s %s\n' "$run" "$mode"
+      for i in 0 1; do
+        printf '%s %s: isolate, run headless, exec gz-up headless, publish /cmd_vel\n' "${hosts[i]}" "$mode"
+      done
+      remote 0 start "$mode" 0 "$partition" "${lan[0]}" "${lan[1]}" &
+      first=$!
+      remote 1 start "$mode" 1 "$partition" "${lan[1]}" "${lan[0]}" &
+      second=$!
+      status=0
+      wait "$first" || status=1
+      wait "$second" || status=1
+      (( status == 0 )) || exit "$status"
+      status=0
+      remote 0 probe "$mode" 0 &
+      first=$!
+      remote 1 probe "$mode" 1 &
+      second=$!
+      wait "$first" || status=1
+      wait "$second" || status=1
+      (( status == 0 )) || exit "$status"
     done
-    remote 0 probe "$mode" 0 &
-    first=$!
-    remote 1 probe "$mode" 1 &
-    second=$!
-    wait "$first" || status=1
-    wait "$second" || status=1
+    for i in 0 1; do remote "$i" cleanup; done
   done
-  exit "$status"
+  trap - EXIT
+  exit 0
 fi
 
 action=$2
@@ -53,6 +86,13 @@ owned() {
 
 case "$action" in
   path) pwd -P ;;
+  lan-ip)
+    lan_ip=$(ip -4 route show default | awk 'NR == 1 {
+      for (i = 1; i < NF; i++) if ($i == "src") print $(i + 1)
+    }')
+    : "${lan_ip:?The default IPv4 route must specify the LAN source address}"
+    printf '%s\n' "$lan_ip"
+    ;;
   preflight)
     [[ ! -e .env.local && ! -e setup.local.toml && ! -e "$state" &&
        ! -e example/worlds/cross_host_probe.sdf ]]
@@ -60,7 +100,7 @@ case "$action" in
     docker image inspect "$image" >/dev/null
     ;;
   start)
-    mode=$1 index=$2
+    mode=$1 index=$2 partition=$3 lan_ip=$4 peer_ip=$5
     if [[ "$mode" == default ]]; then
       mkdir "$state"
       bash script/checkout_identity.sh isolate >"$state/isolate.log"
@@ -71,13 +111,17 @@ case "$action" in
       cat > "$state/docker" <<'SH'
 #!/usr/bin/env bash
 set -euo pipefail
+if [[ ${1:-} == run ]]; then
+  exec "$GZ_PROBE_DOCKER" run --label owner=gazebo-60 "${@:2}"
+fi
 if [[ ${1:-} == compose && ${2:-} == -p && ${4:-} == -f ]]; then
   exec "$GZ_PROBE_DOCKER" "${@:1:5}" -f "$GZ_PROBE_OVERRIDE" "${@:6}"
 fi
 exec "$GZ_PROBE_DOCKER" "$@"
 SH
       chmod +x "$state/docker"
-      ./script/setup.sh apply >"$state/setup.log" 2>&1
+      GZ_PROBE_DOCKER=$(command -v docker) GZ_PROBE_OVERRIDE="$PWD/$state/compose.yaml" \
+        PATH="$PWD/$state:$PATH" ./script/setup.sh apply >"$state/setup.log" 2>&1
       image_tag=$(sed -n 's/^DOCKER_HUB_USER=//p' .env.generated)/"$project":headless
       if docker image inspect "$image_tag" >/dev/null 2>&1; then
         printf 'Probe image tag already exists: %s\n' "$image_tag" >&2
@@ -85,15 +129,19 @@ SH
       fi
       docker tag "$image" "$image_tag"
       printf '%s\n' "$image_tag" > "$state/image-tag"
-    else
-      sed -E '/^(GZ_CHECKOUT_ROS_DOMAIN_ID|ROS_DOMAIN_ID|GZ_PARTITION|ROS_AUTOMATIC_DISCOVERY_RANGE)=/d' \
-        "$state/default.env" > .env.local
-      lan_ip=$(ip -4 route show default | awk 'NR == 1 {
-        for (i = 1; i < NF; i++) if ($i == "src") print $(i + 1)
-      }')
-      : "${lan_ip:?The default IPv4 route must specify the LAN source address}"
-      printf '\nROS_DOMAIN_ID=197\nGZ_PARTITION=gazebo-cross-host-control\nROS_AUTOMATIC_DISCOVERY_RANGE=SUBNET\nGZ_IP=%s\n' \
-        "$lan_ip" >> .env.local
+    fi
+    sed -E '/^(GZ_CHECKOUT_ROS_DOMAIN_ID|ROS_DOMAIN_ID|GZ_PARTITION)=/d' "$state/default.env" > .env.local
+    printf '\nROS_DOMAIN_ID=197\nGZ_PARTITION=%s\n' "$partition" >> .env.local
+    expected_range=LOCALHOST
+    expected_ip=127.0.0.1
+    expected_relay=
+    if [[ "$mode" == opt-in ]]; then
+      sed -i -E '/^(ROS_AUTOMATIC_DISCOVERY_RANGE|GZ_IP)=/d' .env.local
+      expected_range=SUBNET
+      expected_ip=$lan_ip
+      expected_relay=$peer_ip
+      printf 'ROS_AUTOMATIC_DISCOVERY_RANGE=%s\nGZ_IP=%s\nGZ_RELAY=%s\nGZ_DISCOVERY_MSG_PORT=11317\nGZ_DISCOVERY_SRV_PORT=11318\n' \
+        "$expected_range" "$expected_ip" "$expected_relay" >> .env.local
     fi
     printf '\nGZ_WORLD=/opt/gazebo/example/worlds/cross_host_probe.sdf\n' >> .env.local
     export GZ_PROBE_DOCKER
@@ -114,14 +162,20 @@ SH
       exec ros2 topic pub -r 5 /cmd_vel geometry_msgs/msg/Twist "{linear: {x: $1}}" --node-name "cross_host_pub_$1"
     ' bash "$((index + 1))"
     printf '%s %s owner=%s ' "$(hostname -s)" "$mode" "$owner"
-    docker exec "$container" bash -c '
-      printf "ROS_DOMAIN_ID=%s GZ_PARTITION=%s ROS_AUTOMATIC_DISCOVERY_RANGE=%s GZ_IP=%s\n" \
-        "$ROS_DOMAIN_ID" "$GZ_PARTITION" "$ROS_AUTOMATIC_DISCOVERY_RANGE" "${GZ_IP-<unset>}"
-    '
+    docker exec "$container" bash -ec '
+      printf "ROS_DOMAIN_ID=%s GZ_PARTITION=%s ROS_AUTOMATIC_DISCOVERY_RANGE=%s GZ_IP=%s GZ_RELAY=%s GZ_DISCOVERY_MSG_PORT=%s GZ_DISCOVERY_SRV_PORT=%s\n" \
+        "$ROS_DOMAIN_ID" "$GZ_PARTITION" "$ROS_AUTOMATIC_DISCOVERY_RANGE" "${GZ_IP-<unset>}" \
+        "${GZ_RELAY-<unset>}" "${GZ_DISCOVERY_MSG_PORT-<unset>}" "${GZ_DISCOVERY_SRV_PORT-<unset>}"
+      [[ "$ROS_DOMAIN_ID" == 197 && "$GZ_PARTITION" == "$1" &&
+         "$ROS_AUTOMATIC_DISCOVERY_RANGE" == "$2" && "${GZ_IP-}" == "$3" && "${GZ_RELAY-}" == "$4" ]]
+      if [[ -n "$4" ]]; then
+        [[ "${GZ_DISCOVERY_MSG_PORT-}" == 11317 && "${GZ_DISCOVERY_SRV_PORT-}" == 11318 ]]
+      fi
+    ' bash "$partition" "$expected_range" "$expected_ip" "$expected_relay"
     ;;
   probe)
     mode=$1 index=$2
-    docker exec -i "$(owned)" bash -ec 'source /opt/ros/jazzy/setup.bash; exec timeout 65 python3 - "$@"' \
+    docker exec -i "$(owned)" bash -ec 'source /opt/ros/jazzy/setup.bash; exec timeout 115 python3 - "$@"' \
       bash "$(hostname -s)" "$mode" "$index" <<'PY'
 import subprocess
 import sys
@@ -140,40 +194,53 @@ peer_gz = False
 rclpy.init()
 node = rclpy.create_node(f'cross_host_probe_{local}')
 subscriber = node.create_subscription(Twist, '/cmd_vel', lambda msg: ros_values.add(msg.linear.x), 10)
-echoes = [
-    subprocess.Popen(['gz', 'topic', '-e', '-t', topic, '-n', '1'], stdout=subprocess.PIPE)
-    for topic in topics
-]
+echoes = [None, None]
+payload = [False, False]
 ready = None
-deadline = time.monotonic() + 55
+expected = mode == 'opt-in'
+started = time.monotonic()
+deadline = started + (100 if expected else 55)
 try:
     while time.monotonic() < deadline:
+        for i, topic in enumerate(topics):
+            if payload[i]:
+                continue
+            proc = echoes[i]
+            if proc is not None and proc.poll() is not None:
+                payload[i] = proc.returncode == 0 and bool(proc.stdout.read().strip())
+                proc.stdout.close()
+                echoes[i] = None
+            if not payload[i] and echoes[i] is None:
+                echoes[i] = subprocess.Popen(
+                    ['timeout', '10', 'gz', 'topic', '-e', '-t', topic, '-n', '1'],
+                    stdout=subprocess.PIPE,
+                )
         rclpy.spin_once(node, timeout_sec=0.2)
         ros_publishers.update(endpoint.node_name for endpoint in node.get_publishers_info_by_topic('/cmd_vel'))
-        topic_info = subprocess.check_output(['gz', 'topic', '-i', '-t', topics[peer]], text=True, timeout=5)
-        peer_gz |= any(line.startswith('Publishers [') for line in topic_info.splitlines())
-        if ready is None and local + 1 in ros_values and echoes[local].poll() == 0:
-            ready = time.monotonic()
-        if ready is not None and time.monotonic() - ready >= 20:
+        if not peer_gz:
+            topic_info = subprocess.check_output(['gz', 'topic', '-i', '-t', topics[peer]], text=True, timeout=5)
+            peer_gz = any(line.startswith('Publishers [') for line in topic_info.splitlines())
+        peer_ros = peer + 1 in ros_values
+        peer_ros_discovery = f'cross_host_pub_{peer + 1}' in ros_publishers
+        observations = (peer_ros, peer_ros_discovery, peer_gz, payload[peer])
+        now = time.monotonic()
+        if ready is None and local + 1 in ros_values and payload[local]:
+            ready = now
+        if ready is not None and now - ready >= 20 and (not expected or all(observations)):
             break
 
     elapsed = 0 if ready is None else time.monotonic() - ready
-    payload = [proc.poll() == 0 and bool(proc.stdout.read().strip()) for proc in echoes]
-    peer_ros = peer + 1 in ros_values
-    peer_ros_discovery = f'cross_host_pub_{peer + 1}' in ros_publishers
     print(f'{host} {mode} observed_seconds={elapsed:.2f} local_ros={local + 1 in ros_values} '
           f'local_gz_payload={payload[local]} peer_ros_discovery={peer_ros_discovery} '
           f'peer_ros_payload={peer_ros} peer_gz_discovery={peer_gz} peer_gz_payload={payload[peer]}')
-    expected = mode == 'opt-in'
-    if elapsed < 20 or not payload[local] or any(
-        observation != expected for observation in (peer_ros, peer_ros_discovery, peer_gz, payload[peer])
-    ):
+    if elapsed < 20 or any(observation != expected for observation in observations):
         sys.exit(1)
 finally:
     for proc in echoes:
-        if proc.poll() is None:
+        if proc is not None:
             proc.terminate()
-        proc.wait(timeout=5)
+            proc.wait(timeout=5)
+            proc.stdout.close()
     node.destroy_subscription(subscriber)
     node.destroy_node()
     rclpy.shutdown()
