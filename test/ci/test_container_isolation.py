@@ -246,3 +246,34 @@ def test_gz_up_rejects_missing_network_identity(tmp_path):
                          capture_output=True, text=True, timeout=30)
     assert run.returncode != 0
     assert 'ROS_DOMAIN_ID' in run.stderr
+
+
+@pytest.mark.parametrize('script', ['network_isolation.sh', 'scene_recipe_smoke.sh'])
+def test_integration_cleanup_releases_only_its_reservations(tmp_path, domain_reservations, script):
+    scratch = tmp_path / 'scratch'
+    owned = scratch / 'checkout'
+    owned.mkdir(parents=True)
+    live = tmp_path / 'live'
+    live.mkdir()
+    for directory in domain_reservations:
+        (directory / 'gazebo-ros-domain-101').symlink_to(owned)
+        (directory / 'gazebo-ros-domain-100').symlink_to(live)
+
+    for command, body in [
+        ('mktemp', 'printf "%s\\n" "$TEST_SCRATCH"'),
+        ('git', 'exit 97'),
+        ('docker', 'exit 97'),
+    ]:
+        stub = tmp_path / command
+        stub.write_text(f'#!/bin/sh\n{body}\n')
+        stub.chmod(0o755)
+
+    env = dict(os.environ, PATH=f'{tmp_path}:{os.environ["PATH"]}',
+               TEST_SCRATCH=str(scratch), GZ_HEADLESS_IMAGE='stub-sim')
+    run = subprocess.run(['bash', f'script/ci/{script}'], env=env,
+                         capture_output=True, text=True, timeout=30)
+    assert run.returncode == 97, run.stdout + run.stderr
+    assert not scratch.exists()
+    for directory in domain_reservations:
+        assert sorted(directory.iterdir()) == [directory / 'gazebo-ros-domain-100']
+        assert (directory / 'gazebo-ros-domain-100').readlink() == live

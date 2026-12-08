@@ -6,13 +6,15 @@ scratch=$(mktemp -d)
 suffix="isolation-${scratch##*.}"
 containers=()
 cleanup() {
-  local status=$? container domain
+  local status=$? container directory domain
   for container in "${containers[@]}"; do
     if (( status != 0 )); then docker logs --tail 60 "$container" >&2 || true; fi
     docker rm -f "$container" >/dev/null || true
   done
-  for domain in /tmp/gazebo-ros-domain-*; do
-    if [[ "$(readlink -- "$domain")" == "$scratch/"* ]]; then rm -- "$domain"; fi
+  for directory in "${GZ_ROS_DOMAIN_RUNTIME_DIR:-/tmp}" "${GZ_ROS_DOMAIN_STATE_DIR:-/var/tmp}"; do
+    for domain in "$directory"/gazebo-ros-domain-*; do
+      if [[ "$(readlink -- "$domain")" == "$scratch/"* ]]; then rm -- "$domain"; fi
+    done
   done
   rm -rf -- "$scratch"
 }

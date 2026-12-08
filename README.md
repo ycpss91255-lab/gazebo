@@ -61,11 +61,14 @@ and clients. Set `GZ_PARTITION` to the same value on both sides only when
 you also want to share Gazebo Transport topics. Recreate the simulator
 container after modifying `.env.local`.
 
-Automatic ROS domains are reserved on this host in `/var/tmp` and keep
-their saved IDs across reboots. The allocator reclaims reservation links for
-deleted checkouts when it encounters them. For checkouts configured before
-this change, run `./script/checkout_identity.sh isolate` once to persist the
-existing reservation. Stop the checkout's containers before deleting it.
+Automatic ROS domain reservations in `/var/tmp` survive reboots while the
+reservation links remain in place. Hosts with a 30-day cleanup policy for
+`/var/tmp` can expire idle reservations. If another checkout claims your saved
+domain, set an unused `ROS_DOMAIN_ID` explicitly in `.env.local` and recreate
+the container. The allocator reclaims links to deleted checkouts. For checkouts
+configured before this change, run `./script/checkout_identity.sh isolate` once
+to save the existing reservation in `/var/tmp`. Stop the checkout's containers
+before deleting it.
 Set `GZ_ALLOW_SHARED_IDENTITY=1` for a controlled build or run on a shared name.
 
 <a name="models"></a>
