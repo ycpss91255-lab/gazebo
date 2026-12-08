@@ -175,17 +175,21 @@ ros2 topic pub --once /cmd_vel geometry_msgs/msg/Twist '{}'
 ### Python output API
 
 In a driver, call `out = self.setup_output()` and
-`out.register(callback, kinds=["rgb"])`, then call `out.step(stamp)` from
-your loop. Supply a simulation timestamp in seconds and, if available, the
-current step with `out.step(stamp, physics_step=step)`. A callback receives
+`out.register(callback, kinds=["rgb"])`, then call `self.step_output(out)`
+from your loop. The driver uses world statistics to supply the readout time
+and iteration. If you dispatch manually, call `out.step(stamp, physics_step=step)`
+with a simulation timestamp in seconds and the corresponding iteration. A callback receives
 `Frame(name, kind, stamp, data, physics_step, stamp_estimated)`. Kinds include
 RGB uint8 (H,W,3), depth float32 (H,W), joint state, IMU (quaternion w,x,y,z),
 and 2D or 3D lidar. Use `GZ_OUTPUT_MODE=python` (default).
 
 Gazebo sensor messages with a header timestamp report that sample time with
-`stamp_estimated=False`. Their headers carry no physics step, so
-`physics_step` is `None`. For readers that supply only data, the frame uses the
-caller's time and optional step and sets `stamp_estimated=True`.
+`stamp_estimated=False` and derive `physics_step` from the sample timestamp
+and the world's fixed `max_step_size`. This conversion assumes Gazebo starts
+at simulation time zero and keeps the configured step size. A negative or
+misaligned sensor timestamp raises `ValueError`. Readers that
+supply only data require both a readout timestamp and iteration, and their
+frames have `stamp_estimated=True`.
 
 The equivalent fields are part of [Isaac's Python callback API](https://github.com/ycpss91255-lab/isaac/blob/fd987abfd2e0e0e8052edf4e7de42125ddcb5034/framework/isaac_devkit/output_hub.py#L41-L49).
 Browser metadata is N/A for this comparison. The reference viewer configures

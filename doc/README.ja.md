@@ -116,8 +116,17 @@ Gazebo が読み込んだエンジンを検証します。検証に失敗した�
 ### Python 出力 API
 
 `self.setup_output()` で出力を作り、`out.register(callback, kinds=["rgb"])`
-で購読します。ループ内で `out.step(stamp)` を呼び出します。既定値は
+で購読し、ループ内で `self.step_output(out)` を呼び出します。ドライバーは
+ワールド統計から読み出し時刻と反復回数を取得します。既定値は
 `GZ_OUTPUT_MODE=python` です。
+
+センサーメッセージは元のタイムスタンプを使用し、`stamp_estimated=False`
+になります。シミュレーション時刻がゼロから始まり、`max_step_size` が固定の
+場合、センサーのタイムスタンプから `physics_step` を算出します。タイムスタンプが
+負の値またはステップ幅の整数倍でない場合は、`ValueError` が発生します。データだけを
+返すリーダーには読み出し時刻と反復回数が必要です。手動で呼び出す場合は
+`out.step(stamp, physics_step=step)` を使用し、フレームには
+`stamp_estimated=True` が設定されます。
 
 <a name="container-permissions"></a>
 

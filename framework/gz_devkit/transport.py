@@ -69,25 +69,35 @@ def decode(kind, msg):
                             distance * np.sin(pitch)))
 
 
-def decode_reading(kind, message):
+def stamp_ns(stamp):
+    return int(stamp.get("sec", 0)) * 1_000_000_000 + int(stamp.get("nsec", 0))
+
+
+def decode_reading(kind, message, step_ns=None):
     data = decode(kind, message)
     stamp = message.get("header", {}).get("stamp")
     if stamp is None:
         return data
-    seconds = int(stamp.get("sec", 0)) + int(stamp.get("nsec", 0)) / 1_000_000_000
-    return Reading(data, seconds, None, False)
+    nanoseconds = stamp_ns(stamp)
+    physics_step = None
+    if step_ns is not None:
+        if nanoseconds < 0 or nanoseconds % step_ns:
+            raise ValueError(
+                f"Sensor stamp {nanoseconds} ns is invalid for fixed max_step_size {step_ns} ns"
+            )
+        physics_step = nanoseconds // step_ns
+    return Reading(data, nanoseconds / 1_000_000_000, physics_step, False)
 
 
-class TopicReader:
+class TopicSubscription:
     """Subscribe on first read, then retain only the latest packet."""
 
-    def __init__(self, sensor, env, stack):
-        self.sensor = sensor
+    def __init__(self, topic, env, stack):
+        self.topic = topic
         self.env = env
         self.stack = stack
         self.process = None
         self.latest = None
-        self.delivered = None
         self.error = None
 
     def _receive(self):
@@ -120,7 +130,7 @@ class TopicReader:
     def read(self):
         if self.process is None:
             self.process = subprocess.Popen(
-                ['stdbuf', '-oL', 'gz', 'topic', '-e', '--json-output', '-t', self.sensor.topic],
+                ['stdbuf', '-oL', 'gz', 'topic', '-e', '--json-output', '-t', self.topic],
                 env=self.env, stdout=subprocess.PIPE, text=True,
             )
             self.thread = Thread(target=self._receive, daemon=True)
@@ -129,9 +139,20 @@ class TopicReader:
         if self.error:
             raise self.error
         if self.process.poll() is not None:
-            raise RuntimeError(f'Gazebo subscription closed for {self.sensor.topic}')
-        message = self.latest
+            raise RuntimeError(f'Gazebo subscription closed for {self.topic}')
+        return self.latest
+
+
+class TopicReader(TopicSubscription):
+    def __init__(self, sensor, env, stack, step_ns=None):
+        super().__init__(sensor.topic, env, stack)
+        self.sensor = sensor
+        self.step_ns = step_ns
+        self.delivered = None
+
+    def read(self):
+        message = super().read()
         if message is self.delivered:
             return None
         self.delivered = message
-        return decode_reading(self.sensor.kind, message)
+        return decode_reading(self.sensor.kind, message, self.step_ns)

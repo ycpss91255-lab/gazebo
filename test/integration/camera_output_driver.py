@@ -13,12 +13,16 @@ class CameraOutputDriver(GzDriver):
         self.output.register(self.receive, kinds=['rgb'])
 
     def receive(self, frame):
+        max_step_size = float(self.world.findtext('physics/max_step_size', '0.001'))
+        assert type(frame.physics_step) is int, frame.physics_step
+        assert frame.physics_step == round(frame.stamp / max_step_size), frame.physics_step
+        assert frame.stamp_estimated is False
         self.frame = frame
 
     def main(self):
         deadline = time.monotonic() + 45
         while self.frame is None and time.monotonic() < deadline and not self._should_quit:
-            self.output.step(time.monotonic())
+            self.step_output(self.output)
             time.sleep(0.05)
         assert self.frame is not None, 'Camera output timed out'
         data = self.frame.data
