@@ -26,7 +26,9 @@ from collections import namedtuple
 
 KINDS = ("rgb", "depth", "joint_state", "imu", "lidar_3d", "lidar_2d")
 
-Frame = namedtuple("Frame", "name kind stamp data")
+Frame = namedtuple("Frame", "name kind stamp data physics_step stamp_estimated",
+                   defaults=(None, True))
+Reading = namedtuple("Reading", "data stamp physics_step stamp_estimated")
 
 
 def _normalize_rgb(data):
@@ -142,17 +144,7 @@ class OutputHub:
         """Remove every registration of *callback* (no-op if absent)."""
         self._subs = [(cb, ks) for cb, ks in self._subs if cb != callback]
 
-    def emit(self, stamp, sources):
-        """Deliver one tick.
-
-        Args:
-            stamp: Time in seconds attached to every frame of this tick.
-            sources: Iterable of ``(name, kind, reader)``.
-
-        Raises:
-            ValueError: A wanted source has an unknown kind or a
-                malformed reading.
-        """
+    def emit(self, stamp, sources, *, physics_step=None):
         for name, kind, reader in sources:
             callbacks = [
                 cb for cb, ks in self._subs if ks is None or kind in ks
@@ -166,6 +158,8 @@ class OutputHub:
             raw = reader()
             if raw is None:
                 continue
-            frame = Frame(name, kind, stamp, _NORMALIZERS[kind](raw))
+            reading = raw if isinstance(raw, Reading) else Reading(raw, stamp, physics_step, True)
+            frame = Frame(name, kind, reading.stamp, _NORMALIZERS[kind](reading.data),
+                          reading.physics_step, reading.stamp_estimated)
             for cb in callbacks:
                 cb(frame)

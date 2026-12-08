@@ -11,8 +11,8 @@ class Output:
         self.register = self._hub.register
         self.unregister = self._hub.unregister
 
-    def step(self, stamp):
-        self._hub.emit(stamp, self._sources)
+    def step(self, stamp, *, physics_step=None):
+        self._hub.emit(stamp, self._sources, physics_step=physics_step)
 
 
 def setup_output(cameras=(), joint=None, imu=(), lidars=()):
