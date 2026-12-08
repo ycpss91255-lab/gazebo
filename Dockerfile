@@ -685,6 +685,7 @@ ARG USER
 USER "${USER}"
 
 RUN bats /smoke_test/
+WORKDIR "${HOME}/work"
 CMD ["sleep", "infinity"]
 
 ############################## builder + runtime split (optional) ##############################
