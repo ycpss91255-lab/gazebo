@@ -402,6 +402,7 @@ RUN /usr/local/libexec/base/apt-retry.sh 4 15 -- apt-get install -y --no-install
 # --chmod on the template: it would also apply to the /etc/gazebo dir the
 # COPY creates (0644, no search bit) and lock the container user out.
 COPY --chmod=0755 script/gz-up.sh /usr/local/bin/gz-up
+COPY script/host_yaml.sh /usr/local/lib/host_yaml.sh
 COPY config/gazebo/websocket.gzlaunch.tmpl /etc/gazebo/websocket.gzlaunch.tmpl
 
 # The repo's BRINGUP -- not the container ENTRYPOINT. base's orchestrator
@@ -566,6 +567,9 @@ RUN cat "${CONFIG_DIR}"/shell/bashrc >> "${HOME}/.bashrc" && \
 #COPY --chmod=0755 script/docker/build_helper.sh /tmp/build_helper.sh
 #RUN /tmp/build_helper.sh && rm /tmp/build_helper.sh
 
+# Keep mount parents writable when Docker attaches cache subdirectories.
+RUN mkdir -p "${HOME}/.gz/sim" "${HOME}/.ros"
+
 WORKDIR "${HOME}/work"
 
 EXPOSE 22
@@ -576,26 +580,27 @@ EXPOSE 22
 # entry point is base's, visible in `docker inspect`, and it updates with
 # the subtree rather than being frozen in a copy this repo owns.
 ENTRYPOINT ["/usr/local/lib/base/entrypoint.sh"]
+HEALTHCHECK NONE
 CMD ["bash"]
 
 ############################## gui ##############################
 # [gazebo] gz sim server + Qt GUI client. X11 comes from
 # `["stage:gui"] "gui.mode" = "force"` in setup.toml; no X11 packages here.
 FROM devel AS gui
-CMD ["gz-up", "gui"]
+CMD ["sleep", "infinity"]
 
 ############################## headless ##############################
 # [gazebo] Server only (`gz sim -s`). Sensors that render (cameras, gpu
 # lidar) still render offscreen through Ogre2/EGL when a GPU is present.
 FROM devel AS headless
-CMD ["gz-up", "headless"]
+CMD ["sleep", "infinity"]
 
 ############################## stream ##############################
 # [gazebo] Server + gz-launch WebsocketServer (GZ_WS_PORT, default 9002)
 # for the browser viewer (ycpss91255-lab/gazebo_web_viewer). The browser
 # renders the scene itself (WebGL); no video is encoded here.
 FROM devel AS stream
-CMD ["gz-up", "stream"]
+CMD ["sleep", "infinity"]
 
 ############################## devel-test ##############################
 # Resolves to test-tools:<base-version> (local build.sh) or ghcr.io/.../test-tools:vX.Y.Z (CI).
@@ -619,10 +624,15 @@ FROM devel AS devel-test
 # because hadolint binds it to the NEXT line, not the next instruction.
 # hadolint ignore=DL3066
 USER root
+RUN /usr/local/libexec/base/apt-retry.sh 4 15 -- apt-get install -y --no-install-recommends \
+      python3-pytest python3-yaml python3-pytest-cov && \
+    rm -rf /var/lib/apt/lists/*
+
 
 # Lint tools (from pre-built test-tools image; see TEST_TOOLS_IMAGE at top)
 COPY --from=test-tools-stage /usr/local/bin/shellcheck /usr/local/bin/shellcheck
 COPY --from=test-tools-stage /usr/local/bin/hadolint /usr/local/bin/hadolint
+COPY --from=test-tools-stage /usr/local/bin/toml-bridge /usr/local/bin/toml-bridge
 
 # Lint: ShellCheck (.sh) + Hadolint (Dockerfile)
 COPY .hadolint.yaml /lint/.hadolint.yaml
@@ -641,7 +651,10 @@ COPY script/*.sh /lint/
 # under lib/. Single COPY preserves the directory structure.
 COPY .base/dist/script/docker/lib /lint/lib
 COPY .base/dist/script/docker/wrapper /lint/wrapper
-RUN shellcheck -S warning /lint/wrapper/*.sh /lint/lib/*.sh /lint/gz-up.sh
+COPY script/hooks/ /lint/hooks/
+RUN shellcheck -S warning /lint/wrapper/*.sh /lint/lib/*.sh /lint/gz-up.sh \
+      /lint/checkout_identity.sh /lint/host_yaml.sh /lint/init_gazebo_dirs.sh \
+      /lint/viewer_lifecycle.sh /lint/hooks/pre/*.sh /lint/hooks/post/*.sh
 WORKDIR /lint
 RUN hadolint Dockerfile
 
@@ -662,11 +675,18 @@ COPY .base/dist/test/bats/smoke/shared/     /smoke_test/
 COPY .base/dist/test/bats/smoke/devel-test/ /smoke_test/
 COPY test/bats/smoke/shared/                /smoke_test/
 COPY test/bats/smoke/devel-test/            /smoke_test/
+COPY script/ /parity-test/script/
+COPY .base/dist/ /parity-test/.base/dist/
+COPY config/gazebo/ /parity-test/config/gazebo/
+COPY setup.gazebo_sample.toml /parity-test/
+ENV GZ_TEST_ROOT=/parity-test
 
 ARG USER
 USER "${USER}"
 
 RUN bats /smoke_test/
+WORKDIR "${HOME}/work"
+CMD ["sleep", "infinity"]
 
 ############################## builder + runtime split (optional) ##############################
 # Three concrete stages for repos that need a separate runtime image

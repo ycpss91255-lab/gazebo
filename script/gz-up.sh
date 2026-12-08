@@ -35,14 +35,28 @@ readonly LAUNCH_TMPL="${GZ_UP_LAUNCH_TMPL:-/etc/gazebo/websocket.gzlaunch.tmpl}"
 _log() { printf '[%s] %s\n' "${SCRIPT_NAME}" "$*" >&2; }
 _die() { _log "ERROR: $*"; exit 1; }
 
-# An integer 1..65535 written without a leading zero. Same rule as
-# omniverse_web_viewer: the value is substituted unquoted into XML/JS, and
-# a "049100" that a later reader parses as octal is not the port anyone set.
-_valid_port() { [[ "$1" =~ ^[1-9][0-9]{0,4}$ ]] && (( $1 <= 65535 )); }
-_valid_posint() { [[ "$1" =~ ^[1-9][0-9]{0,5}$ ]]; }
-# Auth keys are substituted into XML text: refuse anything that would need
-# escaping instead of escaping it.
-_valid_key() { [[ "$1" =~ ^[A-Za-z0-9._~-]{1,256}$ ]]; }
+host_yaml_lib="$(dirname "${BASH_SOURCE[0]}")/host_yaml.sh"
+[[ -r "$host_yaml_lib" ]] || host_yaml_lib=/usr/local/lib/host_yaml.sh
+# shellcheck source=/dev/null
+source "$host_yaml_lib"
+
+_load_host_settings() {
+  local settings key value
+  if [[ -n "${GZ_HOST_CONFIG:-}" ]]; then
+    settings=$(host_stream_settings "$GZ_HOST_CONFIG") || exit 1
+  elif [[ -r /etc/gazebo/stream.env ]]; then
+    settings=$(< /etc/gazebo/stream.env)
+  else
+    settings=$(host_stream_settings /etc/host.yaml) || exit 1
+  fi
+  while IFS='=' read -r key value; do
+    case "$key" in
+      GZ_WS_PORT|GZ_WS_PUBLICATION_HZ|GZ_WS_AUTH_KEY|GZ_PHYSICS_ENGINE)
+        if [[ ! -v "$key" ]]; then printf -v "$key" '%s' "$value"; fi
+        ;;
+    esac
+  done <<< "$settings"
+}
 
 _source_ros() {
   if [[ -n "${ROS_DISTRO:-}" && -r "/opt/ros/${ROS_DISTRO}/setup.bash" ]]; then
@@ -104,6 +118,26 @@ _sim_args() {
     read -r -a extra <<< "${GZ_SIM_EXTRA_ARGS}"
     _out+=("${extra[@]}")
   fi
+  if [[ -n "${GZ_PHYSICS_ENGINE:-}" ]]; then
+    _valid_engine "$GZ_PHYSICS_ENGINE" || _die "invalid GZ_PHYSICS_ENGINE"
+    case "$GZ_PHYSICS_ENGINE" in
+      dart) _out+=(--physics-engine gz-physics-dartsim-plugin) ;;
+      bullet|bullet-featherstone)
+        _out+=(--physics-engine "gz-physics-${GZ_PHYSICS_ENGINE}-plugin") ;;
+      *) _out+=(--physics-engine "$GZ_PHYSICS_ENGINE") ;;
+    esac
+  fi
+  if [[ "$world" != /* && ! -e "$world" && -n "${MODEL_PATH:-}" ]]; then
+    local -a model_roots
+    local root
+    IFS=: read -r -a model_roots <<< "$MODEL_PATH"
+    for root in "${model_roots[@]}"; do
+      if [[ -n "$root" && -f "$root/$world" ]]; then
+        world="$root/$world"
+        break
+      fi
+    done
+  fi
   _out+=("${world}")
 }
 
@@ -146,6 +180,7 @@ _supervise() {
 main() {
   local mode="${1:-}"
   local -a sim_args
+  _load_host_settings
 
   case "${mode}" in
     render-launch)

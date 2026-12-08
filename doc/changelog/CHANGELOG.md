@@ -15,3 +15,13 @@
 - Local PR demo recording with verified live pendulum motion, an MP4 to
   attach to the PR, and a GIF fallback.
 - Documented the unified asset conversion layer and the simulator/viewer boundary.
+
+### Changed
+
+- GUI, headless and stream stages idle until a workload is launched with
+  `just docker exec`.
+- Detached stream startup launches the pinned Gazebo viewer and passes
+  per-host configuration to both containers. Project stop removes its viewer.
+- Isolated checkout names, persistent caches, and a read-only model mount
+  sample support running multiple Gazebo checkouts on one host.
+- CI requires the Python unit suite and exercises the run-then-exec stream flow.

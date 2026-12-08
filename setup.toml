@@ -306,6 +306,22 @@ source = "./models"
 target = "/opt/gazebo/models"
 mode = "ro"
 
+[[volumes]]
+source = "${WS_PATH}/gz-sim/fuel"
+target = "/home/${USER_NAME}/.gz/fuel"
+
+[[volumes]]
+source = "${WS_PATH}/gz-sim/gui"
+target = "/home/${USER_NAME}/.gz/gui"
+
+[[volumes]]
+source = "${WS_PATH}/gz-sim/log"
+target = "/home/${USER_NAME}/.gz/sim/log"
+
+[[volumes]]
+source = "${WS_PATH}/ros/log"
+target = "/home/${USER_NAME}/.ros/log"
+
 ["stage:gui"]
 # [gazebo] "auto" would inherit the top-level [gui] mode of "off".
 "gui.mode" = "force"

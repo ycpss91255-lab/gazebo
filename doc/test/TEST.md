@@ -1,6 +1,6 @@
 # TEST.md
 
-Smoke tests: **12 tests** total.
+The repository has 21 Bats smoke tests and a Python unit suite.
 
 ## Build-time checks
 
@@ -9,13 +9,24 @@ ShellCheck and Bats. The 12 repository Bats specs in
 `test/bats/smoke/shared/gazebo_env.bats` cover the entrypoint and shell,
 Gazebo Harmonic, the gz-launch WebsocketServer plugin, the ROS bridge, and
 the launcher’s configuration and validation. The image also runs base’s
-shared and stage-specific specs.
+shared and stage-specific specs. The eight parity specs cover the detached
+viewer hook, host configuration, environment precedence, checkout identity,
+and cache and bind sources.
+
+Use the same Python test command as the hosted unit job.
+
+```bash
+just docker run -t test -- bash script/ci/unit.sh
+```
+
+The runner checks the test-count floor in `test/ci/pytest-baseline.txt`.
 
 ## WebSocket integration test
 
 Run `bash script/ci/stream_smoke.sh` on a Linux host with Docker, Node.js
 and npm. The script installs the locked probe dependencies, builds the stream
-image, and starts the pendulum world on the host network with an ephemeral
+image, verifies the idle process list, then execs `gz-up stream` to start
+the pendulum world on the host network with an ephemeral
 non-default WebSocket port and an isolated Gazebo Transport partition.
 To test a stream image you built locally, set `GZ_SMOKE_IMAGE` to the image
 tag printed by `just docker build -t stream`.
@@ -27,12 +38,12 @@ mesh. The script removes its container on exit and prints container logs
 on failure.
 
 The `stream-smoke` CI job runs the same CPU-only integration test.
-`ci-rollup` requires it, the build worker, and commit attribution to succeed.
+`ci-rollup` requires it, the unit job, the build worker, and commit attribution to succeed.
 
 ## PR demo recording
 
 Record and attach the demo locally as part of the PR checklist. Run the
-recorder from this repository with Docker and Node.js available on the
+recorder from this repository with Docker and Python available on the
 host. It can use the pinned FFmpeg container when FFmpeg or FFprobe is absent.
 
 ```bash
@@ -46,6 +57,13 @@ WebSocket stream stage and captures the viewer in Playwright Chromium with
 software WebGL. The viewer must reach scene-ready and render a nonblank canvas.
 The camera stays fixed while the probe checks the arm poses received by the
 viewer during capture.
+
+To record the actual operator-launched stack, start the pendulum world
+using the stream commands in the README and pass its ports to the recorder.
+
+```bash
+GZ_DEMO_SERVE_PORT="$serve_port" GZ_DEMO_WS_PORT="$ws_port" bash script/ci/record_demo.sh
+```
 
 The gitignored `.demo-artifacts/` directory receives `demo.mp4` and `demo.gif`.
 Both outputs must contain distinct frames and run for 9–11 seconds. The MP4

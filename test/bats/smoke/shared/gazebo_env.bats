@@ -83,3 +83,9 @@ _ros() { bash -c "source /opt/ros/\${ROS_DISTRO}/setup.bash && $1"; }
   run gz-up bogus
   assert_failure
 }
+
+@test "Gazebo and ROS cache mount parents are writable for the runtime user" {
+  [ -w "$HOME/.gz" ]
+  [ -w "$HOME/.gz/sim" ]
+  [ -w "$HOME/.ros" ]
+}

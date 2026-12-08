@@ -13,11 +13,13 @@
 
 ## 快速开始
 
+先运行 `./script/checkout_identity.sh isolate`，为各工作副本设置独立的镜像与项目名称。容器启动后，通过 `just docker exec -t stream gz-up stream` 启动仿真。多实例使用 `multi_run -p`，并在各自的 `.env.local` 设置不同的 `GZ_PARTITION`、`ROS_DOMAIN_ID` 和端口。
+
 | 用途 | 构建 | 运行 |
 |---|---|---|
-| 启动无头仿真 | `just docker build -t headless` | `just docker run -t headless -d` |
+| 启动无头仿真 | `just docker build -t headless` | `just docker run -t headless -d` → `just docker exec -t headless gz-up headless` |
 | 打开开发终端 | `just docker build` | `just docker run` |
-| 打开 Gazebo 桌面界面 | `just docker build -t gui` | `just docker run -t gui` |
+| 打开 Gazebo 桌面界面 | `just docker build -t gui` | `just docker run -t gui -d` → `just docker exec -t gui gz-up gui` |
 | 通过 WebSocket 提供仿真数据 | `just docker build -t stream` | `just docker run -t stream -d` |
 
 Compose 将 ROS 工作区挂载到 `~/work`，并将仓库示例挂载到 `/opt/gazebo/example`。要运行摆锤示例，请在启动前将以下设置加入本地 `.env.local`。
@@ -34,9 +36,13 @@ GZ_WORLD=/opt/gazebo/example/worlds/pendulum.sdf
 
 ## 浏览器查看器
 
+后台启动 stream 阶段也会启动查看器，默认地址为 `http://127.0.0.1:5173/`。使用 `GZ_VIEWER_IMAGE` 指定本地镜像，或设置 `GZ_SKIP_STREAM_POST_RUN=1` 自行管理查看器。
+
 启动 `stream`，将 [gazebo_web_viewer](https://github.com/ycpss91255-lab/gazebo_web_viewer) 连接到 `ws://<仿真主机>:9002`。使用浏览器能访问的地址，并让仿真容器使用 host 网络，供 Gazebo Transport 发现服务。查看器通过 gzweb 和 WebGL 在浏览器中渲染场景、姿态和网格。
 
 ## 启动配置
+
+将 `config/host.yaml.example` 复制为 `config/host.yaml`，可设置浏览器访问地址、端口和物理引擎。工作负载的环境变量优先。模型只读挂载示例见 `setup.gazebo_sample.toml`。
 
 在 `.env.local` 中设置变量。WebSocket 设置适用于 `stream`。
 

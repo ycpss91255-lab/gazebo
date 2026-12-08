@@ -24,23 +24,28 @@ if [[ -z "${GZ_SMOKE_IMAGE:-}" ]]; then
     --build-arg APT_MIRROR_UBUNTU=archive.ubuntu.com -t "${image}" .
 fi
 
-port=$(node -e 'const server = require("node:net").createServer();
-  server.listen(0, "127.0.0.1", () => {
-    console.log(server.address().port);
-    server.close();
-  });')
-if [[ "${port}" == 9002 ]]; then
-  echo "The operating system selected the default WebSocket port. Retry the smoke test." >&2
-  exit 1
-fi
+port=$(python3 -c 'import socket
+with socket.socket() as sock:
+    sock.bind(("127.0.0.1", 0))
+    print(sock.getsockname()[1])')
 printf 'Testing WebSocket on port %s with GZ_PARTITION=%s\n' "${port}" "${container}"
-started=true
-docker run -d --label owner=gazebo-ci --name "${container}" --network host \
+docker run -d --init --label owner=gazebo-ci --name "${container}" --network host \
   -e "ROS_DOMAIN_ID=${ros_domain_id}" -e "GZ_PARTITION=${container}" -e "GZ_WS_PORT=${port}" \
-  -e GZ_WORLD=example/worlds/pendulum.sdf -e GZ_RUN=1 \
+  -e GZ_WORLD=pendulum.sdf -e GZ_RUN=1 -e GZ_PHYSICS_ENGINE=dart \
+  -e MODEL_PATH=/smoke/sim_asset \
   -e GZ_SIM_RESOURCE_PATH=/smoke/models \
-  -v "$PWD/example:/smoke/example:ro" -v "$PWD/models:/smoke/models:ro" \
+  -v "$PWD/example/worlds:/smoke/sim_asset:ro" -v "$PWD/models:/smoke/models:ro" \
   -w /smoke "${image}"
+started=true
+# Check only this container's process namespace before starting the workload.
+docker top "${container}" -eo pid,args | grep -E '^[[:space:]]*[0-9]+[[:space:]]+sleep infinity$'
+docker exec "${container}" bash -ec '
+  if pgrep -f "[g]z sim|[g]z-launch|[r]uby"; then
+    echo "Gazebo started before exec" >&2
+    exit 1
+  fi
+'
+docker exec -d "${container}" gz-up stream
 
 ready=false
 for ((attempt = 0; attempt < 60; attempt++)); do

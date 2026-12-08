@@ -13,11 +13,13 @@
 
 ## クイックスタート
 
+チェックアウトごとに `./script/checkout_identity.sh isolate` を実行し、イメージ名とプロジェクト名を設定します。コンテナを起動した後で `just docker exec -t stream gz-up stream` を実行します。複数のインスタンスには `multi_run -p` を使い、各 `.env.local` に異なる `GZ_PARTITION`、`ROS_DOMAIN_ID` とポートを設定します。
+
 | 用途 | ビルド | 実行 |
 |---|---|---|
-| ヘッドレスでシミュレーションを実行 | `just docker build -t headless` | `just docker run -t headless -d` |
+| ヘッドレスでシミュレーションを実行 | `just docker build -t headless` | `just docker run -t headless -d` → `just docker exec -t headless gz-up headless` |
 | 開発シェルを開く | `just docker build` | `just docker run` |
-| Gazebo のデスクトップ画面を開く | `just docker build -t gui` | `just docker run -t gui` |
+| Gazebo のデスクトップ画面を開く | `just docker build -t gui` | `just docker run -t gui -d` → `just docker exec -t gui gz-up gui` |
 | WebSocket でシミュレーションを配信 | `just docker build -t stream` | `just docker run -t stream -d` |
 
 Compose は ROS ワークスペースを `~/work` に、リポジトリのサンプルを `/opt/gazebo/example` にマウントします。振り子のサンプルを実行するには、起動前にローカルの `.env.local` に次の設定を追加します。
@@ -34,9 +36,13 @@ URDF が `package://my_robot/meshes/body.dae` を参照する場合は、ファ�
 
 ## ブラウザービューアー
 
+stream ステージをバックグラウンド起動すると、ビューアーも `http://127.0.0.1:5173/` で起動します。ローカルイメージは `GZ_VIEWER_IMAGE` で指定できます。ビューアーを個別に管理する場合は `GZ_SKIP_STREAM_POST_RUN=1` を設定します。
+
 `stream` を起動し、[gazebo_web_viewer](https://github.com/ycpss91255-lab/gazebo_web_viewer) を `ws://<シミュレーションホスト>:9002` に接続します。ブラウザーから到達できるアドレスを使い、Gazebo Transport のサービス検出のためにコンテナをホストネットワークで実行します。ビューアーは gzweb と WebGL を使い、シーン、姿勢、メッシュをブラウザー内で描画します。
 
 ## 起動設定
+
+`config/host.yaml.example` を `config/host.yaml` にコピーすると、ブラウザーの接続先やポート、物理エンジンを設定できます。環境変数が優先されます。モデルを読み取り専用でマウントする例は `setup.gazebo_sample.toml` にあります。
 
 変数を `.env.local` に設定します。WebSocket の設定は `stream` に適用されます。
 

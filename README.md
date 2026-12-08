@@ -18,12 +18,17 @@ and owns the WebSocket protocol in the `stream` stage. The static
 
 ## Quick start
 
-| Goal | Build | Run |
-|---|---|---|
-| Run the simulation server | `just docker build -t headless` | `just docker run -t headless -d` |
-| Open a development shell | `just docker build` | `just docker run` |
-| Open the Gazebo desktop interface | `just docker build -t gui` | `just docker run -t gui` |
-| Serve the simulation over WebSocket | `just docker build -t stream` | `just docker run -t stream -d` |
+Run `./script/checkout_identity.sh isolate` once per checkout before building
+or starting containers. Build and start the stage, then launch the workload
+with `exec`.
+
+
+| Goal | Build | Start container | Launch workload |
+|---|---|---|---|
+| Run the simulation server | `just docker build -t headless` | `just docker run -t headless -d` | `just docker exec -t headless gz-up headless` |
+| Open a development shell | `just docker build` | `just docker run` | Shell starts automatically |
+| Open the Gazebo desktop interface | `just docker build -t gui` | `just docker run -t gui -d` | `just docker exec -t gui gz-up gui` |
+| Serve the simulation over WebSocket | `just docker build -t stream` | `just docker run -t stream -d` | `just docker exec -t stream gz-up stream` |
 
 Compose mounts the ROS workspace at `~/work` and the repository’s examples at
 `/opt/gazebo/example`. To run the pendulum,
@@ -33,7 +38,11 @@ add the following line to the local `.env.local` file before starting a stage.
 GZ_WORLD=/opt/gazebo/example/worlds/pendulum.sdf
 ```
 
-Use `just docker stop` to stop the project.
+Use `just docker stop` to stop the project and remove its viewer.
+Use `multi_run -p` for multiple instances, with one checkout per instance.
+Give each instance a distinct `GZ_PARTITION` and `ROS_DOMAIN_ID` in `.env.local`,
+and assign separate WebSocket and viewer ports. Set
+`GZ_ALLOW_SHARED_IDENTITY=1` for a controlled build or run on a shared name.
 
 ## Local models and meshes
 
@@ -43,22 +52,41 @@ file at `models/my_robot/meshes/body.dae`. Gazebo rewrites the URI to
 colon-separated `GZ_SIM_RESOURCE_PATH` for both Gazebo and the WebSocket
 server. Compose includes `/opt/gazebo/models` and `/opt/gazebo/example/worlds` by default.
 
+Copy `setup.gazebo_sample.toml` to `setup.local.toml` before isolating a
+fresh checkout to mount the workspace's `sim_asset/` read-only. If you
+already use a local setup file, merge the sample settings and retain your
+image and project sections. Create the asset directory before starting a
+container. `MODEL_PATH` resolves relative `GZ_WORLD` paths in the asset mount.
+The pre-run hook creates the Gazebo Fuel, GUI and log directories and the ROS
+log directory as your host user. You can also run `./script/init_gazebo_dirs.sh`
+to create them explicitly.
+
 ## Browser viewer
 
-Start the `stream` stage and point [gazebo_web_viewer](https://github.com/ycpss91255-lab/gazebo_web_viewer)
-at `ws://<simulation-host>:9002`. Use an address the browser can reach and keep
-the simulation container on the host network for Gazebo Transport discovery.
+`just docker run -t stream -d` starts the sidecar at
+`http://127.0.0.1:5173/`. The viewer connects after you run
+`just docker exec -t stream gz-up stream`. The hook pins
+`ghcr.io/ycpss91255-lab/gazebo_web_viewer:0.1.0`. Set `GZ_VIEWER_IMAGE` in
+the shell to use a locally built viewer image, or set
+`GZ_SKIP_STREAM_POST_RUN=1` to manage the viewer separately.
+
+Copy `config/host.yaml.example` to `config/host.yaml` to set the browser-facing
+`network.public_ip` and `stream.ports.ws` or `stream.ports.serve`.
+Keep the simulation container on the host network for Gazebo Transport discovery.
 The viewer renders the scene, poses and meshes locally with gzweb and WebGL.
 
 ## Launcher configuration
 
-Set these variables in `.env.local`. WebSocket settings apply to the `stream` stage.
+Set workload variables in `.env.local`. The detached stream startup passes
+the host configuration to `gz-up`. Its environment takes precedence over
+host YAML for the WebSocket port, auth key, publication rate and physics engine.
 
 | Variable | Default | Purpose |
 |---|---|---|
 | `GZ_WORLD` | `empty.sdf` | World SDF path, installed name, or Fuel URL |
 | `GZ_RUN` | `1` | Start running with `1` or paused with `0` |
 | `GZ_VERBOSE` | `3` | Gazebo verbosity from 0 to 4 |
+| `GZ_PHYSICS_ENGINE` | Unset | Physics engine, such as `dart` or `bullet-featherstone` |
 | `GZ_SIM_EXTRA_ARGS` | Unset | Whitespace-separated arguments for `gz sim` |
 | `GZ_BRIDGE_CONFIG` | Unset | Bridge YAML path inside the container |
 | `GZ_WS_PORT` | `9002` | WebSocket port, 1–65535 without leading zeros |
@@ -81,7 +109,8 @@ ros2 topic echo /clock --once
 
 ## Smoke tests
 
-Run `just docker build -t test` for build-time checks and
+Run `just docker build -t test` for build-time checks,
+`just docker run -t test -- bash script/ci/unit.sh` for Python tests, and
 `bash script/ci/stream_smoke.sh` for the WebSocket integration test.
 See [TEST.md](doc/test/TEST.md) and [organization setup](doc/ORG_SETUP.md).
 
