@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")/../.."
+docker run --rm --label owner=gazebo-ci \
+  -v "$PWD/example/ros2/src:/src:ro" "${GZ_ROS_EXAMPLE_IMAGE:-ros:jazzy}" bash -ec '
+    source /opt/ros/jazzy/setup.bash
+    apt-get update -qq
+    apt-get install -y -qq --no-install-recommends ros-jazzy-ament-lint-auto \
+      ros-jazzy-ament-lint-common ros-jazzy-ament-cmake ros-jazzy-rclcpp \
+      ros-jazzy-rclpy ros-jazzy-sensor-msgs ros-jazzy-geometry-msgs \
+      python3-colcon-common-extensions python3-pytest
+    mkdir /ws
+    cd /ws
+    colcon build --base-paths /src --packages-select example_app_cpp example_app_py
+    colcon test --packages-select example_app_cpp example_app_py --return-code-on-test-failure
+    colcon test-result --all
+  '
