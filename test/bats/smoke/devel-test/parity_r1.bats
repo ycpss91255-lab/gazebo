@@ -241,3 +241,9 @@ TOML
   [[ "$output" == *'WARNING: setup.local.toml is missing these mounts from setup.toml:'* ]]
   [[ "$output" == *'./logs:/sim_logs'* && "$output" != *'./assets:/sim_asset'* ]]
 }
+
+@test "installed run wrapper accepts the equals form in the flat tooling layout" {
+  run bash /lint/run.sh --detach --target=stream --help
+  [ "$status" -eq 0 ]
+  [[ "$output" == *'--detach'* ]]
+}
