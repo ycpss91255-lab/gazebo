@@ -1,0 +1,11 @@
+{
+  "packages": {
+    "gz-harmonic": "1.0.0-1~noble",
+    "libgz-sim8": "8.16.0-1~noble",
+    "ros-jazzy-ros-gz": "1.0.25-1noble.20261105.155008"
+  },
+  "tags": {
+    "jazzy-desktop-full": "sha256:ae7ad3ac243da1dfd8bd402a2fa08e149ffbf7a385013bd8ef798d0800accdc8",
+    "jazzy-desktop-full-noble": "sha256:4b7472825d2789f67435d401b6e0fe247b1bf1a5b6182b357f0c967a00f38185"
+  }
+}
