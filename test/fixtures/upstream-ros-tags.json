@@ -1,0 +1,13 @@
+{
+  "next": null,
+  "results": [
+    {
+      "name": "jazzy-desktop-full",
+      "digest": "sha256:ae7ad3ac243da1dfd8bd402a2fa08e149ffbf7a385013bd8ef798d0800accdc8"
+    },
+    {
+      "name": "jazzy-desktop-full-noble",
+      "digest": "sha256:4b7472825d2789f67435d401b6e0fe247b1bf1a5b6182b357f0c967a00f38185"
+    }
+  ]
+}

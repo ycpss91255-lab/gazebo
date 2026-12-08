@@ -164,6 +164,22 @@ path = "/dev/video0:/dev/video0"
 
 推送 `vX.Y.Z-rcN` 标签，并等待 Main CI/CD 成功。然后将 `vX.Y.Z` 标签推送到与该版本编号最高的候选版本具有相同 Git 树的提交。如果 Git 树有变化，请推送编号更高的候选版本，并再次等待 CI 成功。
 
+<a name="upstream-version-tracking"></a>
+
+## 上游版本跟踪
+
+**Bot: Gazebo Upstream Versions** 工作流于每周一 05:17 UTC 运行。
+它比较 Docker Hub 的 `osrf/ros:jazzy-desktop-full` 及其变体标签摘要、
+OSRF Noble amd64 的 `gz-harmonic` 和 `libgz-sim8` 候选版本，以及
+ROS Noble amd64 的 `ros-jazzy-ros-gz` 候选版本。Dockerfile 使用 ROS vendor 库，
+OSRF 软件包提供上游比较数据。
+
+机器人维护一条跟踪议题，并在上游版本重新一致时关闭议题。
+审查变更后，请更新
+`config/upstream-versions.json` 中会变动的条目，并检查 Dockerfile 中固定的版本。
+可手动运行工作流并启用 dry-run，或在本地执行
+`python3 script/ci/track_upstream.py run --dry-run` 预览结果。
+
 <a name="pr-checklist"></a>
 
 ## PR 检查清单

@@ -266,6 +266,22 @@ Pushing a tag that starts with `v` runs CI. Only `vX.Y.Z` and `vX.Y.Z-rcN` can s
 
 Push a `vX.Y.Z-rcN` tag and wait for its Main CI/CD run to succeed. Then push `vX.Y.Z` on a commit with the same Git tree as the highest-numbered RC for that version. If the tree changes, push a new RC with a higher number and wait for CI again.
 
+<a name="upstream-version-tracking"></a>
+
+## Upstream version tracking
+
+The **Bot: Gazebo Upstream Versions** workflow runs every Monday at 05:17 UTC.
+It compares Docker Hub digests for `osrf/ros:jazzy-desktop-full` and its tag
+variants, OSRF's Noble amd64 `gz-harmonic` and `libgz-sim8` candidates, and
+the ROS Noble amd64 `ros-jazzy-ros-gz` candidate. The Dockerfile uses ROS vendor
+libraries. The OSRF packages provide upstream comparison data.
+
+The bot keeps one tracking issue and closes it when upstream matches again.
+After reviewing a change, update
+`config/upstream-versions.json` for moving references and review any Dockerfile
+pins. Run `python3 script/ci/track_upstream.py run --dry-run` to preview locally,
+or dispatch the workflow with its dry-run option enabled.
+
 <a name="pr-checklist"></a>
 
 ## PR checklist
