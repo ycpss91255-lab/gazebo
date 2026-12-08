@@ -3,7 +3,7 @@
 {"timestamp":"2026-12-08T03:20:08.825451Z","severity_text":"INFO","severity_number":9,"body":"config_components_provisioned","attributes":{"service.name":"setup","service.lang":"bash","code.filepath":"[local path not retained]","code.lineno":1018,"thread.id":"3894193","display":"[setup] config components provisioned (dev bind-mount / deploy bake): gazebo shell","count":"2"}}
 {"timestamp":"2026-12-08T03:20:08.840323Z","severity_text":"WARN","severity_number":13,"body":"config_files_unprovisioned","attributes":{"service.name":"setup","service.lang":"bash","code.filepath":"[local path not retained]","code.lineno":1033,"thread.id":"3894193","display":"[setup] these files sit directly under [local path not retained] and are provisioned by NEITHER half of the config channel (it works per component directory): host.yaml.example. Move them under config/<component>/ to have them bind-mounted in development and baked at deploy.","count":"1"}}
 {"timestamp":"2026-12-08T03:20:08.864421Z","severity_text":"INFO","severity_number":9,"body":"env_regenerated","attributes":{"service.name":"setup","service.lang":"bash","code.filepath":"[local path not retained]","code.lineno":2516,"thread.id":"3894193","display":".env / .env.generated / compose.yaml updated"}}
-[setup] USER=cyc (1000:1000)  GPU=false/auto  GUI=false/off  IMAGE=gz-wrap  WS=[local path not retained]
-[dry-run] docker compose -p cyc-gz-wrap -f [local path not retained] --env-file [local path not retained] down
-[dry-run] docker compose -p cyc-gz-wrap -f [local path not retained] --env-file [local path not retained] up -d stream
+[setup] USER=user (1000:1000)  GPU=false/auto  GUI=false/off  IMAGE=gz-wrap  WS=[local path not retained]
+[dry-run] docker compose -p local-gz-wrap -f [local path not retained] --env-file [local path not retained] down
+[dry-run] docker compose -p local-gz-wrap -f [local path not retained] --env-file [local path not retained] up -d stream
 rc=0

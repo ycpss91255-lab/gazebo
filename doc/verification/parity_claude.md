@@ -34,7 +34,7 @@ Builds (rootless docker, isolated checkout identities `gazebo-a221e413`, `mujoco
 - The 0.1.0 viewer images are unpublished: `docker pull ghcr.io/ycpss91255-lab/{gazebo,mujoco}_web_viewer:0.1.0` returns `denied`. Live flows used `GZ_VIEWER_IMAGE=claude-verify/gzv:local` / `MJ_VIEWER_IMAGE=claude-verify/mjv:local`, built from viewer main. This is recorded as a known gap, not a hook failure.
 
 isaac-style stream flow, gazebo (ports in `.env.local`: GZ_WS_PORT=19302, SERVE_PORT=15373, GZ_PARTITION unique):
-1. `just docker run -t stream -d`, rc 0. The hook started `cyc-gazebo-a221e413-viewer-gazebo-a221e413` with `--network host` and env `GZ_WS_HOST=127.0.0.1 GZ_WS_PORT=19302 SERVE_PORT=15373`.
+1. `just docker run -t stream -d`, rc 0. The hook started `local-gazebo-a221e413-viewer-gazebo-a221e413` with `--network host` and env `GZ_WS_HOST=127.0.0.1 GZ_WS_PORT=19302 SERVE_PORT=15373`.
 2. `docker top`: only `docker-init … sleep infinity` and `sleep infinity`. In-container `pgrep -c -f 'gz sim|gz-launch|ruby'` printed `0`.
 3. `curl :15373/` returned 200.
 4. `just docker exec -t stream gz-up stream` started `gz sim -s -v 3 -r …pendulum.sdf` and `gz-launch … websocket.gzlaunch`.
@@ -42,7 +42,7 @@ isaac-style stream flow, gazebo (ports in `.env.local`: GZ_WS_PORT=19302, SERVE_
 6. `just docker stop` removed both the stream container and the viewer (`docker ps -a | grep a221e413` printed nothing).
 
 isaac-style stream flow, mujoco (MJ_WS_PORT=19310, SERVE_PORT=15374):
-1. The same flow worked. Viewer `cyc-mujoco-mujoco-7382505678b5-mjv-mujoco-mujoco-7382505678b5` with `MJ_WS_PORT=19310 SERVE_PORT=15374`. Idle: only `sleep infinity`, `pgrep -c -f mjviz` = 0.
+1. The same flow worked. Viewer `local-mujoco-mujoco-7382505678b5-mjv-mujoco-mujoco-7382505678b5` with `MJ_WS_PORT=19310 SERVE_PORT=15374`. Idle: only `sleep infinity`, `pgrep -c -f mjviz` = 0.
 2. After `just docker exec -t stream mj-up stream`: `/healthz` returned `ok`, the viewer returned 200, and `stream_probe.py` printed "mjviz.v1 qpos changed".
 3. The page reached scene-ready. A screenshot pair 2 s apart, right after workload start, shows the pendulum swinging (`pw/mjb_pair.png` (not retained)). (Thirty seconds later the damped pendulum is visually at rest; sim time keeps advancing: seq 1020→1139, t 50.4→52.5 s.)
 4. `just docker stop` removed both containers.
@@ -338,7 +338,7 @@ Other live checks:
   - The viewer name token is `-viewer` (gz) / `-mjv` (mj) where isaac uses `-owv`.
   - The gazebo post-run parser ignores `--target=stream`.
   - Neither sim README has isaac's "Stopping a driver script" section. mujoco also lacks "Smoke Tests" and "Python testing toolkit".
-  - Viewer names come out as `cyc-gazebo-a221e413-viewer-gazebo-a221e413` (the project repeats, the same derivation as isaac); cosmetic.
+  - Viewer names come out as `local-gazebo-a221e413-viewer-gazebo-a221e413` (the project repeats, the same derivation as isaac); cosmetic.
 - **Viewers.** Same concepts as owv: runtime image, `serve` on SERVE_PORT, `[environment] env_N`, host.yaml `network.public_ip`, an example stage on 8080, runtime-boot, e2e-test.
   - The env table heading is "Configuration", not "Environment variables".
   - The Quick Start leads with raw `docker build/run` (gz). The `just docker build` / `just docker run -t runtime -d` path is present.

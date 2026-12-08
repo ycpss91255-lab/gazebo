@@ -5,7 +5,7 @@
 {"timestamp":"2026-12-08T01:11:09.994502Z","severity_text":"INFO","severity_number":9,"body":"config_components_provisioned","attributes":{"service.name":"setup","service.lang":"bash","code.filepath":"[local path not retained]","code.lineno":1018,"thread.id":"31","display":"[setup] config components provisioned (dev bind-mount / deploy bake): gazebo shell","count":"2"}}
 {"timestamp":"2026-12-08T01:11:09.117437Z","severity_text":"WARN","severity_number":13,"body":"config_files_unprovisioned","attributes":{"service.name":"setup","service.lang":"bash","code.filepath":"[local path not retained]","code.lineno":1033,"thread.id":"31","display":"[setup] these files sit directly under [local path not retained] and are provisioned by NEITHER half of the config channel (it works per component directory): host.yaml host.yaml.example. Move them under config/<component>/ to have them bind-mounted in development and baked at deploy.","count":"2"}}
 {"timestamp":"2026-12-08T01:11:09.145631Z","severity_text":"INFO","severity_number":9,"body":"env_regenerated","attributes":{"service.name":"setup","service.lang":"bash","code.filepath":"[local path not retained]","code.lineno":2516,"thread.id":"31","display":".env / .env.generated / compose.yaml updated"}}
-[setup] USER=cyc (1000:1000)  GPU=false/auto  GUI=false/off  IMAGE=gazebo-954090ef  WS=[local path not retained]
+[setup] USER=user (1000:1000)  GPU=false/auto  GUI=false/off  IMAGE=gazebo-954090ef  WS=[local path not retained]
 [redacted line]
 [run] ────────────────────────────────────────────────────────────
 [run] Files
@@ -14,15 +14,15 @@
 [run]   .env         : [local path not retained]
 [run]   compose.yaml : [local path not retained]
 [run] Identity
-[run]   user         : cyc (uid=1000)  group=cyc (gid=1000)
+[run]   user         : user (uid=1000)  group=user (gid=1000)
 [run]   hardware     : x86_64
-[run]   image / tag  : cyc/gazebo-954090ef
+[run]   image / tag  : local/gazebo-954090ef
 [run]   project      : gazebo-954090ef
 [run]   workspace    : [local path not retained]
 [run] Variables
-[run]   ${USER_NAME} = cyc
+[run]   ${USER_NAME} = user
 [run]   ${USER_UID}  = 1000
-[run]   ${USER_GROUP} = cyc
+[run]   ${USER_GROUP} = user
 [run]   ${USER_GID}  = 1000
 [run]   ${WS_PATH}   = [local path not retained]
 [run] setup.toml
@@ -103,7 +103,7 @@
 {"timestamp":"2026-12-08T01:11:28.685307Z","severity_text":"INFO","severity_number":9,"body":"config_components_provisioned","attributes":{"service.name":"setup","service.lang":"bash","code.filepath":"[local path not retained]","code.lineno":1018,"thread.id":"2472","display":"[setup] config components provisioned (dev bind-mount / deploy bake): gazebo shell","count":"2"}}
 {"timestamp":"2026-12-08T01:11:28.700757Z","severity_text":"WARN","severity_number":13,"body":"config_files_unprovisioned","attributes":{"service.name":"setup","service.lang":"bash","code.filepath":"[local path not retained]","code.lineno":1033,"thread.id":"2472","display":"[setup] these files sit directly under [local path not retained] and are provisioned by NEITHER half of the config channel (it works per component directory): host.yaml host.yaml.example. Move them under config/<component>/ to have them bind-mounted in development and baked at deploy.","count":"2"}}
 {"timestamp":"2026-12-08T01:11:28.727667Z","severity_text":"INFO","severity_number":9,"body":"env_regenerated","attributes":{"service.name":"setup","service.lang":"bash","code.filepath":"[local path not retained]","code.lineno":2516,"thread.id":"2472","display":".env / .env.generated / compose.yaml updated"}}
-[setup] USER=cyc (1000:1000)  GPU=false/auto  GUI=false/off  IMAGE=gazebo-510e3d5a  WS=[local path not retained]
+[setup] USER=user (1000:1000)  GPU=false/auto  GUI=false/off  IMAGE=gazebo-510e3d5a  WS=[local path not retained]
 [redacted line]
 [run] ────────────────────────────────────────────────────────────
 [run] Files
@@ -112,15 +112,15 @@
 [run]   .env         : [local path not retained]
 [run]   compose.yaml : [local path not retained]
 [run] Identity
-[run]   user         : cyc (uid=1000)  group=cyc (gid=1000)
+[run]   user         : user (uid=1000)  group=user (gid=1000)
 [run]   hardware     : x86_64
-[run]   image / tag  : cyc/gazebo-510e3d5a
+[run]   image / tag  : local/gazebo-510e3d5a
 [run]   project      : gazebo-510e3d5a
 [run]   workspace    : [local path not retained]
 [run] Variables
-[run]   ${USER_NAME} = cyc
+[run]   ${USER_NAME} = user
 [run]   ${USER_UID}  = 1000
-[run]   ${USER_GROUP} = cyc
+[run]   ${USER_GROUP} = user
 [run]   ${USER_GID}  = 1000
 [run]   ${WS_PATH}   = [local path not retained]
 [run] setup.toml
