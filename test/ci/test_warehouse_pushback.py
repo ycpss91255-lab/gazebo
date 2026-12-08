@@ -28,3 +28,16 @@ class WarehousePushbackTest(unittest.TestCase):
         robot = ET.parse(EXAMPLE / "models/warehouse_robot.sdf")
         self.assertEqual({sensor.get("type") for sensor in robot.findall(".//sensor")},
                          {"camera", "gpu_lidar", "imu"})
+
+    def test_robot_pusher_reaches_the_first_pallet_from_the_approach_lane(self):
+        scene = load_scene(EXAMPLE / "warehouse_pushback.yaml")
+        robot, _, first_pallet, *_ = to_spawn_specs(scene, (EXAMPLE,))
+        self.assertAlmostEqual(robot.xyz[0], first_pallet.xyz[0])
+        self.assertLess(robot.xyz[1], first_pallet.xyz[1])
+        self.assertAlmostEqual(robot.rpy[2], 90)
+        model = ET.parse(EXAMPLE / "models/warehouse_robot.sdf")
+        pusher = model.find('.//collision[@name="pallet_pusher"]')
+        self.assertIsNotNone(pusher)
+        x, _, z, *_ = map(float, pusher.findtext("pose").split())
+        self.assertGreater(x, .31)
+        self.assertAlmostEqual(robot.xyz[2] + z, first_pallet.xyz[2], delta=.04)
