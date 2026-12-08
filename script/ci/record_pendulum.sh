@@ -5,6 +5,25 @@ capture="${1:?Pass the absolute capture directory}"
 suffix="$$-$RANDOM"
 ros_domain_id=${GZ_CI_ROS_DOMAIN_ID:-$((RANDOM % 102))}
 
+capture_viewer() {
+  docker run --rm --label owner=gazebo-ci --init --network host --ipc host --name "gazebo-demo-browser-$suffix" \
+    --mount "type=bind,source=$capture,target=/capture" \
+    --mount "type=bind,source=$PWD/script/ci/stream_probe,target=/probe,readonly" \
+    --mount "type=bind,source=$PWD/test/e2e/record_scene.mjs,target=/record_scene.mjs,readonly" \
+    mcr.microsoft.com/playwright:v1.55.1-noble bash -euc '
+      mkdir /work
+      cp /probe/package{,-lock}.json /probe/pendulum.mjs /record_scene.mjs /work/
+      cd /work
+      npm ci --ignore-scripts --no-audit --no-fund
+      node record_scene.mjs "$@" /capture
+    ' bash "$1" "$2"
+}
+
+if [[ -n ${GZ_DEMO_SERVE_PORT:-} || -n ${GZ_DEMO_WS_PORT:-} ]]; then
+  capture_viewer "${GZ_DEMO_SERVE_PORT:?Set both recording ports}" "${GZ_DEMO_WS_PORT:?Set both recording ports}"
+  exit 0
+fi
+
 viewer_image="${VIEWER_IMAGE:-}"
 if [[ -z "$viewer_image" ]]; then
   viewer_src="${VIEWER_SRC:-../gazebo_web_viewer}"
@@ -24,7 +43,6 @@ fi
 
 sim="gazebo-demo-sim-$suffix"
 viewer="gazebo-demo-viewer-$suffix"
-browser="gazebo-demo-browser-$suffix"
 read -r ws_port serve_port < <(python3 -c '
 import socket
 with socket.socket() as ws, socket.socket() as serve:
@@ -37,7 +55,7 @@ cleanup() {
     docker logs --tail 50 "$viewer" >&2 || true
     docker logs --tail 50 "$sim" >&2 || true
   fi
-  docker rm -f "$browser" "$viewer" "$sim" >/dev/null 2>&1 || true
+  docker rm -f "$viewer" "$sim" >/dev/null 2>&1 || true
 }
 trap cleanup EXIT
 trap 'exit 130' INT
@@ -52,14 +70,4 @@ docker exec -d "$sim" gz-up stream
 docker run -d --label owner=gazebo-ci --init --network host --name "$viewer" \
   -e "SERVE_PORT=$serve_port" -e "GZ_WS_PORT=$ws_port" "$viewer_image"
 
-docker run --rm --label owner=gazebo-ci --init --network host --ipc host --name "$browser" \
-  --mount "type=bind,source=$capture,target=/capture" \
-  --mount "type=bind,source=$PWD/script/ci/stream_probe,target=/probe,readonly" \
-  --mount "type=bind,source=$PWD/test/e2e/record_scene.mjs,target=/record_scene.mjs,readonly" \
-  mcr.microsoft.com/playwright:v1.55.1-noble bash -euc '
-    mkdir /work
-    cp /probe/package{,-lock}.json /probe/pendulum.mjs /record_scene.mjs /work/
-    cd /work
-    npm ci --ignore-scripts --no-audit --no-fund
-    node record_scene.mjs "$@" /capture
-  ' bash "$serve_port" "$ws_port"
+capture_viewer "$serve_port" "$ws_port"
