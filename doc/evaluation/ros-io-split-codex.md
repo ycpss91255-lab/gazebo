@@ -6,14 +6,14 @@ The decision has two parts. The simulator can use Gazebo Transport as its deploy
 
 The experiment used core.cyc-nuc-003 (x86-64, 8 logical CPUs, Docker Engine 29.1.3). Both images were built with `--no-cache` on the same daemon. The baseline was the checkout's `headless` target with `osrf/ros:jazzy-desktop-full`, Ubuntu's main archive, and the checkout's default build arguments otherwise. The candidate used Ubuntu 24.04 and the OSRF Noble `gz-harmonic` metapackage. It also included build tools for the existing WebSocket schema shim, Mesa for headless rendering, and Python dependencies for the probes. Harmonic publishes Noble binaries and `gz-launch7` supplies the native WebsocketServer. [Harmonic installation](https://gazebosim.org/docs/harmonic/install_ubuntu/) · [gz-launch7 WebsocketServer](https://github.com/gazebosim/gz-launch/tree/gz-launch7/plugins/websocket_server)
 
-| Image | Docker content bytes | Docker disk usage | Build wall time |
+| Image | Docker content bytes | Docker disk usage | Observed build wall time |
 | --- | ---: | ---: | ---: |
-| Ubuntu 24.04 + OSRF Harmonic | 628,657,015 | 2.82 GB | 24m 36.948s |
-| Current Jazzy headless target | 1,505,752,771 | 6.72 GB | 10m 11.944s |
+| Ubuntu 24.04 + OSRF Harmonic | 628,657,015 | 2.82 GB | 24m 36.948s (OSRF transfers stalled) |
+| Current Jazzy headless target | 1,505,752,771 | 6.72 GB | 10m 11.944s (Jazzy base already cached) |
 
-The native candidate was **58.2% smaller by content bytes** and took **14m 25.004s longer** in this run. The native build downloaded 442 MB in its main apt install and some OSRF transfers stalled for minutes. The baseline already carried a large part of the stack. [Image sizes](evidence/ros-io-split-codex/image-sizes.log) · [Native build](evidence/ros-io-split-codex/ros-free-build.log) · [Jazzy build](evidence/ros-io-split-codex/jazzy-build.log)
+The native candidate was **58.2% smaller by content bytes**. Build-time direction is unresolved. The original builds ran concurrently on shared network and disk. The native build downloaded 442 MB in its main apt step, which took 1,373.9 s as OSRF transfers stalled for minutes. The Jazzy base (1.42 GB of image content) was already cached, so the baseline time excludes pulling it. An independent `--no-cache` rerun of the same ROS-free Dockerfile on core.cyc-nuc-003 finished in 11m 06.7s, with 577 s in the main apt step. [Image sizes](evidence/ros-io-split-codex/image-sizes.log) · [Native build](evidence/ros-io-split-codex/ros-free-build.log) · [Jazzy build](evidence/ros-io-split-codex/jazzy-build.log) · [Independent verification](evidence/ros-io-split-codex/verification-round-2.md)
 
-The times are one wall-clock observation per build, with concurrent builds sharing network and disk and base layer availability determined by the daemon. The Jazzy base reference was already in the local image store. Docker inspect reports content bytes on this daemon. The rounded disk usage from `docker image ls` includes both content and unpacked layers. Neither number measures incremental storage or a registry pull on a different host. The baseline is a development image and the candidate is a simulator and test image, so the difference includes package selection beyond ROS itself. The candidate retains compilers and the Harmonic metapackage's GUI dependencies. A minimal ROS bridge sidecar and a compiler-free runtime were outside this size comparison.
+Docker inspect reports content bytes on this daemon. The rounded disk usage from `docker image ls` includes both content and unpacked layers. Neither number measures incremental storage or a registry pull on a different host. The baseline is a development image and the candidate is a simulator and test image, so the difference includes package selection beyond ROS itself. The candidate retains compilers and the Harmonic metapackage's GUI dependencies. A minimal ROS bridge sidecar and a compiler-free runtime were outside this size comparison.
 
 | ROS-free check | Observed result |
 | --- | --- |
@@ -24,7 +24,7 @@ The times are one wall-clock observation per build, with concurrent builds shari
 | RGB, LiDAR, IMU | Software EGL produced a nonconstant 640×480 three-channel byte image and 32 finite XYZ returns for each of the planar and tilted lidars. The warehouse IMU published orientation, angular velocity and linear acceleration. |
 | Viewer transport | The WebSocket client received a 50,038-byte protobuf schema, an 874-byte pendulum scene and three distinct messages each on `/clock` and the dynamic pose topic. |
 
-The native packages were `gz-sim8-cli` 8.16.0, `gz-launch7-cli` 7.1.2 and `libgz-transport13` 13.7.1. The stream used the repository launcher and schema shim. The WebSocket check exercises the wire protocol. Browser drawing, mesh fetch and visual FPS were outside this run. [Native runtime output](evidence/ros-io-split-codex/native.log)
+The native packages were `gz-sim8-cli` 8.16.0, `gz-launch7-cli` 7.1.2 and `libgz-transport13` 13.7.1. The stream used the repository launcher and schema shim. The WebSocket check exercises the wire protocol. In independent verification, `gz launch` with the preloaded schema shim compiled against Ubuntu’s libprotobuf segfaulted during SIGINT teardown in 2 of 5 ROS-free stream runs. The launcher suppressed the child failure, so `stream-shutdown` still reported exit 0. The original trimmed log has no crash line. Jazzy teardown parity remains unverified. [Independent verification](evidence/ros-io-split-codex/verification-round-2.md) Browser drawing, mesh fetch and visual FPS were outside this run. [Native runtime output](evidence/ros-io-split-codex/native.log)
 
 The test invokes the same Python module as `script/run_scene.sh`. The checked-in shell wrapper unconditionally sources Jazzy, so the native physics probe replaces that invocation in a scratch copy of the physics test only. The launcher, simulator module, world assets, camera and lidar drivers, and WebSocket template come from the base revision. The native probe uses `GZ_VERBOSE=2`. In an earlier run, `GZ_VERBOSE=1` enabled Transport diagnostics in the CLI stdout consumed by the Python camera reader and the callback timed out. The driver passed with Transport diagnostics disabled. [Transport verbosity implementation](https://github.com/gazebosim/gz-transport/blob/gz-transport13/src/NodeShared.cc) [Native probe](evidence/ros-io-split-codex/probe-native.sh) · [WebSocket client](evidence/ros-io-split-codex/websocket.py)
 
@@ -73,16 +73,16 @@ Native Gazebo Transport gives the simulator a network boundary that Isaac's ROS 
 
 1. Add the ROS-free image and make the scene shell entrypoint independent of Jazzy. Retain the current image as a rollout comparison.
 2. Put static topic rules and any discovered-topic configuration behind a sidecar entrypoint. Retain `GZ_IO_PLUGIN` for application extensions and preserve old ROS topic names during migration.
-3. Gate the native runtime, WebSocket and visual checks separately from a split-image Jazzy round trip. Test real deployment networking and supported architectures before replacing the default.
+3. Gate the native runtime, WebSocket and visual checks separately from a split-image Jazzy round trip. Make the WebSocket shutdown check assert the child exit status. Test real deployment networking and supported architectures before replacing the default.
 4. If consumers require `/joint_command`, version the mode, units and limits contract, wire the relevant SDF systems, and deliver the Rust dispatcher with a negative test for malformed input and motion tests for all three modes.
 
 ## 10-line summary
 
 1. Use a hybrid design with a native simulator and optional Jazzy sidecar.
-2. OSRF Harmonic built in 24m 37s and used 629 MB of image content.
-3. The Jazzy baseline built in 10m 12s and used 1.51 GB of image content.
+2. OSRF Harmonic used 629 MB. Its network-stalled build took 24m 37s, and an independent rerun took about 11m.
+3. Jazzy used 1.51 GB and took 10m 12s with its base cached. Build-time direction is unresolved.
 4. The ROS-free image passed 153 unit tests and the DART and sensor checks.
-5. The native WebSocket delivered a scene, clock and dynamic poses.
+5. The native WebSocket delivered a scene, clock and poses. Its server segfaulted on SIGINT in 2 of 5 verifier runs.
 6. The Jazzy sidecar delivered clock, joint states, sensors, odometry and TF.
 7. Treat USD-style joint mode selection as a distinct application contract.
 8. Add a Rust dispatcher when consumers require that single named command topic.
