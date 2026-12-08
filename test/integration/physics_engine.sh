@@ -23,3 +23,7 @@ done
 GZ_PHYSICS_ENGINE=dart GZ_SIM_EXTRA_ARGS='--iterations 10' timeout 15 \
   bash script/gz-up.sh headless >"$log" 2>&1 || { cat "$log" >&2; exit 1; }
 grep -F 'Verified physics engine' "$log"
+# A running scene must confirm its engine before calling the driver's setup.
+GZ_PHYSICS_ENGINE=dart timeout 12 bash script/run_scene.sh "$GZ_WORLD" \
+  --driver test/integration/recipe_driver.py >"$log" 2>&1 || { cat "$log" >&2; exit 1; }
+grep -F 'Scene recipe booted pendulum' "$log"
