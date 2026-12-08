@@ -31,9 +31,10 @@ with socket.socket() as sock:
 printf 'Testing WebSocket on port %s with GZ_PARTITION=%s\n' "${port}" "${container}"
 docker run -d --init --label owner=gazebo-ci --name "${container}" --network host \
   -e "ROS_DOMAIN_ID=${ros_domain_id}" -e "GZ_PARTITION=${container}" -e "GZ_WS_PORT=${port}" \
-  -e GZ_WORLD=example/worlds/pendulum.sdf -e GZ_RUN=1 \
+  -e GZ_WORLD=pendulum.sdf -e GZ_RUN=1 -e GZ_PHYSICS_ENGINE=dart \
+  -e MODEL_PATH=/smoke/sim_asset \
   -e GZ_SIM_RESOURCE_PATH=/smoke/models \
-  -v "$PWD/example:/smoke/example:ro" -v "$PWD/models:/smoke/models:ro" \
+  -v "$PWD/example/worlds:/smoke/sim_asset:ro" -v "$PWD/models:/smoke/models:ro" \
   -w /smoke "${image}"
 started=true
 # Check only this container's process namespace before starting the workload.

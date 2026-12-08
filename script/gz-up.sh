@@ -121,7 +121,8 @@ _sim_args() {
   if [[ -n "${GZ_PHYSICS_ENGINE:-}" ]]; then
     _valid_engine "$GZ_PHYSICS_ENGINE" || _die "invalid GZ_PHYSICS_ENGINE"
     case "$GZ_PHYSICS_ENGINE" in
-      dart|bullet|bullet-featherstone)
+      dart) _out+=(--physics-engine gz-physics-dartsim-plugin) ;;
+      bullet|bullet-featherstone)
         _out+=(--physics-engine "gz-physics-${GZ_PHYSICS_ENGINE}-plugin") ;;
       *) _out+=(--physics-engine "$GZ_PHYSICS_ENGINE") ;;
     esac

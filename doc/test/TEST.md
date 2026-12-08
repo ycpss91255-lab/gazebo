@@ -1,6 +1,6 @@
 # TEST.md
 
-The repository has 19 Bats smoke tests and a Python unit suite.
+The repository has 20 Bats smoke tests and a Python unit suite.
 
 ## Build-time checks
 
@@ -9,7 +9,7 @@ ShellCheck and Bats. The 12 repository Bats specs in
 `test/bats/smoke/shared/gazebo_env.bats` cover the entrypoint and shell,
 Gazebo Harmonic, the gz-launch WebsocketServer plugin, the ROS bridge, and
 the launcher’s configuration and validation. The image also runs base’s
-shared and stage-specific specs. The six parity specs cover the detached
+shared and stage-specific specs. The seven parity specs cover the detached
 viewer hook, host configuration, environment precedence, checkout identity,
 and cache and bind sources.
 
