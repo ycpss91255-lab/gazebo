@@ -1,6 +1,13 @@
 # R19 evaluation: should Gazebo split its ROS I/O into `gazebo_ros_io`? (claude)
 
-Target [2c474e8](https://github.com/ycpss91255-lab/gazebo/tree/2c474e8d9e441130d89fc3594db6c89cd23db82d).
+Measured first at [2c474e8](https://github.com/ycpss91255-lab/gazebo/tree/2c474e8d9e441130d89fc3594db6c89cd23db82d),
+then re-checked at current main [958cb50](https://github.com/ycpss91255-lab/gazebo/tree/958cb50074eb68fd56893253734575d8aa52d74a) (after
+#45 GUI runtime test, #58 default network isolation, #56 and #57). Line numbers below refer to 958cb50.
+Image sizes, the two-container bridge runs and the joint-mode runs are from 2c474e8. The re-check at 958cb50
+covered: the ROS-free build of all three CI targets, the headless, stream and unit suites, the real
+`gui_runtime.sh`, and the `run_scene.sh` identity gate. See [Re-check on main](#re-check-on-main-958cb50).
+The branch was then rebased onto b3e00db. That commit adds only #63 (the `release-tag` job and
+`test/ci/test_workflow.py`), with no ROS code, so the re-check was not repeated.
 Contract reference: [isaac_ros_io @ b2b5e8f](https://github.com/ycpss91255-lab/isaac_ros_io/tree/b2b5e8f2d0d4242f0fbe5de233c1e61f48242573)
 and its target list [isaac_ros_io#3](https://github.com/ycpss91255-lab/isaac_ros_io/issues/3).
 Runtime host `core.cyc-nuc-001` (8 cores, 30 GiB, Docker 29.1.3). It was shared with other jobs, and the
@@ -84,7 +91,10 @@ that `gz-harmonic` ships through gz-launch 7 is documented at
 
 ## Does everything we have still work without ROS?
 
-All of the following ran on `core.cyc-nuc-001`, the same way on both images.
+All of the following ran on `core.cyc-nuc-001`, the same way on both images, at 2c474e8. Only
+`--target stream` was built ROS-free at 2c474e8. The `gui` and `headless` targets are both `FROM devel`
+plus a few lines, so the risk there was low, but they were untested until the re-check below built and
+ran both.
 
 | Check | Script | ROS-free | Current ROS |
 |---|---|---|---|
@@ -106,32 +116,106 @@ All of the following ran on `core.cyc-nuc-001`, the same way on both images.
 [^glibc]: On the ROS image the lidar run printed `Fatal glibc error: tpp.c:86 (__pthread_tpp_change_priority)`
 at shutdown but still exited 0. The ROS-free image did not show this.
 
-What breaks, and what each break costs:
+What breaks, and what each break costs. The list comes from
+`git grep -nE '\bros2\b|ros_gz|rclpy|/opt/ros|ROS_(DISTRO|DOMAIN_ID|AUTOMATIC)'` over the whole tree at
+958cb50, excluding `doc/`, `.base/` and Markdown (104 hits, all in
+[ros-grep-main.log](evidence/ros-io-split-claude/logs/ros-grep-main.log)). Every hit is in one of the
+items below:
 
-- **`script/run_scene.sh` sources ROS unconditionally.** On the ROS-free image it fails with
-  `/opt/ros/jazzy/setup.bash: No such file or directory`, exit 1
-  ([log](evidence/ros-io-split-claude/logs/run_scene-unpatched-rosfree.log)). The ROS-free runs used a
-  one-line guard ([`run_scene.sh.diff`](evidence/ros-io-split-claude/run_scene.sh.diff)), the same pattern
-  `gz-up.sh` already uses in `_source_ros`.
-- **Three bats tests in `test/bats/smoke/shared/gazebo_env.bats` assert ROS paths**
-  ([summary](evidence/ros-io-split-claude/logs/devel-test-rosfree.summary.log)):
-  - `gz sim is Gazebo Harmonic` and `gz-launch WebsocketServer plugin is installed` source
-    `/opt/ros/$ROS_DISTRO` and look under `gz_launch_vendor`. They need the path
-    `/usr/lib/x86_64-linux-gnu/gz-launch-7/plugins/`.
-  - `ros_gz_bridge is installed` moves to the ROS side.
-- **CI scripts hard-code ROS.** `script/ci/headless_smoke.sh` (`source /opt/ros/jazzy/setup.bash` in its
-  `gz()` wrapper, plus the ROS drive half) and `script/ci/stream_smoke.sh` (two unguarded
-  `source "/opt/ros/${ROS_DISTRO}/setup.bash"`) both do this. The `ros-example` job
-  (`script/ci/ros_example.sh`, `example/ros2/`) is ROS-only.
+- **Runtime code in the image**
+  - **`script/run_scene.sh:7` sources ROS unconditionally.** On the ROS-free image it fails with
+    `/opt/ros/jazzy/setup.bash: No such file or directory`, exit 1
+    ([2c474e8 log](evidence/ros-io-split-claude/logs/run_scene-unpatched-rosfree.log),
+    [958cb50 log](evidence/ros-io-split-claude/logs/recheck-main.log)). A one-line guard
+    ([`run_scene.sh.diff`](evidence/ros-io-split-claude/run_scene.sh.diff), regenerated against 958cb50)
+    fixes it, using the pattern `gz-up.sh` already uses in `_source_ros` (lines 61–68).
+  - **`script/gz-up.sh:251-257` `_start_bridge` runs `ros2 run ros_gz_bridge parameter_bridge`** whenever
+    `GZ_BRIDGE_CONFIG` is set. This is ROS code in the sim's process supervisor. On a ROS-free image it
+    can only fail. The bridge PID joins `PIDS`, and `_supervise` (line 263) runs `wait -n`, so a
+    `ros2: command not found` exit would most likely stop the whole sim. That is from reading the code;
+    it was not run. The bridge moves to the sidecar, which runs `parameter_bridge` itself on the same
+    YAML. `example/ros_gz_bridge/clock.yaml`, the sample `GZ_BRIDGE_CONFIG`, moves with it. The
+    `_source_ros` error text at line 68 (`ros-${ROS_DISTRO}-gz-*-vendor`) also needs rewording.
+  - **`framework/gz_devkit/ros_bridge.py`** is the reference `GZ_IO_PLUGIN`. `start_bridge()` (line 23)
+    spawns `ros2 run ros_gz_bridge parameter_bridge`. `driver.py:145-148` also calls it whenever
+    `GZ_BRIDGE_CONFIG` is set and no plugin is given. It is opt-in, and its YAML-writing `setup()` is pure
+    Python and ran unchanged in the ROS-free sim (split test below). The `ros2` spawn and the
+    `driver.py` fallback move to `gazebo_ros_io` (migration step 2).
+  - **ROS-named identity gate (from #58).** `script/run_scene.sh:4-5` and `gz-up.sh` `main()` (lines
+    286–293) call `gazebo_require_network_identity` from `script/network_identity.sh`. It refuses to start
+    unless `ROS_DOMAIN_ID` (0–232) and `ROS_AUTOMATIC_DISCOVERY_RANGE` are set. A ROS-free sim therefore
+    still demands two ROS variables. Measured: with neither set, the ROS-free image stops with
+    `set ROS_DOMAIN_ID (0–232) in .env.local`, exit 1 ([log](evidence/ros-io-split-claude/logs/recheck-main.log)).
+    No package is needed, so this is an env-contract decision. Either keep the variables (harmless, and the
+    sidecar shares the same `.env.local`), or require only `GZ_PARTITION` in the sim and let
+    `gazebo_ros_io` check the ROS pair.
+- **Tests**
+  - **`test/bats/smoke/shared/gazebo_env.bats`: three assertions use ROS paths**
+    ([summary](evidence/ros-io-split-claude/logs/devel-test-rosfree.summary.log)):
+    - `gz sim is Gazebo Harmonic` and `gz-launch WebsocketServer plugin is installed` source
+      `/opt/ros/$ROS_DISTRO` (line 26) and look under `gz_launch_vendor` (line 38). They need the path
+      `/usr/lib/x86_64-linux-gnu/gz-launch-7/plugins/`.
+    - `ros_gz_bridge is installed` (line 42) moves to the ROS side.
+  - **`test/ci/test_parity_r3.py:152-155`** asserts that `headless_smoke.sh` contains
+    `ros2 topic echo /joint_states sensor_msgs/msg/JointState --once`. Removing the ROS half of
+    `headless_smoke.sh` breaks this unit test. The two must move to `gazebo_ros_io` together.
+  - **Env-contract tests from #58.** `test/ci/test_container_isolation.py` (lines 43, 139–170) and
+    `parity_r1.bats` (lines 120–121, in `test/bats/smoke/devel-test/`) assert that `ROS_DOMAIN_ID` is reserved and written to
+    `.env.local` by `script/checkout_identity.sh`. `test_parity_r3.py:168-169`, `parity_r1.bats` lines 151–152, `record_pendulum.sh:6,65`
+    and `stream_smoke.sh:8,33` only pass these variables into containers. None of this is a package
+    dependency. `test_container_isolation.py` passed on the ROS-free image at 958cb50 (the unit suite
+    runs it, below). `parity_r1.bats` runs in the `devel-test` stage, which was not rebuilt at 958cb50,
+    so it is unverified there. All of these change only if the identity gate above changes.
+- **CI scripts**
+  - **`script/ci/headless_smoke.sh`.** Line 23 sources ROS in its `gz()` wrapper, and lines 69–77 are the
+    ROS drive half (`ros2 topic echo /joint_states`, `ros2 topic pub /cmd_vel`).
+  - **`script/ci/stream_smoke.sh:54,71`.** Two unguarded `source "/opt/ros/${ROS_DISTRO}/setup.bash"`.
+  - **`script/ci/gui_runtime.sh:33`** (from #45) wraps the GUI pytest in an unguarded
+    `source "/opt/ros/${ROS_DISTRO}/setup.bash"`. Measured below with the real script.
+  - **`script/ci/network_isolation.sh`** (from #58, a step in the `headless-smoke` job). Lines 39–41 run
+    `ros2 topic pub`, and the probe at lines 49–90 is an `rclpy` node. The script checks ROS-domain and
+    gz-partition isolation in one probe. The gz-partition half stays in the sim repo as a gz-only probe,
+    and the ROS-domain half moves.
+  - **`script/ci/ros_example.sh` and `example/ros2/`** are ROS-only. `test/ci/test_readme_headings.py:13,22`
+    checks the `example/ros2` READMEs and moves with them.
+- **Already guarded, or comments only:** `config/shell/bashrc.d/50-ros-gazebo.sh:4-6` sources ROS only if
+  it exists. `script/entrypoint.sh:39-43` is a comment block. In the `Dockerfile`, lines 393–394 are the
+  apt lines the diff replaces, and lines 220–221, 386 and 860–948 are comments. `test_driver.py:13` and
+  `camera_output_driver.py:32` assert that `rclpy` is *not* imported, so they keep passing.
+
+### Re-check on main (958cb50)
+
+The branch was rebased onto 958cb50, so the ROS-free path was re-run there. `Dockerfile.rosfree.diff`
+applies to 958cb50 unchanged. Unless noted, runs set `ROS_DOMAIN_ID=7` and
+`ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST` because the #58 identity gate requires them (suites take them
+through `R19_EXTRA_ENV`).
+
+| Check | ROS-free result at 958cb50 | Log |
+|---|---|---|
+| Build `--target stream`, `headless`, `gui` from `Dockerfile.rosfree` | all rc 0. The cache was warm from the 2c474e8 build, so only the layers after the Gazebo apt step rebuilt (37 s, 2 s, 1 s) | [build-main-targets.summary.log](evidence/ros-io-split-claude/logs/build-main-targets.summary.log) |
+| `run_scene.sh` unpatched, no identity env | `set ROS_DOMAIN_ID (0–232) in .env.local`, exit 1 | [recheck-main.log](evidence/ros-io-split-claude/logs/recheck-main.log) |
+| `run_scene.sh` unpatched, identity env set | `/opt/ros/jazzy/setup.bash: No such file or directory`, exit 1 | same |
+| `run_scene.sh` with the guard, identity env set | visibility driver passes, exit 0 | same |
+| [headless_suite.sh](evidence/ros-io-split-claude/scripts/headless_suite.sh) on the `headless` target | clock advances, SIGINT exit 0, physics engine, visibility, camera, lidar all rc 0 | [headless-main.log](evidence/ros-io-split-claude/logs/headless-main.log) |
+| [stream_suite.sh](evidence/ros-io-split-claude/scripts/stream_suite.sh) on the `stream` target (via `gz-up stream`) | probe rc 0: arm moved 0.0450 m, 70 mesh bytes, `max_connections` 1008 | [stream-main.log](evidence/ros-io-split-claude/logs/stream-main.log) |
+| [unit_suite.sh](evidence/ros-io-split-claude/scripts/unit_suite.sh) (`unit.sh`, includes #58's `test_container_isolation.py`) | 197 passed, 2 skipped; the ROS `headless` image built at 958cb50 gives the same 197/2 | [unit-main.log](evidence/ros-io-split-claude/logs/unit-main.log), [unit-ros-main.log](evidence/ros-io-split-claude/logs/unit-ros-main.log) |
+| Real `script/ci/gui_runtime.sh` (`gui` target + `test/gui`, Xvfb), unmodified script | the ROS-free `gui` image built from cold in this run (1,047 s, mostly the Gazebo apt download from archive.ubuntu.com), then `bash: line 1: /opt/ros//setup.bash: No such file or directory`, rc 1. The script sets no identity env, so none was set | [gui-runtime-main.log](evidence/ros-io-split-claude/logs/gui-runtime-main.log) |
+| Same, with the ROS source at line 33 guarded ([`gui_runtime.sh.diff`](evidence/ros-io-split-claude/gui_runtime.sh.diff); the `--label` lines only tag the throwaway images) | `Gazebo GUI survived 5s after its first rendered frame; blue=422, orange=466`, `1 passed`, rc 0 | same |
+
+Image sizes at 958cb50 before removal: ROS-free `stream`, `headless` and `gui` 3.1 GB each, ROS `headless`
+6.72 GB (same as at 2c474e8).
 
 ## Isaac parity: what the stock bridge covers
 
 `isaac_ros_io` owns `/clock`, `/joint_states` (sim-time stamps), `/joint_command` (each joint interpreted by
 its USD DriveAPI mode: stiffness > 0 means position, otherwise damping > 0 means velocity, otherwise
 effort), camera `Image` + `CameraInfo`, lidar `LaserScan` or `PointCloud2`, and IMU
-([isaac_ros_io#3](https://github.com/ycpss91255-lab/isaac_ros_io/issues/3)). Its seed contract is
-`setup_ros2_io(stage, scene)` and `attach(stage, robot_prim, config)` via `plugin.toml`
-([#6](https://github.com/ycpss91255-lab/isaac_ros_io/issues/6)).
+([isaac_ros_io#3](https://github.com/ycpss91255-lab/isaac_ros_io/issues/3)). The seed at b2b5e8f has a
+single entry, `setup_ros2_io(stage, scene)` (`seed/ros_io.py:363`). The plugin form is still a proposal:
+[isaac_ros_io#6](https://github.com/ycpss91255-lab/isaac_ros_io/issues/6) proposes a root `plugin.toml`
+with `entry = "isaac_ros_io:attach"`, and the hook that calls it is
+[isaac#423](https://github.com/ycpss91255-lab/isaac/issues/423): `ISAAC_IO_PLUGIN=module:function`, called
+once before play as `function(stage, robot_prim, config)`.
 
 The two-container layout was measured with [split_suite.sh](evidence/ros-io-split-claude/scripts/split_suite.sh)
 and [sensors_suite.sh](evidence/ros-io-split-claude/scripts/sensors_suite.sh):
@@ -148,7 +232,7 @@ Both share `GZ_PARTITION` and the host network.
 | Contract item | Stock path | Result over the container boundary |
 |---|---|---|
 | `/clock` | `rosgraph_msgs/Clock` ← `gz.msgs.Clock` | received; 942 Hz wall time ([sensors log](evidence/ros-io-split-claude/logs/sensors-rosfree.log)), i.e. about every physics step |
-| `/joint_states` | `JointState` ← `gz.msgs.Model` from `JointStatePublisher` | names `left_wheel_joint`, `right_wheel_joint`; sim-time stamps; 999.84 Hz sim time (every 1 ms step, one gap in 6,283 msgs). Rate is configurable through the system's `<update_rate>` ([source](https://github.com/gazebosim/gz-sim/blob/fe092a7753cc9b75666704a4e81f481295ed8e9c/src/systems/joint_state_publisher/JointStatePublisher.cc#L105)) |
+| `/joint_states` | `JointState` ← `gz.msgs.Model` from `JointStatePublisher` | names `left_wheel_joint`, `right_wheel_joint`; sim-time stamps; 999.84 Hz sim time (every 1 ms step, one gap in 6,283 msgs). The system's `<update_rate>` ([source](https://github.com/gazebosim/gz-sim/blob/fe092a7753cc9b75666704a4e81f481295ed8e9c/src/systems/joint_state_publisher/JointStatePublisher.cc#L105)) sets the rate, but only from gz-sim 8.14.0: `JointStatePublisher.cc` has no `update_rate` at tags `gz-sim8_8.11.0` and `gz-sim8_8.13.0`, and has it at `gz-sim8_8.14.0`. It is therefore available on the ROS-free image (8.16.0) and not on the current image (8.11.0). |
 | Camera `Image` | `Image` ← `gz.msgs.Image` | 640x480 `rgb8`, RELIABLE/VOLATILE publisher; 9.49 Hz sim time for a 10 Hz sensor (3 dropped frames in 6 s on a loaded, CPU-rendering host) |
 | `CameraInfo` | `CameraInfo` ← `gz.msgs.CameraInfo` (Gazebo publishes `<image topic dir>/camera_info`) | received, K = [399.79 0 320; 0 399.79 240; 0 0 1] |
 | Lidar `LaserScan` | `LaserScan` ← `gz.msgs.LaserScan` | 32 beams, straight-ahead range 1.9006 m to a wall face at 1.9 m; exactly 10.00 Hz sim time, 0 gaps |
@@ -163,6 +247,21 @@ Frame ids are Gazebo scoped names, for example `camera_bot/base_link/front_camer
 `frame_id` key ([bridge_config.cpp @ 018ed08](https://github.com/gazebosim/ros_gz/blob/018ed089f94383b03c5de13913ab133a927e7796/ros_gz_bridge/src/bridge_config.cpp#L175-L177));
 this evaluation did not exercise it. A ROS consumer also has to accept Gazebo's camera axis convention, or add an optical-frame
 TF, as with any Gazebo camera.
+
+Parity items this evaluation did not cover:
+
+- **RealSense depth and IR streams.** isaac's camera setup also publishes the RealSense depth and
+  `ir_left`/`ir_right` streams (`seed/sensors_omnigraph.py`, `_setup_realsense`, lines 458–513 at
+  b2b5e8f, with depth clipped to `depth_range_m`). Only RGB `Image` + `CameraInfo` was measured here.
+  Gazebo has `depth_camera` and `rgbd_camera` sensors, and `ros_gz_bridge` maps their `gz.msgs.Image` and
+  `PointCloudPacked` outputs with the same converters exercised above. Neither the depth encoding
+  (`32FC1`) nor range clipping nor an IR equivalent was tested.
+- **Commands above `maxJointVelocity`.** isaac_ros_io#3 item 5 requires a defined, documented and tested
+  behaviour (clamp, reject or warn, never silent distortion) for commands above the joint's velocity
+  limit. Isaac's measured behaviour is a clamp: Jetbot capped at 12.53 rad/s for a 20 rad/s command (isaac#419 item 7, as quoted in #3). This
+  evaluation did not measure what Gazebo's `JointController` or `JointPositionController` do with
+  `<limit><velocity>` exceeded. The Rust translator has to choose a behaviour (for example clamp to the
+  SDF/URDF `<velocity>` limit and log once), and its CI has to test it.
 
 ### `/joint_command`: the only real gap
 
@@ -230,9 +329,33 @@ did not work across containers at first:
   ([split-rosfree.log](evidence/ros-io-split-claude/logs/split-rosfree.log)).
 - **Cause.** This matches Fast DDS choosing its shared-memory transport between processes on one host
   whose `/dev/shm` is not shared.
+- **isaac_ros_io already ships the other fix.** Its
+  [`seed/config/fastdds.xml` @ b2b5e8f](https://github.com/ycpss91255-lab/isaac_ros_io/blob/b2b5e8f2d0d4242f0fbe5de233c1e61f48242573/seed/config/fastdds.xml)
+  (copied to [`scripts/fastdds.xml`](evidence/ros-io-split-claude/scripts/fastdds.xml)) is a default
+  participant profile that turns the builtin transports off and uses UDPv4 only. It is loaded through
+  `FASTRTPS_DEFAULT_PROFILES_FILE`. Its comment cites the Isaac Sim 6.2 ROS 2 install guide and notes that
+  SHM "may misbehave across containers even with --ipc=host".
+- **Measured: the profile works without host IPC.**
+  [dds_transport_suite.sh](evidence/ros-io-split-claude/scripts/dds_transport_suite.sh) ran two stock
+  `ros:jazzy` containers on `--network host`, one publishing `std_msgs/String` at 10 Hz and one echoing for
+  10 s, two rounds each ([dds-transport.log](evidence/ros-io-split-claude/logs/dds-transport.log)):
 
-The sidecar layout therefore needs `ipc: host`, or the Fast DDS shared-memory transport disabled. The
-gz-transport side needs only a matching `GZ_PARTITION` (and `GZ_IP`/`GZ_RELAY` off host networking,
+  | Setup | Topic discovered | Messages received in 10 s |
+  |---|---|---|
+  | default transports, no `--ipc host` | yes | 0, 0 |
+  | isaac_ros_io `fastdds.xml` (UDPv4 only), no `--ipc host` | yes | 80, 91 |
+  | default transports, `--ipc host` | yes | 78, 91 |
+
+  This reproduces the "discovery works, no data" failure with plain ROS containers, and shows that
+  either fix carries data. Only the `--ipc host` variant was run through the full sim + bridge flow.
+
+The sidecar layout therefore needs one of two settings on every ROS container. **Recommended:** the same
+UDPv4-only `fastdds.xml` that isaac_ros_io uses, set through `FASTRTPS_DEFAULT_PROFILES_FILE`. It keeps the
+containers' IPC namespaces separate, works the same for user containers that never get `ipc: host`, and
+keeps Gazebo and Isaac on one DDS profile. **Alternative:** `ipc: host`, which keeps the shared-memory path (not benchmarked
+here) and is what #58's `network_isolation.sh` already passes. Neither is
+needed on the sim container, because it has no DDS participant. The gz-transport side needs only a
+matching `GZ_PARTITION` (and `GZ_IP`/`GZ_RELAY` off host networking,
 [env vars](https://gazebosim.org/api/transport/13/envvars.html)).
 
 ## Cost
@@ -242,9 +365,9 @@ gz-transport side needs only a matching `GZ_PARTITION` (and `GZ_IP`/`GZ_RELAY` o
 | Images to pull for a ROS user | 1 × 6.72 GB disk / 1.51 GB compressed | 3.10 + 1.59 = 4.69 GB disk / 0.69 + 0.36 = 1.05 GB compressed |
 | Images for a viewer-only / physics-only user | 6.72 GB | 3.10 GB |
 | Gazebo version | vendor snapshot in the ROS base (8.11.0 in this image; 8.15.0 after apt upgrade) | upstream Harmonic (8.16.0 today), independent of the ROS vendor cadence |
-| Code that changes in the sim repo | — | Dockerfile base + apt (diff above), `run_scene.sh` guard, `stream_smoke.sh` guards, 3 bats assertions, ROS half of `headless_smoke.sh`, `ros-example` CI job |
-| New code | — | Rust `/joint_command` translator (needed anyway for the isaac contract), sidecar Dockerfile, compose wiring (`ipc: host`, shared `GZ_PARTITION`, YAML volume) |
-| Tests | ROS drive check inside the sim CI | sim CI drops ROS (unit + headless + stream + viewer unchanged); ROS-side CI runs the contract checks against a pinned sim image tag |
+| Code that changes in the sim repo | — | Dockerfile base + apt (diff above); `run_scene.sh` guard; `gz-up.sh` `_start_bridge` removed (the sidecar runs `parameter_bridge`); decide whether the identity gate keeps requiring `ROS_DOMAIN_ID`; ROS-source guards in `stream_smoke.sh` and `gui_runtime.sh`; 3 bats assertions; the ROS half of `headless_smoke.sh` together with `test_parity_r3.py:152-155`; the ROS-domain half of `network_isolation.sh`; the `ros-example` CI job |
+| New code | — | Rust `/joint_command` translator (needed anyway for the isaac contract), sidecar Dockerfile, compose wiring (UDPv4 `fastdds.xml` or `ipc: host`, shared `GZ_PARTITION`, YAML volume) |
+| Tests | ROS drive and ROS-domain checks inside the sim CI | sim CI drops ROS (see the job table below); ROS-side CI runs the contract checks against a pinned sim image tag |
 | Risk added | none | two Gazebo builds on the wire (osrfoundation sim, vendor bridge): compatible for every type exercised here, but it needs a CI job that pins both |
 
 Maintenance:
@@ -256,6 +379,29 @@ Maintenance:
 - `GZ_IO_PLUGIN` already gives the same attach point as `ISAAC_IO_PLUGIN`: the evaluation's dump
   plugin used it unchanged to hand the sidecar its config.
 
+### CI matrix, job by job
+
+Jobs in `.github/workflows/main.yaml` at b3e00db (958cb50 plus `release-tag`). "Measured" means the job's script, or the suite
+mirroring it, ran against the ROS-free image in this evaluation.
+
+| Job / step | Stays in sim repo | Changes | Moves to `gazebo_ros_io` | ROS-free evidence |
+|---|---|---|---|---|
+| `commit-attribution`, `privacy-check` | yes | none | — | no image involved |
+| `call-docker-build` (`build-worker.yaml@v0.43.0-rc9`, `extra_stages: gui,headless,stream`) | yes | builds the ROS-free Dockerfile; pin osrfoundation package versions | — | all three targets built at 958cb50 ([build log](evidence/ros-io-split-claude/logs/build-main-targets.summary.log)); stream also at 2c474e8 |
+| `stream-smoke` (`stream_smoke.sh`) | yes | guard the two ROS sources (lines 54, 71) | — | [stream_suite.sh](evidence/ros-io-split-claude/scripts/stream_suite.sh) passed at 2c474e8 and 958cb50 |
+| `unit` (`build.sh -t test` + `unit.sh`) | yes | `test_parity_r3.py:152-155` leaves with the ROS half of `headless_smoke.sh` | that assertion | 197 passed, 2 skipped on both images at 958cb50 (151/2 at 2c474e8) |
+| `devel-test` bats (inside the `test` build) | yes | retarget 2 `gazebo_env.bats` path tests, drop `ros_gz_bridge is installed` | the `ros_gz_bridge` test | bats 63/66 at 2c474e8 ([summary](evidence/ros-io-split-claude/logs/devel-test-rosfree.summary.log)) |
+| `headless-smoke` → `network_isolation.sh` | gz-partition half | split the probe into a gz-only probe | ROS-domain half (`ros2 topic pub`, `rclpy` probe) | not run; ROS-dependent as written |
+| `headless-smoke` → `headless_smoke.sh` | clock, SIGINT, engine, camera, lidar, visibility | drop the ROS `gz()` source (line 23) and the drive half (lines 69–77) | `/joint_states` echo + `/cmd_vel` drive, as a contract check | [headless_suite.sh](evidence/ros-io-split-claude/scripts/headless_suite.sh) passed at 2c474e8 and 958cb50 |
+| `headless-smoke` → `expect_frozen_failure.sh headless_smoke.sh` | yes | none (it checks for `Simulation clock did not advance`, a gz-only gate) | — | not run separately; it reruns `headless_smoke.sh` with `GZ_RUN=0` |
+| `headless-smoke` → `scene_recipe_smoke.sh` (`just run scene`) | yes | none in the script; it runs `run_scene.sh` through compose, so it needs the `run_scene.sh` guard | — | `run_scene.sh` with guard + identity env passed ([recheck-main.log](evidence/ros-io-split-claude/logs/recheck-main.log)); the compose recipe itself not run |
+| `stream-visual-e2e` (`stream_visual_e2e.sh` + frozen variant) | yes | none | — | `record_pendulum.sh` viewer run passed at 2c474e8 |
+| `gui-runtime` (`gui_runtime.sh`) | yes | guard the ROS source at line 33 | — | real script run, see [Re-check on main](#re-check-on-main-958cb50) |
+| `ros-example` (`ros_example.sh`, `example/ros2/`) | — | removed | whole job, plus the isaac_ros_io#3 contract checks over the sidecar | — |
+| `release-tag` (added in #63 at b3e00db) | yes | none | — | no image involved |
+| `ci-rollup` | yes | `needs` and the job loop drop `ROS_EXAMPLE`, and so do the two job lists in `test/ci/test_workflow.py` that pin it (from #63) | — | — |
+| `call-release` | yes | publishes the ROS-free image that `gazebo_ros_io` pins | — | — |
+
 ## Recommendation: split, kept thin
 
 Create `gazebo_ros_io`, make the sim image ROS-free, and keep ROS I/O on the **official `ros_gz_bridge`**
@@ -265,9 +411,10 @@ Reasoning:
 
 1. **A ROS-free sim is already proven.** Everything the sim repo tests passed on a ROS-free image built
    from packages.osrfoundation.org: headless scenes, physics engine selection, native camera and lidar,
-   the gz-launch WebsocketServer, the real viewer in Chromium, and 151 unit tests. Only one script line
-   and three ROS-path assertions block it. The image halves in size (6.72 → 3.10 GB), and Gazebo stops
-   lagging behind the ROS vendor snapshot.
+   the gz-launch WebsocketServer, the real viewer in Chromium, and the unit suite (197 tests at main).
+   What blocks it is a short, fully listed set of ROS sources, assertions and CI halves (see "What
+   breaks"). None of them needs ROS for the sim itself. The image halves in size (6.72 → 3.10 GB), and
+   Gazebo stops lagging behind the ROS vendor snapshot.
 2. **The stock bridge covers almost the whole contract.** Over a container boundary, `ros_gz_bridge`
    delivered `/clock`, `/joint_states`, camera image and info, LaserScan, PointCloud2, IMU, TF and
    `/cmd_vel` with correct content and exact sim-time rates. There is no reason to write a custom
@@ -290,9 +437,18 @@ carry almost nothing.
 
 1. **Sim repo, ROS-free image.**
    - Apply `Dockerfile.rosfree.diff`, then pin the osrfoundation package versions.
-   - Guard ROS sourcing in `run_scene.sh` and `stream_smoke.sh`.
+   - Guard ROS sourcing in `run_scene.sh:7`, `stream_smoke.sh:54,71` and `gui_runtime.sh:33`.
+   - Remove `gz-up.sh` `_start_bridge`, the `GZ_BRIDGE_CONFIG` fallback in `driver.py:145-148`, and
+     `example/ros_gz_bridge/` (the sidecar runs `parameter_bridge`), and reword the vendor hint in
+     `_source_ros`.
+   - Decide the identity gate: keep requiring `ROS_DOMAIN_ID` and `ROS_AUTOMATIC_DISCOVERY_RANGE` in the
+     sim (no package cost, shared `.env.local`), or require only `GZ_PARTITION` there and move the ROS
+     pair's check to `gazebo_ros_io`.
    - Retarget the two gz path assertions in `gazebo_env.bats`, and drop `ros_gz_bridge is installed`.
-   - Remove the ROS half of `headless_smoke.sh` and the `ros-example` job.
+   - Move the ROS half of `headless_smoke.sh` (lines 23, 69–77) and its pin in
+     `test_parity_r3.py:152-155` to `gazebo_ros_io` in the same change, so the unit suite stays green.
+   - Split `network_isolation.sh` into a gz-partition probe (stays) and a ROS-domain probe (moves).
+   - Remove the `ros-example` job and drop `ROS_EXAMPLE` from `ci-rollup`.
    - Measure a runtime-only package list as a follow-up to the 691 MiB of `-dev` packages.
 2. **Sim repo, I/O hook.**
    - Keep `GZ_IO_PLUGIN`.
@@ -305,11 +461,16 @@ carry almost nothing.
 3. **`gazebo_ros_io`.**
    - Sidecar image: `ros:jazzy-ros-base` + `ros-jazzy-ros-gz-bridge`.
    - Rust `joint_command` node: `/joint_command` → per-joint `Float64` per the map.
-   - Compose fragment: shared `GZ_PARTITION`, host network, `ipc: host`, config volume.
+   - Compose fragment: shared `GZ_PARTITION`, host network, config volume, and on every ROS container
+     `FASTRTPS_DEFAULT_PROFILES_FILE` pointing at the same UDPv4-only `fastdds.xml` as isaac_ros_io
+     (`ipc: host` as the alternative).
    - `example/ros2` packages.
    - CI that runs isaac_ros_io#3 items 3–8 against a pinned sim image tag, including a velocity-only
-     `/joint_command`.
-   - A `plugin.toml`-style manifest matching isaac#422.
+     `/joint_command` and a command above the joint velocity limit (isaac_ros_io#3 item 5).
+   - A `plugin.toml`-style manifest of the kind proposed in
+     [isaac_ros_io#6](https://github.com/ycpss91255-lab/isaac_ros_io/issues/6) (`entry` =
+     `module:function`). For Gazebo the entry is a `GZ_IO_PLUGIN` value, the counterpart of the
+     `ISAAC_IO_PLUGIN` hook in [isaac#423](https://github.com/ycpss91255-lab/isaac/issues/423).
 4. **Release coupling.**
    - The sim repo publishes the ROS-free image.
    - `gazebo_ros_io` pins it, as isaac pins `isaac_ros_io` by tag.
@@ -321,10 +482,10 @@ carry almost nothing.
 
 1. The current sim image is 6.72 GB on disk and runs vendor gz-sim 8.11.0; a ROS-free `ubuntu:24.04` + packages.osrfoundation.org Harmonic image is 3.10 GB and runs gz-sim 8.16.0.
 2. Built and run on core.cyc-nuc-001, the ROS-free image passed headless scenes, physics engine selection, the camera, lidar and visibility drivers, and the gz-launch WebSocket probe.
-3. The real `gazebo_web_viewer` rendered the ROS-free sim in Chromium (pendulum moved 0.906 m over 798 poses), and the unit suite matched the ROS image (151 passed, 2 skipped).
-4. Only `run_scene.sh` (one line), 3 bats assertions, and the ROS halves of two CI scripts depend on ROS today.
+3. The real `gazebo_web_viewer` rendered the ROS-free sim in Chromium (pendulum moved 0.906 m over 798 poses); re-checked on main 958cb50, all three CI targets built ROS-free, the real GUI runtime test passed once its ROS source was guarded, and the unit suite matched the ROS image (197 passed, 2 skipped).
+4. ROS dependencies left in the sim repo: `run_scene.sh:7`, `gz-up.sh` `_start_bridge`, the `ros2` spawn in `ros_bridge.py`, the `ROS_DOMAIN_ID` identity gate, 3 bats assertions, `test_parity_r3.py:155`, and ROS parts of `headless_smoke.sh`, `stream_smoke.sh`, `gui_runtime.sh`, `network_isolation.sh` and `ros-example`.
 5. The stock `ros_gz_bridge` in a separate Jazzy container (1.59 GB) delivered clock, joint states, image + camera_info, LaserScan, PointCloud2, IMU, TF and `/cmd_vel` with exact sim-time sensor rates.
-6. Cross-build gz-transport (13.7.1 sim with 13.6.0 vendor bridge) worked; ROS containers need `--ipc host`, without it Fast DDS discovers peers but delivers no data.
+6. Cross-build gz-transport (13.7.1 sim with 13.6.0 vendor bridge) worked; with default Fast DDS, ROS containers discover peers but receive 0 messages, and either isaac_ros_io's UDPv4-only `fastdds.xml` (recommended, 80–91 msgs/10 s) or `--ipc host` fixes it.
 7. `/joint_command` is the one gap: the bridge drops velocity-only `JointState`, and no Gazebo system consumes a multi-joint command.
 8. Position, velocity, force-PID velocity and effort all work per joint through `Float64` to `Double`, so the gap is a small ROS-only translator, and Rust needs no gz bindings.
 9. Recommendation: **split, kept thin**: a ROS-free sim repo, plus `gazebo_ros_io` for the stock-bridge sidecar, the Rust `/joint_command` node, the ROS examples and the contract CI.

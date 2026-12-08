@@ -1,0 +1,102 @@
+target=stream rc=0 wall=37s
+target=headless rc=0 wall=2s
+target=gui rc=0 wall=1s
+DONE
+== build-stream (Dockerfile.rosfree at main 958cb50, warm cache)
+#6 CACHED
+#7 CACHED
+#8 [devel-base 1/1] RUN /usr/local/libexec/base/apt-retry.sh 4 15 -- apt-get install -y --no-install-recommends         -o Dpkg::Options::="--force-confdef"         -o Dpkg::Options::="--force-confold"         sudo         ca-certificates         git         vim         tmux         terminator         curl         wget         bash-completion         python3-pip         gnupg         lsb-release         &&     apt-get clean &&     rm -rf /var/lib/apt/lists/* &&     dpkg-query -W > /usr/local/share/base/packages.txt
+#8 CACHED
+#9 CACHED
+#10 [devel  1/15] RUN curl -fsSL https://packages.osrfoundation.org/gazebo.gpg -o /usr/share/keyrings/pkgs-osrf-archive-keyring.gpg &&     echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/pkgs-osrf-archive-keyring.gpg] https://packages.osrfoundation.org/gazebo/ubuntu-stable $(lsb_release -cs) main"       > /etc/apt/sources.list.d/gazebo-stable.list
+#10 CACHED
+#11 CACHED
+#12 [devel  2/15] RUN /usr/local/libexec/base/apt-retry.sh 4 15 -- apt-get install -y --no-install-recommends         gz-harmonic         g++ libprotobuf-dev         python3-numpy python3-yaml         &&     apt-get clean &&     rm -rf /var/lib/apt/lists/* &&     dpkg-query -W > /usr/local/share/base/packages.txt
+#12 CACHED
+#13 [devel  3/15] COPY --chmod=0755 script/gz-up.sh /usr/local/bin/gz-up
+#14 [devel  4/15] COPY script/network_identity.sh /usr/local/lib/network_identity.sh
+#15 [devel  5/15] COPY script/host_yaml.sh /usr/local/lib/host_yaml.sh
+#16 [devel  6/15] COPY framework/native/websocket_schema.cc /tmp/websocket_schema.cc
+#17 [devel  7/15] RUN g++ -std=c++17 -Wall -Wextra -shared -fPIC /tmp/websocket_schema.cc         -o /usr/local/lib/libgz-websocket-schema.so -lprotobuf &&     rm /tmp/websocket_schema.cc
+#18 [devel  8/15] COPY config/gazebo/websocket.gzlaunch.tmpl /etc/gazebo/websocket.gzlaunch.tmpl
+#19 [devel  9/15] COPY --chmod=0755 ./script/entrypoint.sh /entrypoint.sh
+#20 [devel 10/15] COPY --chmod=0755 .base/dist/script/docker/runtime/ /usr/local/lib/base/
+#21 [devel 11/15] COPY --chown=user:user --chmod=0755 .base/dist/config /tmp/config
+#22 [devel 12/15] COPY --chown=user:user --chmod=0755 config /tmp/config
+#23 [devel 13/15] RUN cat "/tmp/config"/shell/bashrc >> "~/.bashrc" &&     chown "user":"user" "~/.bashrc" &&     mkdir -p "~/.bashrc.d" &&     cp -n "/tmp/config"/shell/bashrc.d/*.sh "~/.bashrc.d/" 2>/dev/null || true &&     chown -R "user":"user" "~/.bashrc.d" &&     "/tmp/config"/shell/terminator/setup.sh &&     "/tmp/config"/shell/tmux/setup.sh &&     sudo rm -rf "/tmp/config"
+#24 [devel 14/15] RUN mkdir -p "~/.gz/sim" "~/.ros"
+#25 [devel 15/15] WORKDIR ~/work
+== build-headless (Dockerfile.rosfree at main 958cb50, warm cache)
+#6 CACHED
+#7 [devel 13/15] RUN cat "/tmp/config"/shell/bashrc >> "~/.bashrc" &&     chown "user":"user" "~/.bashrc" &&     mkdir -p "~/.bashrc.d" &&     cp -n "/tmp/config"/shell/bashrc.d/*.sh "~/.bashrc.d/" 2>/dev/null || true &&     chown -R "user":"user" "~/.bashrc.d" &&     "/tmp/config"/shell/terminator/setup.sh &&     "/tmp/config"/shell/tmux/setup.sh &&     sudo rm -rf "/tmp/config"
+#7 CACHED
+#8 CACHED
+#9 [devel  7/15] RUN g++ -std=c++17 -Wall -Wextra -shared -fPIC /tmp/websocket_schema.cc         -o /usr/local/lib/libgz-websocket-schema.so -lprotobuf &&     rm /tmp/websocket_schema.cc
+#9 CACHED
+#10 [devel  6/15] COPY framework/native/websocket_schema.cc /tmp/websocket_schema.cc
+#10 CACHED
+#11 [devel-base 1/1] RUN /usr/local/libexec/base/apt-retry.sh 4 15 -- apt-get install -y --no-install-recommends         -o Dpkg::Options::="--force-confdef"         -o Dpkg::Options::="--force-confold"         sudo         ca-certificates         git         vim         tmux         terminator         curl         wget         bash-completion         python3-pip         gnupg         lsb-release         &&     apt-get clean &&     rm -rf /var/lib/apt/lists/* &&     dpkg-query -W > /usr/local/share/base/packages.txt
+#11 CACHED
+#12 [devel  8/15] COPY config/gazebo/websocket.gzlaunch.tmpl /etc/gazebo/websocket.gzlaunch.tmpl
+#12 CACHED
+#13 [devel 12/15] COPY --chown=user:user --chmod=0755 config /tmp/config
+#13 CACHED
+#14 [devel  1/15] RUN curl -fsSL https://packages.osrfoundation.org/gazebo.gpg -o /usr/share/keyrings/pkgs-osrf-archive-keyring.gpg &&     echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/pkgs-osrf-archive-keyring.gpg] https://packages.osrfoundation.org/gazebo/ubuntu-stable $(lsb_release -cs) main"       > /etc/apt/sources.list.d/gazebo-stable.list
+#14 CACHED
+#15 [devel  9/15] COPY --chmod=0755 ./script/entrypoint.sh /entrypoint.sh
+#15 CACHED
+#16 CACHED
+#17 CACHED
+#18 [devel  2/15] RUN /usr/local/libexec/base/apt-retry.sh 4 15 -- apt-get install -y --no-install-recommends         gz-harmonic         g++ libprotobuf-dev         python3-numpy python3-yaml         &&     apt-get clean &&     rm -rf /var/lib/apt/lists/* &&     dpkg-query -W > /usr/local/share/base/packages.txt
+#18 CACHED
+#19 [devel  5/15] COPY script/host_yaml.sh /usr/local/lib/host_yaml.sh
+#19 CACHED
+#20 [devel  4/15] COPY script/network_identity.sh /usr/local/lib/network_identity.sh
+#20 CACHED
+#21 [devel 10/15] COPY --chmod=0755 .base/dist/script/docker/runtime/ /usr/local/lib/base/
+#21 CACHED
+#22 [devel 11/15] COPY --chown=user:user --chmod=0755 .base/dist/config /tmp/config
+#22 CACHED
+#23 [devel  3/15] COPY --chmod=0755 script/gz-up.sh /usr/local/bin/gz-up
+#23 CACHED
+#24 [devel 14/15] RUN mkdir -p "~/.gz/sim" "~/.ros"
+#24 CACHED
+#25 [devel 15/15] WORKDIR ~/work
+#25 CACHED
+== build-gui (Dockerfile.rosfree at main 958cb50, warm cache)
+#6 [devel  5/15] COPY script/host_yaml.sh /usr/local/lib/host_yaml.sh
+#6 CACHED
+#7 [devel  2/15] RUN /usr/local/libexec/base/apt-retry.sh 4 15 -- apt-get install -y --no-install-recommends         gz-harmonic         g++ libprotobuf-dev         python3-numpy python3-yaml         &&     apt-get clean &&     rm -rf /var/lib/apt/lists/* &&     dpkg-query -W > /usr/local/share/base/packages.txt
+#7 CACHED
+#8 [devel  3/15] COPY --chmod=0755 script/gz-up.sh /usr/local/bin/gz-up
+#8 CACHED
+#9 [devel 11/15] COPY --chown=user:user --chmod=0755 .base/dist/config /tmp/config
+#9 CACHED
+#10 CACHED
+#11 [devel 12/15] COPY --chown=user:user --chmod=0755 config /tmp/config
+#11 CACHED
+#12 [devel-base 1/1] RUN /usr/local/libexec/base/apt-retry.sh 4 15 -- apt-get install -y --no-install-recommends         -o Dpkg::Options::="--force-confdef"         -o Dpkg::Options::="--force-confold"         sudo         ca-certificates         git         vim         tmux         terminator         curl         wget         bash-completion         python3-pip         gnupg         lsb-release         &&     apt-get clean &&     rm -rf /var/lib/apt/lists/* &&     dpkg-query -W > /usr/local/share/base/packages.txt
+#12 CACHED
+#13 [devel  4/15] COPY script/network_identity.sh /usr/local/lib/network_identity.sh
+#13 CACHED
+#14 CACHED
+#15 [devel  9/15] COPY --chmod=0755 ./script/entrypoint.sh /entrypoint.sh
+#15 CACHED
+#16 [devel 10/15] COPY --chmod=0755 .base/dist/script/docker/runtime/ /usr/local/lib/base/
+#16 CACHED
+#17 CACHED
+#18 CACHED
+#19 [devel  1/15] RUN curl -fsSL https://packages.osrfoundation.org/gazebo.gpg -o /usr/share/keyrings/pkgs-osrf-archive-keyring.gpg &&     echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/pkgs-osrf-archive-keyring.gpg] https://packages.osrfoundation.org/gazebo/ubuntu-stable $(lsb_release -cs) main"       > /etc/apt/sources.list.d/gazebo-stable.list
+#19 CACHED
+#20 [devel  8/15] COPY config/gazebo/websocket.gzlaunch.tmpl /etc/gazebo/websocket.gzlaunch.tmpl
+#20 CACHED
+#21 [devel  7/15] RUN g++ -std=c++17 -Wall -Wextra -shared -fPIC /tmp/websocket_schema.cc         -o /usr/local/lib/libgz-websocket-schema.so -lprotobuf &&     rm /tmp/websocket_schema.cc
+#21 CACHED
+#22 [devel 13/15] RUN cat "/tmp/config"/shell/bashrc >> "~/.bashrc" &&     chown "user":"user" "~/.bashrc" &&     mkdir -p "~/.bashrc.d" &&     cp -n "/tmp/config"/shell/bashrc.d/*.sh "~/.bashrc.d/" 2>/dev/null || true &&     chown -R "user":"user" "~/.bashrc.d" &&     "/tmp/config"/shell/terminator/setup.sh &&     "/tmp/config"/shell/tmux/setup.sh &&     sudo rm -rf "/tmp/config"
+#22 CACHED
+#23 [devel 14/15] RUN mkdir -p "~/.gz/sim" "~/.ros"
+#23 CACHED
+#24 [devel  6/15] COPY framework/native/websocket_schema.cc /tmp/websocket_schema.cc
+#24 CACHED
+#25 [devel 15/15] WORKDIR ~/work
+#25 CACHED

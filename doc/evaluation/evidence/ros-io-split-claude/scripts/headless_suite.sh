@@ -1,12 +1,14 @@
 #!/usr/bin/env bash
 # Usage: headless_suite.sh <image> <repo-dir> <tag>
+# R19_EXTRA_ENV (optional, word-split) adds docker run flags, e.g. the
+# ROS_DOMAIN_ID / ROS_AUTOMATIC_DISCOVERY_RANGE that main (after #58) requires.
 # Runs the ROS-free half of script/ci/headless_smoke.sh against <image>
 # without sourcing ROS: environment facts, clock advance + SIGINT,
 # physics engine selection, visibility, RGB camera and planar lidar drivers.
 set -uo pipefail
 image=$1 repo=$2 tag=$3
 name="r19-claude-headless-$tag-$$"
-docker run -d --init --network host --label owner=claude-r19-eval --name "$name" \
+docker run -d --init --network host --label owner=claude-r19-eval --name "$name" ${R19_EXTRA_ENV:-} \
   -e "GZ_PARTITION=$name" -e GZ_RUN=1 -v "$repo:/repo:ro" -w /repo "$image" >/dev/null
 trap 'docker rm -f "$name" >/dev/null 2>&1' EXIT
 x() { docker exec "$name" bash -c "set -o pipefail; $1"; }
