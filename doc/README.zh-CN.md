@@ -24,6 +24,8 @@
 
 多实例使用 `multi_run -p`，每个实例使用自己的工作副本与不同的 WebSocket 和查看器端口。若要启用跨主机 ROS 2，在仿真端的 `.env.local` 及客户端设置 `ROS_AUTOMATIC_DISCOVERY_RANGE=SUBNET`，并使用相同的 `ROS_DOMAIN_ID`。若也要跨主机共享 Gazebo Transport 话题，请使用相同的 `GZ_PARTITION`，并将各端的 `GZ_IP` 设为自己的局域网 IPv4 地址。两台主机相互发现时，请将各端的 `GZ_RELAY` 设置为对端的局域网 IPv4 地址，并在两端设置 `GZ_DISCOVERY_MSG_PORT=11317` 和 `GZ_DISCOVERY_SRV_PORT=11318`。中继用于应对局域网组播发现不稳定的情况，专用 UDP 端口可将此会话的发现流量与使用默认端口的进程隔开。修改 `.env.local` 后请重新创建容器。
 
+只要主机 `/var/tmp` 中的自动 ROS 域保留链接仍在，重启后就能沿用已保存的 ID。如果主机对 `/var/tmp` 采用 30 天清理策略，闲置的保留记录可能会被清除。如果其他工作副本已占用保存的域，请在 `.env.local` 中显式设置未使用的 `ROS_DOMAIN_ID`，然后重新创建容器。分配时会回收指向已删除工作副本的保留链接。如果工作副本是在此变更前配置的，请运行一次 `./script/checkout_identity.sh isolate`，将现有的保留记录保存到 `/var/tmp`。请先停止工作副本的容器，再删除工作副本。
+
 | 用途 | 构建 | 运行 |
 |---|---|---|
 | 启动无头仿真 | `just docker build -t headless` | `just docker run -t headless -d` → `just docker exec -t headless gz-up headless` |
@@ -165,6 +167,8 @@ path = "/dev/video0:/dev/video0"
 <a name="pr-checklist"></a>
 
 ## PR 检查清单
+
+GUI 验收与 CI 维护方式请参阅[贡献指南（繁体中文）](../CONTRIBUTING.md)。
 
 - 运行 `bash script/ci/record_demo.sh`，在本地录制摆锤演示视频。
 - 使用 `gh pr create --attach` 或 `gh pr edit --attach` 附上 `.demo-artifacts/demo.mp4`。参见[录制与附件命令](test/TEST.md#pr-demo-recording)。

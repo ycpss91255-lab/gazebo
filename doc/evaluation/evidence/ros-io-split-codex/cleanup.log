@@ -1,0 +1,5 @@
+Untagged: r19-eval-codex:ros-free
+Deleted: sha256:26f2aa82eecb94072a540c77203f15c1bc7cd60cc42cbe81e952e7180aae2f29
+Untagged: r19-eval-codex:jazzy
+Deleted: sha256:2c514eb6a132925b31480a986614eeddc78c7c76cf0110bf27a7b38847dd1c49
+Verified zero evaluation containers and images, and scratch directory removed.

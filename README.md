@@ -67,12 +67,15 @@ discovery, and the dedicated UDP ports separate this session’s discovery
 from processes using the default ports.
 Recreate the simulator container after modifying `.env.local`.
 
-Automatic domains use host-local reservation links named
-`/tmp/gazebo-ros-domain-<id>`. After stopping and retiring a checkout, you
-can remove its reservation link to free the domain. If a saved automatic
-domain is already reserved when a container is recreated, choose an unused
-domain explicitly in `.env.local`. Set
-`GZ_ALLOW_SHARED_IDENTITY=1` for a controlled build or run on a shared name.
+Automatic ROS domain reservations in `/var/tmp` survive reboots while the
+reservation links remain in place. Hosts with a 30-day cleanup policy for
+`/var/tmp` can expire idle reservations. If another checkout claims your saved
+domain, set an unused `ROS_DOMAIN_ID` explicitly in `.env.local` and recreate
+the container. The allocator reclaims links to deleted checkouts. For checkouts
+configured before this change, run `./script/checkout_identity.sh isolate` once
+to save the existing reservation in `/var/tmp`. Stop the checkout's containers
+before deleting it.
+Set `GZ_ALLOW_SHARED_IDENTITY=1` for a controlled build or run on a shared name.
 
 <a name="models"></a>
 
@@ -272,6 +275,8 @@ Push a `vX.Y.Z-rcN` tag and wait for its Main CI/CD run to succeed. Then push `v
 <a name="pr-checklist"></a>
 
 ## PR checklist
+
+See the [contribution guide](CONTRIBUTING.md) for GUI acceptance and CI maintenance (Traditional Chinese).
 
 - Record the pendulum demo locally with `bash script/ci/record_demo.sh`.
 - Attach `.demo-artifacts/demo.mp4` with `gh pr create --attach` or
