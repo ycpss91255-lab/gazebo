@@ -5,6 +5,7 @@
       <collision name="deck">
         <pose>0 .7 .72 0 0 0</pose>
         <geometry><box><size>1.4 1.0 .08</size></box></geometry>
+        <surface><friction><ode><mu>0.12</mu><mu2>0.12</mu2></ode></friction></surface>
       </collision>
       <visual name="deck">
         <pose>0 .7 .72 0 0 0</pose>
