@@ -57,9 +57,9 @@ Assign separate WebSocket and viewer ports. If you override the domains or
 partitions in `.env.local`, keep them distinct for independent instances.
 To opt in to cross-host ROS 2, set `ROS_AUTOMATIC_DISCOVERY_RANGE=SUBNET`
 and the same explicitly chosen `ROS_DOMAIN_ID` on the participating simulator
-and clients. Set `GZ_PARTITION` to the same value on both sides only when
-you also want to share Gazebo Transport topics. Recreate the simulator
-container after modifying `.env.local`.
+and clients. To share Gazebo Transport topics across hosts, set the same
+`GZ_PARTITION` and set `GZ_IP` on each participant to its own LAN IPv4 address.
+Recreate the simulator container after modifying `.env.local`.
 
 Automatic domains use host-local reservation links named
 `/tmp/gazebo-ros-domain-<id>`. After stopping and retiring a checkout, you

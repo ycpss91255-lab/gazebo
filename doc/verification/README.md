@@ -9,5 +9,6 @@ Gazebo owns the simulator and streaming protocol. The browser viewer runs as a s
 | R3 parity re-verification | Codex | 2026-12-08 | Nested workspace, engine validation, native sensors, auth and limits, frozen gates, docs | Recipe, engine, visibility and CI fixes verified. Planar lidar crashed and the WebSocket limit admitted one fewer client. | [Verdict](reverify_parity_codex.md) |
 | R4 parity re-verification | Claude | 2026-12-08 | Planar lidar, connection limit, wrapper syntax, pull guidance, volume warnings, architecture guide | Six fixes verified. Tilted single-row lidar and idle-socket eviction surfaced. | [Verdict](reverify_r4_parity_claude.md) |
 | R5 simulator re-verification | Codex | 2026-12-08 | Tilted lidar, eviction documentation and regression test, license, camera docs, wrapper and smoke flows | Targeted Gazebo fixes verified. Viewer 0.1.0 release remained open. | [Verdict](reverify_r5_sim_codex.md) |
+| Cross-host isolation (#60) | Codex | 2026-12-08 | ROS 2 and Gazebo Transport discovery and payloads on two NUCs | Defaults isolated both hosts. The LAN opt-in enabled traffic in both directions. | [Verification](cross-host-isolation.md) |
 
 The three re-verification dates come from the handoff files' timestamps. Retained browser frames and selected logs are linked from the verdicts. Logs have local paths and sensitive strings redacted.

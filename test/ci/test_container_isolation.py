@@ -141,6 +141,21 @@ def test_checkout_network_defaults_are_distinct_and_idempotent(checkout_pair):
     assert all(config['ROS_AUTOMATIC_DISCOVERY_RANGE'] == 'LOCALHOST' for config in configs)
 
 
+def test_same_checkout_path_has_distinct_partitions_for_different_machine_ids(tmp_path, monkeypatch):
+    root = tmp_path / 'gazebo'
+    root.mkdir()
+    machine_id = tmp_path / 'machine-id'
+    monkeypatch.setenv('GZ_MACHINE_ID_FILE', str(machine_id))
+    partitions = []
+    for identity in ('1' * 32, '2' * 32):
+        machine_id.write_text(identity + '\n')
+        (root / '.env.local').write_text('ROS_DOMAIN_ID=42\n')
+        config = dict(line.split('=', 1) for line in isolate(root).splitlines() if line)
+        partitions.append(config['GZ_PARTITION'])
+
+    assert partitions[0] != partitions[1]
+
+
 def test_checkout_network_defaults_keep_operator_values(checkout_pair):
     root, _ = checkout_pair
     (root / 'setup.local.toml').write_text('[[image.rules]]\nrule = "string:custom"\n')

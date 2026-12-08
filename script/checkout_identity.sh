@@ -109,8 +109,9 @@ gazebo_network_defaults() (
     fi
   fi
   if ! _network_env_entries GZ_PARTITION "${env}" >/dev/null; then
-    if [[ -s /etc/machine-id ]]; then
-      machine="$(< /etc/machine-id)"
+    local machine_id_file="${GZ_MACHINE_ID_FILE:-/etc/machine-id}"
+    if [[ -s "${machine_id_file}" ]]; then
+      machine="$(< "${machine_id_file}")"
     else
       machine="$(hostname)" || return 1
     fi
