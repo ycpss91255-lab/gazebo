@@ -140,7 +140,7 @@ docker run --rm --network host --ipc host --env-file .env.local \
 シーンは SDF または YAML で指定します。YAML の `robot`、`objects`、
 `environment` を使い、位置はメートル、RPY は度で指定します。
 モデルは `MODEL_PATH` から検索し、センサーは SDF に定義します。
-`GZ_IO_PLUGIN=gz_devkit.ros_bridge:setup` はプラグインの `io_dir`（未指定時はシーンの実行ディレクトリ）に `ros-bridge.yaml` を書き出します。そのディレクトリをブリッジに読み取り専用でマウントし、ファイルを `parameter_bridge` に渡します。`bash script/ci/ros_drive.sh` でカメラ、関節状態、速度指令をテストできます。
+`GZ_IO_PLUGIN=gz_devkit.ros_bridge:setup` はプラグインの `io_dir`に `ros-bridge.yaml` を書き出します。そのディレクトリをブリッジに読み取り専用でマウントし、ファイルを `parameter_bridge` に渡します。`bash script/ci/ros_drive.sh` でカメラ、関節状態、速度指令をテストできます。
 [ROS 2 Jazzy サンプル](../example/ros2/README.ja.md)
 
 `GZ_SCENE_STAGE` の既定値は `headless` です。リポジトリのディレクトリから

@@ -6,7 +6,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'framework'))
 
-from gz_devkit import driver, ros_bridge
+from gz_devkit import driver
 from gz_devkit.sensors import discover
 
 
@@ -124,14 +124,18 @@ def test_layer_failure(scene, tmp_path, monkeypatch, capsys, body, error):
     assert error in capsys.readouterr().err
 
 
-def test_existing_consumers(monkeypatch, tmp_path):
+def test_existing_consumers(scene, monkeypatch, tmp_path):
     sensors = discover(ET.fromstring(WORLD), [])
-    config = dict(directory=tmp_path, sensors=sensors[:4], env={})
-    ros_bridge.setup('lab', 'arm', config)
-    original = (tmp_path / 'ros-bridge.yaml').read_text()
-    config['sensors'] = sensors
-    ros_bridge.setup('lab', 'arm', config)
-    assert (tmp_path / 'ros-bridge.yaml').read_text() == original
+    io_dir = tmp_path / 'io'
+    monkeypatch.setenv('GZ_IO_PLUGIN', 'gz_devkit.ros_bridge:setup')
+    monkeypatch.setenv('GZ_IO_DIR', str(io_dir))
+    mappings = []
+    scene.main = lambda: mappings.append((io_dir / 'ros-bridge.yaml').read_text())
+    monkeypatch.setattr(driver, 'discover', lambda world, roots: sensors[:4])
+    assert scene.run() == 0
+    monkeypatch.setattr(driver, 'discover', lambda world, roots: sensors)
+    assert scene.run() == 0
+    assert mappings[0] == mappings[1]
     monkeypatch.setattr(driver, 'TopicReader', lambda *args: sys.stdin)
     instance = driver.GzDriver()
     instance.sensors = sensors

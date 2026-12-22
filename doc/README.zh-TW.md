@@ -139,7 +139,7 @@ docker run --rm --network host --ipc host --env-file .env.local \
 場景可使用 SDF 或 YAML。YAML 支援 `robot`、`objects` 和
 `environment`。位置使用公尺、RPY 使用度，物件支援 `count`、
 `spacing` 與 `mobility`。透過 `MODEL_PATH` 尋找模型，感測器定義在 SDF。
-`GZ_IO_PLUGIN=gz_devkit.ros_bridge:setup` 會優先在外掛的 `io_dir` 寫入設定，若未提供則在場景執行目錄寫入 `ros-bridge.yaml`。請將該目錄以唯讀方式掛載到橋接容器，並將檔案傳給 `parameter_bridge`。執行 `bash script/ci/ros_drive.sh` 可測試相機、關節狀態與速度命令。
+`GZ_IO_PLUGIN=gz_devkit.ros_bridge:setup` 會在外掛的 `io_dir` 寫入 `ros-bridge.yaml`。請將該目錄以唯讀方式掛載到橋接容器，並將檔案傳給 `parameter_bridge`。執行 `bash script/ci/ros_drive.sh` 可測試相機、關節狀態與速度命令。
 [ROS 2 Jazzy 範例](../example/ros2/README.zh-TW.md)
 
 預設的 `GZ_SCENE_STAGE` 是 `headless`。請從儲存庫目錄執行場景指令，

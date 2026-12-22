@@ -20,9 +20,21 @@ def test_bridge_exports_without_ros(tmp_path):
     import yaml
 
     sensor = SimpleNamespace(kind='cmd_vel', topic='/cmd_vel', message='Twist')
-    setup('world', 'robot', dict(directory=tmp_path, sensors=[sensor], env={}))
-    data = yaml.safe_load((tmp_path / 'ros-bridge.yaml').read_text())
+    io_dir = tmp_path / 'io'
+    io_dir.mkdir()
+    setup('world', 'robot', dict(
+        sensors=[sensor], io_dir=io_dir,
+        write_io_file=lambda name, data: (io_dir / name).write_text(data),
+        mark_ready=lambda: (io_dir / 'ready').touch()))
+    assert (io_dir / 'ready').exists()
+    data = yaml.safe_load((io_dir / 'ros-bridge.yaml').read_text())
     assert data[0]['direction'] == 'ROS_TO_GZ'
+
+
+def test_sidecar_waits_for_published_config():
+    script = (ROOT / 'script/ci/ros_drive.sh').read_text()
+    assert '/io/gz-scene-*/ros-bridge.yaml' not in script
+    assert script.index('/io/ready') < script.index('config_file:=/io/ros-bridge.yaml')
 
 
 def test_jazzy_sidecar_disables_shared_memory():

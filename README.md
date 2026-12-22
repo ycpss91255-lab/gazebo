@@ -224,7 +224,7 @@ request a specific engine. Gazebo validates the library it loads at boot.
 Both `gz-up` and the scene driver exit with an error when verification fails.
 Explicit engine selection enables Gazebo debug logging during startup.
 
-The `GZ_IO_PLUGIN=gz_devkit.ros_bridge:setup` plugin writes `ros-bridge.yaml` in the plugin’s `io_dir` when available, otherwise in the scene run directory. Mount that directory read-only in the sidecar and pass the file to `parameter_bridge`. Run `bash script/ci/ros_drive.sh` for a complete camera, joint state and velocity example. Custom plugins receive `(world_name, model_name, config)` before unpause and may return a cleanup function.
+The `GZ_IO_PLUGIN=gz_devkit.ros_bridge:setup` plugin writes `ros-bridge.yaml` in the plugin’s `io_dir`. Mount that directory read-only in the sidecar and pass the file to `parameter_bridge`. Run `bash script/ci/ros_drive.sh` for a complete camera, joint state and velocity example. Custom plugins receive `(world_name, model_name, config)` before unpause and may return a cleanup function.
 [ROS 2 examples](example/ros2/README.md)
 
 For `GZ_SCENE_STAGE=stream just run scene example/warehouse_pushback.yaml`, run the bridge command above with `camera_bot.yaml` in place of `clock.yaml`. Publish from a Jazzy terminal in the same domain.

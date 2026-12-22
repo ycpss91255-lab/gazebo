@@ -20,7 +20,7 @@ cleanup() {
     docker rm -f "$bridge" >/dev/null || true
   fi
   if [[ -n ${sim:-} ]]; then
-    docker exec "$sim" bash -c 'rm -rf -- /io/gz-scene-*' || true
+    docker exec "$sim" rm -f /io/ready /io/ros-bridge.yaml || true
     docker rm -f "$sim" >/dev/null || true
   fi
   rmdir "$run_dir" "$scratch" || true
@@ -39,7 +39,7 @@ sim=$(docker run -d --init --network host --label "owner=${GZ_CI_OWNER:-gazebo-c
 gz() {
   docker exec "$sim" "$@"
 }
-timeout 90 docker exec -e XDG_RUNTIME_DIR=/io -e GZ_IO_DIR=/io -e GZ_IO_PLUGIN=gz_devkit.ros_bridge:setup "$sim" bash -ec \
+timeout 90 docker exec -e GZ_IO_DIR=/io -e GZ_IO_PLUGIN=gz_devkit.ros_bridge:setup "$sim" bash -ec \
   'echo $$ >/tmp/driver.pid; exec bash script/run_scene.sh "$@"' bash \
   example/camera_bot.yaml >"$log" 2>&1 &
 driver=$!
@@ -53,10 +53,8 @@ bridge=$(docker run -d --init --network host --label "owner=${GZ_CI_OWNER:-gazeb
   -e GZ_IP=127.0.0.1 -e "GZ_PARTITION=$name" -e "ROS_DOMAIN_ID=$domain" \
   -e ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST -v "$run_dir:/io:ro" -v "$PWD:/repo:ro" \
   "$GZ_BRIDGE_IMAGE" bash -ec '
-    until [[ -f /io/ready ]] || compgen -G "/io/gz-scene-*/ros-bridge.yaml" >/dev/null; do sleep 0.2; done
-    config=(/io/gz-scene-*/ros-bridge.yaml)
-    if [[ -f /io/ready ]]; then config=(/io/ros-bridge.yaml); fi
-    exec ros2 run ros_gz_bridge parameter_bridge --ros-args -p "config_file:=${config[0]}"
+    until [[ -f /io/ready ]]; do sleep 0.2; done
+    exec ros2 run ros_gz_bridge parameter_bridge --ros-args -p config_file:=/io/ros-bridge.yaml
   ')
 ros() {
   docker exec "$bridge" /ros_entrypoint.sh "$@"
