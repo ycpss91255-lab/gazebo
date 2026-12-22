@@ -65,9 +65,15 @@ docker run -d --label "owner=${GZ_CI_OWNER:-gazebo-ci}" --init --network host --
   -e GZ_IP=127.0.0.1 -e ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST -e "ROS_DOMAIN_ID=$ros_domain_id" -e "GZ_PARTITION=$sim" -e "GZ_WS_PORT=$ws_port" \
   -e GZ_WORLD=example/worlds/pendulum.sdf -e "GZ_RUN=${GZ_RUN:-1}" \
   --mount "type=bind,source=$PWD/example,target=/demo/example,readonly" \
-  --workdir /demo "$sim_image"
-docker exec -d "$sim" gz-up stream
+  --workdir /demo "$sim_image" gz-up stream
 docker run -d --label "owner=${GZ_CI_OWNER:-gazebo-ci}" --init --network host --name "$viewer" \
   -e "SERVE_PORT=$serve_port" -e "GZ_WS_PORT=$ws_port" "$viewer_image"
 
 capture_viewer "$serve_port" "$ws_port"
+
+docker stop --signal SIGINT --time 15 "$sim" >/dev/null
+status=$(docker wait "$sim")
+if [[ "$status" != 0 ]]; then
+  printf 'Stream shutdown exited with status %s\n' "$status" >&2
+  exit 1
+fi

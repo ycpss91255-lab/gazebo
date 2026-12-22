@@ -7,17 +7,14 @@ import shutil
 import pytest
 
 
-@pytest.mark.parametrize('command', [
-    ('script/ci/stream_smoke.sh',),
-    ('script/ci/record_pendulum.sh', '/unused-capture'),
-    ('script/ci/headless_smoke.sh',),
-])
-def test_simulation_runs_are_isolated_on_the_host_network(tmp_path, command):
+def run_with_stub_image(tmp_path, command, image_cmd):
     docker = tmp_path / 'docker'
     # Stop after the first container launch and capture its arguments.
     docker.write_text(
         '#!/usr/bin/env python3\n'
         'import json, os, sys\n'
+        'if sys.argv[1:] == ["image", "inspect", "--format", "{{json .Config.Cmd}}", "stub-sim"]:\n'
+        '    print(os.environ["IMAGE_CMD"])\n'
         'if sys.argv[1] == "run":\n'
         '    with open(os.environ["LAUNCH_ARGS"], "w") as output:\n'
         '        json.dump(sys.argv[2:], output)\n'
@@ -30,10 +27,27 @@ def test_simulation_runs_are_isolated_on_the_host_network(tmp_path, command):
     output = tmp_path / 'launch.json'
     env = dict(
         os.environ, PATH=f'{tmp_path}:{os.environ["PATH"]}',
-        LAUNCH_ARGS=str(output), GZ_SMOKE_IMAGE='stub-sim',
+        LAUNCH_ARGS=str(output), IMAGE_CMD=image_cmd, GZ_SMOKE_IMAGE='stub-sim',
         GZ_DEMO_IMAGE='stub-sim', VIEWER_IMAGE='stub-viewer', GZ_HEADLESS_IMAGE='stub-sim',
     )
     run = subprocess.run(['bash', *command], env=env, capture_output=True, text=True)
+    return run, output
+
+
+def test_stream_smoke_rejects_autostart_before_launch(tmp_path):
+    run, output = run_with_stub_image(tmp_path, ('script/ci/stream_smoke.sh',), '["gz-up","stream"]')
+    assert run.returncode == 1, run.stdout + run.stderr
+    assert '["gz-up","stream"]' in run.stderr
+    assert not output.exists()
+
+
+@pytest.mark.parametrize('command', [
+    ('script/ci/stream_smoke.sh',),
+    ('script/ci/record_pendulum.sh', '/unused-capture'),
+    ('script/ci/headless_smoke.sh',),
+])
+def test_simulation_runs_are_isolated_on_the_host_network(tmp_path, command):
+    run, output = run_with_stub_image(tmp_path, command, '["sleep","infinity"]')
     assert run.returncode == 97, run.stdout + run.stderr
     args = json.loads(output.read_text())
     assert 'owner=gazebo-ci' in args
