@@ -122,3 +122,19 @@ def test_generated_compose_build_outputs(tmp_path, name):
     compose.write_text(compose.read_text() + f"  extra:\n    image: ${{DOCKER_HUB_USER:-local}}/{name}:latest\n")
     result = check(tmp_path)
     assert result.returncode == 1 and f"{name}:latest" in result.stderr, result.stderr
+
+
+@pytest.mark.parametrize("path, line", [
+    ("Dockerfile", "FROM gazebo:11\n"),
+    ("Dockerfile", "FROM gazebo:latest AS sim\n"),
+    ("script/ci/probe.sh", "docker run --rm gazebo:gzserver11 true\n"),
+    ("compose.yaml", "image: gazebo:libgazebo11\n"),
+])
+def test_rejects_docker_hub_gazebo_image(tmp_path, path, line):
+    (tmp_path / BASELINE).parent.mkdir()
+    (tmp_path / BASELINE).write_text(json.dumps({"images": {}}))
+    target = tmp_path / path
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(line)
+    result = check(tmp_path)
+    assert result.returncode == 1 and "gazebo:" in result.stderr, result.stderr
