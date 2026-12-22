@@ -14,7 +14,7 @@ Gazebo Harmonic 开发容器基于 `ubuntu:24.04`，不含 ROS。统一的资产
 
 [Dockerfile](../Dockerfile) 从 `packages.osrfoundation.org` 安装固定版本的 Harmonic 软件包。主机与仿真器都不需要安装 ROS。
 
-外部镜像默认使用 `config/upstream-versions.json` 中的标签和摘要。机器人每周通过拉取请求提议更新摘要。OSRF 可能从索引中移除旧版软件包。若 apt 找不到指定版本，请检查 Noble 索引，同时审查 Dockerfile 中的固定版本和 `config/gazebo/harmonic.lock` 后再构建。构建会停止，不会自动改用新版。
+外部镜像默认使用 `config/upstream-versions.json` 中的标签和摘要。机器人每周通过拉取请求提议更新摘要。机器人会为每个 `ros:jazzy` 摘要匹配与所有已安装 Jazzy 软件包版本一致的已签名 apt 快照。桥接容器和 ROS 示例会在安装前后检查版本。OSRF 可能从索引中移除旧版软件包。若 apt 找不到指定版本，请检查 Noble 索引，同时审查 Dockerfile 中的固定版本和 `config/gazebo/harmonic.lock` 后再构建。构建会停止，不会自动改用新版。
 
 | 项目 | 本项目的变更 |
 |---|---|

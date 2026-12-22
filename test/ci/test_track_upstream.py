@@ -4,6 +4,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / "script/ci/track_upstream.py"
@@ -175,3 +177,42 @@ def test_image_update_dry_run(monkeypatch, capsys):
     monkeypatch.setattr(sys, "argv", [str(SCRIPT), "run"])
     tracker.main()
     assert updates == [observed["images"]]
+
+
+def test_jazzy_update_pairs_snapshot_with_digest(tmp_path, monkeypatch):
+    tracker = load_tracker()
+    old, new = ("sha256:" + c * 64 for c in "ab")
+    path = tmp_path / tracker.image_pins.BASELINE
+    path.parent.mkdir()
+    path.write_text(json.dumps({"images": {"ros:jazzy": old}, "ros_apt_snapshot": {"jazzy": "2026-10-05"}}))
+    source = tmp_path / "script/ci/ros/Dockerfile"
+    source.parent.mkdir(parents=True)
+    source.write_text(f"ARG ROS_IMAGE=ros:jazzy@{old}\nFROM ${{ROS_IMAGE}}\nARG ROS_APT_SNAPSHOT=2026-10-05\n")
+    monkeypatch.setattr(tracker, "matching_snapshot", lambda digest: "2026-11-16", raising=False)
+    tracker.update_images(tmp_path, {"ros:jazzy": new})
+    assert json.loads(path.read_text())["ros_apt_snapshot"]["jazzy"] == "2026-11-16"
+    assert "ARG ROS_APT_SNAPSHOT=2026-11-16" in source.read_text()
+    assert new in source.read_text()
+
+
+def test_snapshot_requires_exact_versions_including_rmw(monkeypatch):
+    tracker = load_tracker()
+    packages = ["rcl", "rclcpp", "rmw", "rmw-fastrtps-cpp"]
+    installed = "".join(f"ros-jazzy-{name}\t1\n" for name in packages)
+    index = "".join(f"Package: ros-jazzy-{name}\nVersion: 1\n\n" for name in packages)
+    different = index.replace("fastrtps-cpp\nVersion: 1", "fastrtps-cpp\nVersion: 2")
+    monkeypatch.setattr(tracker, "command", lambda *args: installed + "ros-jazzy-unused\t\n")
+    monkeypatch.setattr(tracker, "download", lambda url: b'href="2026-10-05/" href="2026-11-16/"')
+    monkeypatch.setattr(tracker, "snapshot_index", lambda date: different if date == "2026-11-16" else index)
+    assert tracker.matching_snapshot("digest") == "2026-10-05"
+    monkeypatch.setattr(tracker, "snapshot_index", lambda date: different)
+    with pytest.raises(ValueError, match="No matching Jazzy"):
+        tracker.matching_snapshot("digest")
+
+
+def test_snapshot_rejects_substituted_index(monkeypatch):
+    tracker = load_tracker()
+    monkeypatch.setattr(tracker, "download", lambda url: b"substituted")
+    monkeypatch.setattr(tracker, "command", lambda *args: "Label: jazzy/2026-11-16/ubuntu noble\n")
+    with pytest.raises(ValueError, match="Invalid signed Jazzy index"):
+        tracker.snapshot_index("2026-11-16")

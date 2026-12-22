@@ -6,8 +6,7 @@ bash script/ci/ros_image.sh
 bash script/ci/ros_isolation.sh
 docker run --rm --label "owner=${GZ_CI_OWNER:-gazebo-ci}" \
   -v "$PWD/example/ros2/src:/src:ro" "$GZ_BRIDGE_IMAGE" bash -ec '
-    apt-get update -qq
-    apt-get install -y -qq --no-install-recommends ros-jazzy-ament-lint-auto \
+    bash /install-jazzy.sh ros-jazzy-ament-lint-auto \
       ros-jazzy-ament-lint-common ros-jazzy-ament-cmake ros-jazzy-rclcpp \
       ros-jazzy-rclpy ros-jazzy-sensor-msgs ros-jazzy-geometry-msgs \
       python3-colcon-common-extensions python3-pytest

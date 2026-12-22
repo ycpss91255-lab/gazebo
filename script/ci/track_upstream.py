@@ -1,5 +1,6 @@
 import argparse
 import gzip
+import hashlib
 import json
 import re
 import subprocess
@@ -16,6 +17,7 @@ ROOT = Path(__file__).resolve().parents[2]
 BASELINE = ROOT / "config/upstream-versions.json"
 TAG = "jazzy-desktop-full"
 TAGS_URL = "https://hub.docker.com/v2/namespaces/osrf/repositories/ros/tags"
+SNAPSHOTS = "http://snapshots.ros.org/jazzy"
 APT_INDEXES = {
     "https://packages.osrfoundation.org/gazebo/ubuntu-stable": ("gz-harmonic", "libgz-sim8"),
     "https://repo.ros2.org/ubuntu/main": ("ros-jazzy-ros-gz",),
@@ -96,6 +98,42 @@ def inspect_image(name):
     return match[1]
 
 
+def snapshot_index(date):
+    url = f"{SNAPSHOTS}/{date}/ubuntu/dists/noble"
+    with tempfile.TemporaryDirectory() as tmp:
+        keyring = Path(tmp) / "snapshot.gpg"
+        command("gpg", "--batch", "--dearmor", "--output", keyring,
+                ROOT / "script/ci/ros/snapshot.asc")
+        release = Path(tmp) / "InRelease"
+        release.write_bytes(download(url + "/InRelease"))
+        metadata = command("gpgv", "--keyring", keyring, "--output", "-", release)
+    path = "main/binary-amd64/Packages.gz"
+    index = download(f"{url}/{path}")
+    checksum = hashlib.sha256(index).hexdigest()
+    if (f"Label: jazzy/{date}/ubuntu noble" not in metadata.splitlines()
+            or not re.search(rf"^ +{checksum} +{len(index)} +{re.escape(path)}$", metadata, re.M)):
+        raise ValueError(f"Invalid signed Jazzy index for {date}")
+    return gzip.decompress(index).decode()
+
+
+def matching_snapshot(digest):
+    output = command("docker", "run", "--rm", "--label", "owner=gazebo-ci",
+                     f"ros:jazzy@{digest}", "dpkg-query", "-W", "ros-jazzy-*")
+    installed = dict(row.split() for row in output.splitlines() if len(row.split()) == 2)
+    if not {"ros-jazzy-rcl", "ros-jazzy-rclcpp", "ros-jazzy-rmw"} <= installed.keys():
+        raise ValueError("Incomplete Jazzy base package list")
+    dates = set(re.findall(r'href="(\d{4}-\d{2}-\d{2})/"', download(SNAPSHOTS + "/").decode()))
+    builds = re.findall(r"noble\.(\d{8})\.", output)
+    for date in sorted(dates, reverse=True):
+        if builds and date.replace("-", "") < max(builds):
+            break
+        index = snapshot_index(date)
+        if installed.keys() <= set(re.findall(r"^Package: (\S+)$", index, re.M)):
+            if apt_versions(index, installed) == installed:
+                return date
+    raise ValueError(f"No matching Jazzy apt snapshot for ros:jazzy@{digest}")
+
+
 def update_images(root, images):
     path = root / image_pins.BASELINE
     baseline = json.loads(path.read_text())
@@ -103,6 +141,15 @@ def update_images(root, images):
     if old.keys() != images.keys() or any(not re.fullmatch(DIGEST, d) for d in images.values()):
         raise ValueError("Invalid registry update")
     image_pins.check(root)
+    if old.get("ros:jazzy") != images.get("ros:jazzy"):
+        previous = baseline["ros_apt_snapshot"]["jazzy"]
+        date = matching_snapshot(images["ros:jazzy"])
+        dockerfile = root / "script/ci/ros/Dockerfile"
+        pin = f"ARG ROS_APT_SNAPSHOT={previous}"
+        if pin not in dockerfile.read_text().splitlines():
+            raise ValueError("Jazzy snapshot differs from baseline")
+        dockerfile.write_text(dockerfile.read_text().replace(pin, f"ARG ROS_APT_SNAPSHOT={date}"))
+        baseline["ros_apt_snapshot"]["jazzy"] = date
     for source in image_pins.sources(root):
         original = updated = source.read_text()
         for tag, digest in images.items():
