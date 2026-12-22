@@ -3,6 +3,7 @@ import json
 import os
 import subprocess
 import shutil
+from pathlib import Path
 
 import pytest
 
@@ -200,7 +201,82 @@ def test_checkout_network_defaults_keep_operator_values(checkout_pair):
 
 def preferred_reservation(directory, root):
     preferred = int(hashlib.sha256(os.fsencode(root)).hexdigest()[:8], 16) % 101 + 1
+    if preferred == 73:
+        preferred = 74
     return directory / f'gazebo-ros-domain-{preferred}'
+
+
+def reserve_domain(root, preferred):
+    return subprocess.run(
+        ['bash', '-c', 'source script/checkout_identity.sh; _reserve_ros_domain "$1" "$2" 101',
+         'bash', str(root), str(preferred)], capture_output=True, text=True, timeout=10,
+    )
+
+
+def test_domain_all_preferred_slots(tmp_path):
+    for preferred in range(1, 102):
+        result = reserve_domain(tmp_path, preferred)
+        assert result.returncode == 0, result.stderr
+        assert int(result.stdout) == (74 if preferred == 73 else preferred)
+
+
+@pytest.mark.parametrize('last_free', [None, 101])
+def test_domain_full_probe(tmp_path, domain_reservations, last_free):
+    runtime, persistent = domain_reservations
+    for domain in range(1, 102):
+        if domain not in (73, last_free):
+            (runtime / f'gazebo-ros-domain-{domain}').symlink_to(persistent)
+    result = reserve_domain(tmp_path, 1)
+    if last_free is None:
+        assert result.returncode != 0
+        assert not result.stdout
+        assert 'unable to reserve a ROS domain' in result.stderr
+    else:
+        assert result.returncode == 0, result.stderr
+        assert int(result.stdout) == last_free
+
+
+@pytest.mark.parametrize('foreign_runtime', [False, True])
+def test_domain_migrates_legacy_73(checkout_pair, domain_reservations, foreign_runtime):
+    root, other = checkout_pair
+    runtime, persistent = domain_reservations
+    for directory in domain_reservations:
+        target = other if foreign_runtime and directory == runtime else root
+        (directory / 'gazebo-ros-domain-73').symlink_to(target)
+    (root / '.env.local').write_text('GZ_CHECKOUT_ROS_DOMAIN_ID=73\nROS_DOMAIN_ID=73\n')
+    overlay = isolate(root)
+    domain, = (line.split('=')[1] for line in overlay.splitlines() if line.startswith('ROS_DOMAIN_ID='))
+    assert 1 <= int(domain) <= 101 and domain != '73'
+    assert overlay.splitlines()[:2] == [f'GZ_CHECKOUT_ROS_DOMAIN_ID={domain}', f'ROS_DOMAIN_ID={domain}']
+    for directory in domain_reservations:
+        assert (directory / f'gazebo-ros-domain-{domain}').readlink() == root
+        old = directory / 'gazebo-ros-domain-73'
+        if foreign_runtime and directory == runtime:
+            assert old.readlink() == other
+        else:
+            assert not old.is_symlink()
+    assert isolate(root) == overlay
+
+
+def test_domain_keeps_explicit_73(checkout_pair, domain_reservations):
+    root, _ = checkout_pair
+    (root / '.env.local').write_text('ROS_DOMAIN_ID=73\n')
+    assert [line for line in isolate(root).splitlines() if 'ROS_DOMAIN_ID' in line] == ['ROS_DOMAIN_ID=73']
+    assert all(not list(directory.iterdir()) for directory in domain_reservations)
+
+
+@pytest.mark.parametrize('checkout, ci', [(None, None), ('73', None), ('42', '73')])
+def test_domain_headless_default_and_overrides(tmp_path, monkeypatch, checkout, ci):
+    monkeypatch.setenv('GZ_CHECKOUT_ROS_DOMAIN_ID', checkout or '')
+    monkeypatch.setenv('GZ_CI_ROS_DOMAIN_ID', ci or '')
+    command = ('-c', 'RANDOM=123; source script/ci/headless_smoke.sh')
+    run, output = run_with_stub_image(tmp_path, command, '["sleep","infinity"]')
+    assert run.returncode == 97, run.stdout + run.stderr
+    domain, = (arg.split('=')[1] for arg in json.loads(output.read_text()) if arg.startswith('ROS_DOMAIN_ID='))
+    if ci or checkout:
+        assert domain == (ci or checkout)
+    else:
+        assert 0 <= int(domain) <= 101 and domain != '73'
 
 
 def test_dangling_domain_reservations_are_reclaimed(checkout_pair, domain_reservations):
@@ -369,3 +445,18 @@ def test_cross_host_cleanup_releases_reservations_in_both_directories(tmp_path, 
     assert not (checkout / '.cross-host-isolation').exists()
     for directory in domain_reservations:
         assert sorted(directory.iterdir()) == [directory / 'gazebo-ros-domain-100']
+
+
+def test_random_ci_domain_never_returns_excluded():
+    script = ('source script/checkout_identity.sh; '
+              'for seed in $(seq 0 4095); do RANDOM=$seed; gazebo_random_ros_domain; done')
+    run = subprocess.run(['bash', '-c', script], capture_output=True, text=True, check=True)
+    domains = {int(line) for line in run.stdout.split()}
+    assert 73 not in domains
+    assert domains <= set(range(102))
+    assert len(domains) == 101
+
+
+@pytest.mark.parametrize('script', sorted(Path('script/ci').glob('*.sh')), ids=lambda path: path.name)
+def test_ci_scripts_draw_domains_through_exclusion(script):
+    assert 'RANDOM % 102' not in script.read_text()

@@ -124,7 +124,8 @@ def test_lidar_3d_frame_contract(scan_message):
 def test_unit_floor_counts_distinct_functions(tmp_path):
     pytest_stub = tmp_path / 'python3'
     pytest_stub.write_text('#!/bin/bash\nif [[ "$*" == *--collect-only* ]]; then\n'
-                           'for i in {1..200}; do echo "test_many.py::test_one[$i]"; done\nfi\n')
+                           'floor=$(<test/ci/pytest-baseline.txt)\n'
+                           'for ((i=1; i<=floor; i++)); do echo "test_many.py::test_one[$i]"; done\nfi\n')
     pytest_stub.chmod(0o755)
     result = subprocess.run(['bash', 'script/ci/unit.sh'], cwd=ROOT,
                             env=dict(os.environ, PATH=f'{tmp_path}:{os.environ["PATH"]}'),
