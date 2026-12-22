@@ -37,7 +37,7 @@
 `gz-up stream` 会将 SIGINT 和 SIGTERM 转发给子进程。如果子进程在关闭时异常退出，启动程序会返回非零退出码。
 设置 `GZ_BRIDGE_CONFIG` 后，启动程序会直接将停止信号发送给 `parameter_bridge`，使其正常退出。
 
-在 WSL 中设置 `GALLIUM_DRIVER=d3d12` 时，容器入口脚本会预加载 `libd3d12core.so`，使其在相机关闭期间保持加载。请确认 `LD_LIBRARY_PATH` 包含 WSL 库目录。`docker exec` 会跳过入口脚本，请加上 `-e LD_PRELOAD=libd3d12core.so`。
+在 WSL 上，请设置 `GALLIUM_DRIVER=d3d12`，并将 WSL 库目录加入 `LD_LIBRARY_PATH`。镜像中的 `gz sim` 会自动预加载 `libd3d12core.so`，让相机在关闭期间仍能使用该库。通过 `gz-up`、`docker exec` 或 `--entrypoint bash` 启动时也适用。
 
 多实例使用 `multi_run -p`，每个实例使用自己的工作副本与不同的 WebSocket 和查看器端口。若要启用跨主机 ROS 2，在仿真端的 `.env.local` 及客户端设置 `ROS_AUTOMATIC_DISCOVERY_RANGE=SUBNET`，并使用相同的 `ROS_DOMAIN_ID`。若也要跨主机共享 Gazebo Transport 话题，请使用相同的 `GZ_PARTITION`，并将各端的 `GZ_IP` 设为自己的局域网 IPv4 地址。两台主机相互发现时，请将各端的 `GZ_RELAY` 设置为对端的局域网 IPv4 地址，并在两端设置 `GZ_DISCOVERY_MSG_PORT=11317` 和 `GZ_DISCOVERY_SRV_PORT=11318`。中继用于应对局域网组播发现不稳定的情况，专用 UDP 端口可将此会话的发现流量与使用默认端口的进程隔开。修改 `.env.local` 后请重新创建容器。
 

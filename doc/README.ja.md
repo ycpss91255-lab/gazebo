@@ -37,7 +37,7 @@
 `gz-up stream` は SIGINT と SIGTERM を子プロセスに転送します。停止時に子プロセスが異常終了すると、ランチャーは非ゼロの終了コードを返します。
 `GZ_BRIDGE_CONFIG` を設定すると、ランチャーは停止シグナルを `parameter_bridge` に直接送り、正常に終了できるようにします。
 
-WSL で `GALLIUM_DRIVER=d3d12` を設定すると、コンテナのエントリーポイントが `libd3d12core.so` を事前に読み込み、カメラの終了処理が終わるまで保持します。`LD_LIBRARY_PATH` に WSL のライブラリディレクトリを含めてください。`docker exec` はエントリーポイントを経由しないため、`-e LD_PRELOAD=libd3d12core.so` を指定してください。
+WSL では `GALLIUM_DRIVER=d3d12` を設定し、WSL のライブラリディレクトリを `LD_LIBRARY_PATH` に追加してください。イメージ内の `gz sim` は `libd3d12core.so` を自動的にプリロードし、カメラの終了処理が完了するまで保持します。`gz-up`、`docker exec`、`--entrypoint bash` で起動する場合も同様です。
 
 複数のインスタンスには `multi_run -p` を使い、インスタンスごとに別のチェックアウトと WebSocket・ビューアーポートを使用します。ホスト間で ROS 2 を使う場合は、シミュレーターの `.env.local` とクライアントに `ROS_AUTOMATIC_DISCOVERY_RANGE=SUBNET` と同じ `ROS_DOMAIN_ID` を設定します。ホスト間で Gazebo Transport のトピックも共有する場合は、同じ `GZ_PARTITION` を使い、各参加側の `GZ_IP` に自身の LAN の IPv4 アドレスを設定します。2 台のホスト間で探索するには、各ホストの `GZ_RELAY` に相手ホストの LAN の IPv4 アドレスを指定し、両方に `GZ_DISCOVERY_MSG_PORT=11317` と `GZ_DISCOVERY_SRV_PORT=11318` を設定します。リレーは LAN のマルチキャスト探索が不安定な場合に備え、専用の UDP ポートはこのセッションの探索トラフィックを既定のポートを使うプロセスから分離します。`.env.local` を変更した後はコンテナを作り直してください。
 

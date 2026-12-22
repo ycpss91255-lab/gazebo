@@ -44,7 +44,3 @@
 #
 #   # A one-time bringup step (create a runtime dir, wait on a device).
 #   mkdir -p "${HOME}/.cache/myapp"
-
-if [[ ${GALLIUM_DRIVER:-} == d3d12 ]]; then
-  export LD_PRELOAD="libd3d12core.so${LD_PRELOAD:+:$LD_PRELOAD}"
-fi
