@@ -171,15 +171,60 @@ def test_headless_ci_checks_default_ros_image_accounts(workflow):
     assert [step['env']['ROS_BASE_IMAGE'] for step in probes] == [default_image]
 
 
+def test_sim_pr_smoke(workflow):
+    steps = workflow['jobs']['headless-smoke']['steps']
+    commands = [step.get('run', '') for step in steps]
+    build = next(i for i, cmd in enumerate(commands) if 'docker build --target headless' in cmd)
+    assert 'bash script/ci/io_plugin_smoke.sh' in commands[build + 1:]
+    assert not Path('Dockerfile.sim').exists()
+    gate = next((step for step in steps if 'test ! -d /opt/ros' in step.get('run', '')), {})
+    assert gate.get('if') == "github.ref_type == 'tag'"
+
+
 def test_sim_release_pin(workflow):
-    job = workflow['jobs']['ci-rollup']
-    assert job.get('outputs', {}).get('sim_image') == '${{ steps.sim.outputs.sim_image }}'
-    step = next(step for step in job['steps'] if step.get('id') == 'sim')
-    assert "needs.release-tag.outputs.valid == 'true'" in step['if']
-    assert 'github.event_name' in step['if']
-    assert 'docker buildx build' in step['run'] and '--push' in step['run']
-    assert 'Dockerfile.sim' in step['run']
-    assert 'containerimage.digest' in step['run']
-    assert 'GITHUB_STEP_SUMMARY' in step['run']
-    image = Path('Dockerfile.sim').read_text()
-    assert 'gz-harmonic' in image and 'ros-' not in image
+    jobs = workflow['jobs']
+    assert 'packages' not in jobs['ci-rollup']['permissions']
+    job = jobs['release-sim']
+    assert job['needs'] == 'call-release'
+    assert job['outputs']['sim_image'] == '${{ steps.sim.outputs.sim_image }}'
+    script = next(step['run'] for step in job['steps'] if step.get('id') == 'sim')
+    assert script.index('docker build --target headless') < script.index('bash script/ci/io_plugin_smoke.sh')
+    assert script.index('bash script/ci/io_plugin_smoke.sh') < script.index('bash script/ci/publish_sim.sh')
+
+
+@pytest.mark.parametrize('registry', ['sha256:' + 'a'*64, 'sha256:' + 'b'*64, 'invalid'])
+def test_sim_registry_digest(tmp_path, registry):
+    script = Path('script/ci/publish_sim.sh')
+    assert script.exists()
+    digest = 'sha256:' + 'a'*64
+    env = dict(os.environ, GITHUB_REF_NAME='v1.0.0', RUNNER_TEMP=str(tmp_path),
+               GITHUB_OUTPUT=str(tmp_path/'output'), GITHUB_STEP_SUMMARY=str(tmp_path/'summary'),
+               PUSHED=digest, REGISTRY=registry)
+    run = subprocess.run(['bash', '-ec', """
+docker() {
+    case "$1 $2" in
+        "push "*) echo "v1.0.0: digest: $PUSHED size: 100";;
+        "buildx imagetools") echo "$REGISTRY";;
+        *) return 1;;
+    esac
+}
+gh() {
+    case "$1 $2" in
+        "release view") echo "Existing notes";;
+        "release edit") cat "${!#}" > "$RUNNER_TEMP/edited";;
+        *) return 1;;
+    esac
+}
+source script/ci/publish_sim.sh ghcr.io/example/gazebo-sim
+"""], env=env, capture_output=True, text=True)
+    if registry != digest:
+        assert run.returncode != 0
+        assert not (tmp_path/'edited').exists()
+        assert not (tmp_path/'output').exists()
+        return
+    assert run.returncode == 0, run.stderr
+    pin = 'ghcr.io/example/gazebo-sim@' + digest
+    assert (tmp_path/'output').read_text().strip() == 'sim_image=' + pin
+    assert (tmp_path/'edited').read_text().startswith('Existing notes')
+    assert pin in (tmp_path/'edited').read_text()
+    assert pin in (tmp_path/'summary').read_text()

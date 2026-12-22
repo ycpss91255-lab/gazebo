@@ -157,8 +157,8 @@ ros2 topic echo /clock --once
 網路識別資訊及可寫入的 `io_dir`。預設使用暫存目錄。可透過
 [選用設定檔](../config/io.setup.toml) 設定 `GZ_IO_DIR`，與輔助容器共用檔案。
 外掛失敗時會停止執行。掛載與清理方式請見 [I/O 介面規格](io-plugin.md)。
-每次執行只呼叫一次外掛。無 ROS 的模擬映像也支援複製到衍生映像中的 Python
-目錄。請用 `write_io_file` 寫入 TF 等主題的設定檔，最後呼叫 `mark_ready()`。
+每次執行只呼叫一次外掛。請用發行說明中的摘要鎖定 headless 映像版本。
+可掛載 Python 目錄或將其複製到衍生映像中。請用 `write_io_file` 寫入 TF 等主題的設定檔，最後呼叫 `mark_ready()`。
 
 <a name="stopping-a-driver"></a>
 

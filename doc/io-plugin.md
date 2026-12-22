@@ -38,7 +38,8 @@ exception or invalid return stops the run with a nonzero status.
 ## Build a thin layer
 
 For a release tag, copy the full `ghcr.io/<owner>/gazebo-sim@sha256:…`
-reference from the Main CI/CD run summary (`ci-rollup` output `sim_image`).
+reference from the release notes (`gh release view TAG --json body --jq .body`)
+or the Main CI/CD run summary (`release-sim` output `sim_image`).
 Pass it as `--build-arg SIM_IMAGE=...` when building this Dockerfile.
 
 ```dockerfile
@@ -48,12 +49,22 @@ COPY my_io.py /opt/layer/
 ENV GZ_IO_PLUGIN_PATH=/opt/layer GZ_IO_PLUGIN=my_io:attach
 ```
 
-The headless [sim image](../Dockerfile.sim) uses standalone Gazebo Harmonic
-without ROS. It runs the scene driver directly. Pass a mounted world path
-as its argument, set the network identity variables and mount the output
-directory as above. The plugin must be importable without ROS. Run ROS in
-the sidecar. The existing Jazzy development stages still support the
-in-process reference bridge.
+The release uses the repository [Dockerfile](../Dockerfile) headless target.
+Publication requires the ROS-free base from #77. Keep the plugin free of ROS
+imports and run ROS in the sidecar. Mount the matching release checkout at
+`/repo` and run `bash /repo/script/run_scene.sh /repo/example/worlds/pendulum.sdf`
+inside the container. The default headless command waits for a scene.
+
+Set all four required network identity variables in the sim container, even
+for a plugin that uses no ROS. Use a unique partition and a domain ID from
+0 through 232. For example, for a shared host network use
+
+```dotenv
+GZ_PARTITION=pendulum_run
+GZ_IP=127.0.0.1
+ROS_DOMAIN_ID=78
+ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
+```
 
 ## Call and cleanup
 
