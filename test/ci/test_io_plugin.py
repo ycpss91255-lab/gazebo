@@ -7,7 +7,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'framework'))
 
 from gz_devkit import driver, ros_bridge
-from gz_devkit.sensors import discover
+from gz_devkit.sensors import Sensor, discover
 
 
 WORLD = """<world name="lab"><light/><model name="arm">
@@ -236,3 +236,69 @@ def attach(world, model, config):
     assert sys.modules['mounted_layer'].calls == [('lab', 'arm')]
     assert published == (['bridge'] if fail else ['bridge', 'map', 'ready'])
     assert list(output.iterdir()) == [output / 'unrelated']
+
+
+def test_v1_contract(scene, monkeypatch):
+    from dataclasses import fields
+    import json
+
+    captured = {}
+    captured_marker = {}
+    extra = Sensor('extra', 'thermal', '/extra', 'Image')
+    monkeypatch.setattr(driver, 'discover', lambda world, roots: [*discover(world, roots), extra])
+
+    def attach(world, model, config):
+        captured.update(config)
+        config['mark_ready']()
+        marker = config['io_dir'] / 'ready'
+        captured_marker.update(json.loads(marker.read_text()))
+
+    monkeypatch.setattr(driver, 'load_io_plugin', lambda spec: attach)
+    assert scene.run() == 0
+    assert extra in captured['sensors']
+    hint = ('For incompatible changes, bump api_version and update doc/io-plugin.md. '
+            'Document optional config additions and refresh the v1 snapshot.')
+    assert captured['api_version'] == 1, hint
+    assert set(captured) == {
+        'api_version', 'world_path', 'directory', 'io_dir', 'env', 'sensors',
+        'write_io_file', 'mark_ready'}, hint
+    assert tuple(f.name for f in fields(Sensor)) == (
+        'name', 'kind', 'topic', 'message', 'frame', 'rate', 'mode'), hint
+    assert captured_marker == {'api_version': 1, 'run_id': scene.directory.name}, hint
+
+
+def test_documented_sensor_kinds():
+    import ast
+    import inspect
+    import re
+
+    from gz_devkit import sensors
+
+    emitted = {kind for kind, _, _ in sensors._TYPES.values()}
+    for call in ast.walk(ast.parse(inspect.getsource(sensors))):
+        if isinstance(call, ast.Call) and getattr(call.func, 'id', None) == 'Sensor':
+            kind = call.args[1]
+            if isinstance(kind, ast.Constant):
+                emitted.add(kind.value)
+            else:
+                assert isinstance(kind, ast.Name) and kind.id == 'kind'
+    doc = Path('doc/io-plugin.md').read_text()
+    assert '## Versioning' in doc
+    table = doc.split('| kind | message | Direction |')[1].split('\n\n')[0]
+    documented = {kind for row in table.splitlines() if row.startswith('|')
+                  for kind in re.findall(r'`([^`]+)`', row.split('|')[1])}
+    assert documented == emitted
+
+
+def test_bridge_skips_unknown_kind(monkeypatch, tmp_path, capsys):
+    monkeypatch.setattr(ros_bridge, 'start_bridge', lambda path, env: path.read_bytes())
+    sensors = discover(ET.fromstring(WORLD), [])
+    config = dict(api_version=1, directory=tmp_path, sensors=sensors, env={})
+    original = ros_bridge.setup('lab', 'arm', config)
+    assert capsys.readouterr().err == ''
+    sensors.insert(0, Sensor('extra', 'thermal', '/extra', 'Image'))
+    result = ros_bridge.setup('lab', 'arm', config)
+    warnings = capsys.readouterr().err.splitlines()
+    assert len(warnings) == 1
+    assert 'warning' in warnings[0].lower() and 'thermal' in warnings[0]
+    assert result == original

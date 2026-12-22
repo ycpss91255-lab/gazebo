@@ -160,6 +160,20 @@ ros2 topic echo /clock --once
 每次运行只调用一次插件。请用发行说明中的摘要锁定 headless 镜像版本。
 可挂载 Python 目录或将其复制到派生镜像中。请用 `write_io_file` 写入 TF 等话题的配置文件，最后调用 `mark_ready()`。
 
+<a name="io-versioning"></a>
+
+#### 版本规则
+
+新增传感器 `kind` 或可选的 `config` 键时，`api_version` 仍为 1。
+插件遇到未知的 `kind` 时，必须发出警告，跳过该条目并继续运行。
+只有不兼容的变更才会提高版本号，例如删除或重命名 `config` 键或 `Sensor` 字段、
+改变字段的类型或含义、重新定义已有的 `kind`，或改变每次运行调用一次的规则、
+清理顺序或 `ready` 标记的内容。
+
+v1 当前的种类为
+`rgb`、`depth`、`lidar_2d`、`lidar_3d`、`imu`、`joint_state`、`cmd_vel`、
+`camera_info`、`joint_command`、`clock`、`tf`。
+
 <a name="stopping-a-driver"></a>
 
 ### 停止驱动程序
