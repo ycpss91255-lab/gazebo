@@ -183,14 +183,35 @@ def test_transform_topics():
         '/model/base/tf']
 
 
-@pytest.mark.parametrize('static', ['', '<static_publisher>true</static_publisher>'])
-def test_pose_publisher_rejects_custom_topic(static):
+@pytest.mark.parametrize('static', [False, True])
+@pytest.mark.parametrize('custom, dynamic, fixed', [
+    (None, '/model/bot/pose', '/model/bot/pose_static'),
+    ('links', '/links', '/links_static'),
+    ('/robot/links', '/robot/links', '/robot/links_static'),
+    ('links/', '/links', '/links/_static'),
+])
+def test_pose_publisher_topics(custom, dynamic, fixed, static):
+    topic = '' if custom is None else f'<topic>{custom}</topic>'
     world = ET.fromstring(f"""<world name="w"><model name="bot">
       <plugin name="gz::sim::systems::PosePublisher">
-        <topic>links</topic>{static}
+        {topic}<static_publisher>{int(static)}</static_publisher>
       </plugin></model></world>""")
-    with pytest.raises(ValueError, match='PosePublisher.*bot.*<topic>.*links'):
+    expected = [dynamic, fixed] if static else [dynamic]
+    assert [s.topic for s in discover(world, []) if s.kind == 'tf'] == expected
+
+
+@pytest.mark.parametrize('topic', [
+    '', '/', 'bad//links', 'bad links', '~links', 'bad@links', 'bad:=links',
+    pytest.param('é' * 32768, id='over-byte-limit'),
+])
+def test_pose_publisher_rejects_invalid_topic(topic):
+    world = ET.fromstring(f"""<world name="w"><model name="bot">
+      <plugin name="gz::sim::systems::PosePublisher">
+        <topic>{topic}</topic>
+      </plugin></model></world>""")
+    with pytest.raises(ValueError, match='PosePublisher.*bot') as error:
         discover(world, [])
+    assert f'<topic>{topic}</topic>' in str(error.value)
 
 
 @pytest.mark.parametrize('fail', [False, True])

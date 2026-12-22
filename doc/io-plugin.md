@@ -123,8 +123,7 @@ removing or renaming a `config` key or `Sensor` field, changing a field's
 type or meaning, or redefining an existing kind. Changing the once-per-run
 call, cleanup order or contents of the `ready` marker also requires a bump.
 
-Rejecting a version-dependent PosePublisher topic corrects endpoint
-reporting and leaves `api_version` at 1. The `tf` contract is unchanged.
+PosePublisher topic discovery preserves the `tf` contract and `api_version` 1.
 
 ## Sensor fields
 
@@ -156,27 +155,31 @@ last component with `camera_info`.
 
 DiffDrive publishes Pose_V on `tf_topic` (default `/model/M/tf`).
 
-PosePublisher uses the model scope without the world prefix, followed by
-`/pose` (for example, `/model/M/pose`). Enabling `static_publisher` adds
-a second topic with the suffix `_static`. The `publish_*_pose` flags select
-which poses to send. `use_pose_vector_msg` selects Pose_V instead of Pose.
+The shipped image uses [gz-sim 8.16.0](https://github.com/gazebosim/gz-sim/blob/gz-sim8_8.16.0/src/systems/pose_publisher/PosePublisher.cc#L259-L282).
+PosePublisher uses a valid `<topic>` verbatim. Omitting it selects the model
+scope without the world prefix followed by `/pose`, for example `/model/M/pose`.
+The `publish_*_pose` flags select which poses to send. `use_pose_vector_msg`
+selects Pose_V instead of Pose.
 
-Omit `<topic>` on PosePublisher. Discovery raises `ValueError` with the model
-and custom topic because the same SDF can publish on different topics.
-[Gazebo Sim 8.11.0](https://github.com/gazebosim/gz-sim/blob/gz-sim8_8.11.0/src/systems/pose_publisher/PosePublisher.cc#L257-L264)
-ignores `<topic>`.
-[Gazebo Sim 8.16.0](https://github.com/gazebosim/gz-sim/blob/gz-sim8_8.16.0/src/systems/pose_publisher/PosePublisher.cc#L259-L282)
-uses a valid `<topic>` and falls back to the scoped name for an invalid one.
+With `static_publisher` enabled, Gazebo appends `_static` before
+[Gazebo Transport](https://github.com/gazebosim/gz-transport/blob/gz-transport13_13.7.1/src/TopicUtils.cc)
+adds a leading slash and removes a trailing slash. Thus `links/` gives
+`/links` and `/links/_static`. Transport rejects empty names, `/`, names
+longer than 65,535 bytes and names containing a space, `~`, `//`, `@` or `:=`.
+Gazebo logs an error and uses the default for an invalid topic. Discovery
+raises `ValueError` naming the model and topic so the mistake is visible.
 
-In a server-only world with model `bot`, `gz topic -l` listed the following
+Historically, [gz-sim 8.11.0](https://github.com/gazebosim/gz-sim/blob/gz-sim8_8.11.0/src/systems/pose_publisher/PosePublisher.cc#L257-L264)
+ignored `<topic>` and always used the scoped default.
+
+In a server-only 8.16.0 world with model `bot`, `gz topic -l` listed these
 pose topics and `gz topic -e -n 1 -t TOPIC` received poses on each.
 
-| PosePublisher `<topic>` | `static_publisher` | Gazebo Sim 8.11.0 | Gazebo Sim 8.16.0 |
-| --- | --- | --- | --- |
-| omitted | false | `/model/bot/pose` | `/model/bot/pose` |
-| omitted | true | `/model/bot/pose`, `/model/bot/pose_static` | `/model/bot/pose`, `/model/bot/pose_static` |
-| `links` | false | `/model/bot/pose` | `/links` |
-| `links` | true | `/model/bot/pose`, `/model/bot/pose_static` | `/links`, `/links_static` |
+| `<topic>` | `static_publisher=false` | `static_publisher=true` |
+| --- | --- | --- |
+| omitted | `/model/bot/pose` | `/model/bot/pose`, `/model/bot/pose_static` |
+| `links` | `/links` | `/links`, `/links_static` |
+| `bad//links` (invalid) | `/model/bot/pose` | `/model/bot/pose`, `/model/bot/pose_static` |
 
 Under `/model/M/joint/J/`, JointPositionController uses `I/cmd_pos`
 (mode `position`, joint index I defaults to 0), JointController uses

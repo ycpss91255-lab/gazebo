@@ -177,7 +177,7 @@ v1 当前的种类为
 `rgb`、`depth`、`lidar_2d`、`lidar_3d`、`imu`、`joint_state`、`cmd_vel`、
 `camera_info`、`joint_command`、`clock`、`tf`。
 
-请省略 PosePublisher 的 `<topic>`。gz-sim 8.11.0 会忽略自定义主题，8.16.0 则会采用有效的设置，因此发现自定义主题时会报错。
+随附的 gz-sim 8.16.0 会采用 PosePublisher 有效的 `<topic>` 设置。发现时，`links` 会显示为 `/links`，启用 `static_publisher` 后还会列出 `/links_static`。无效的主题会在发现时引发 `ValueError`。
 
 <a name="stopping-a-driver"></a>
 
