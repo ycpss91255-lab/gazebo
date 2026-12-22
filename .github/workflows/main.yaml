@@ -120,7 +120,7 @@ jobs:
         shell: bash
         env:
           FORBIDDEN_NAMES: ${{ secrets.FORBIDDEN_NAMES }}
-          ALLOW_UNSET: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && '--allow-unset' || '' }}
+          ALLOW_UNSET: ${{ github.event_name == 'pull_request' && (github.event.pull_request.head.repo.full_name != github.repository || github.actor == 'dependabot[bot]') && '--allow-unset' || '' }}
         run: python3 script/ci/check_forbidden_names.py ${ALLOW_UNSET:+"$ALLOW_UNSET"}
 
   stream-smoke:
