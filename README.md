@@ -368,8 +368,10 @@ falls back to `origin/main`.
 See [Gazebo physics tests](https://github.com/ycpss91255-lab/gazebo_physics_test) for reproducible physics experiments and comparisons with Isaac Sim and MuJoCo.
 
 CI scans tracked text outside `.base` for names configured in the
-`FORBIDDEN_NAMES` organization secret. Only fork pull requests may pass when
-the secret is unavailable.
+`FORBIDDEN_NAMES` organization secret. If the list is empty, CI skips the scan
+only on `pull_request` runs from forks or with `dependabot[bot]` as the actor.
+The Dependabot skip is temporary until Dependabot can read the secret
+(ycpss91255-lab/.github#119).
 
 <a name="release-tags"></a>
 

@@ -249,7 +249,9 @@ path = "/dev/video0:/dev/video0"
 如需重現物理實驗，或比較 Gazebo、Isaac Sim 與 MuJoCo，請參閱 [Gazebo 物理測試](https://github.com/ycpss91255-lab/gazebo_physics_test)。
 
 CI 會掃描 `.base` 以外由 Git 追蹤的文字檔，檢查組織密鑰
-`FORBIDDEN_NAMES` 所列的名稱。只有來自 fork 的 PR 可以在無法取得密鑰時通過。
+`FORBIDDEN_NAMES` 所列的名稱。若清單為空，CI 只會在來自 fork 或由
+`dependabot[bot]` 觸發的 `pull_request` 執行中略過掃描。Dependabot 的略過是暫時措施，
+等 Dependabot 能讀取該 secret 後就恢復（ycpss91255-lab/.github#119）。
 
 <a name="release-tags"></a>
 

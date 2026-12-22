@@ -92,16 +92,9 @@ def test_missing_names_require_explicit_skip(checkout, names):
 
     optional = scan(checkout, names, "--allow-unset")
     assert optional.returncode == 0
-    assert "SKIPPED: FORBIDDEN_NAMES secret not provided" in optional.stdout
-
-
-def test_skip_explains_why_fork_pull_requests_can_miss_the_secret(checkout):
-    result = scan(checkout, None, "--allow-unset")
-    assert result.returncode == 0
-    assert "SKIPPED" in result.stdout
-    assert "secret" in result.stdout
-    assert "fork pull request" in result.stdout
-    assert "name scan not run" in result.stdout
+    assert optional.stdout.splitlines() == [
+        "SKIPPED: FORBIDDEN_NAMES secret not available to this pull request (fork or Dependabot)"
+    ]
 
 
 def test_git_error_is_reported(tmp_path, monkeypatch):
@@ -111,8 +104,13 @@ def test_git_error_is_reported(tmp_path, monkeypatch):
     assert "git" in result.stderr.lower()
 
 
-def test_workflow_requires_scan_and_allows_unset_only_for_fork_pull_requests():
-    jobs = yaml.safe_load((ROOT / ".github/workflows/main.yaml").read_text())["jobs"]
+@pytest.fixture
+def workflow_jobs():
+    return yaml.safe_load((ROOT / ".github/workflows/main.yaml").read_text())["jobs"]
+
+
+def test_workflow_requires_scan_and_limits_optional_mode(workflow_jobs):
+    jobs = workflow_jobs
     assert "docs-unit" in jobs
     steps = jobs["docs-unit"]["steps"]
     checkout_step = next(i for i, step in enumerate(steps)
@@ -124,10 +122,34 @@ def test_workflow_requires_scan_and_allows_unset_only_for_fork_pull_requests():
     assert guard["env"]["FORBIDDEN_NAMES"] == "${{ secrets.FORBIDDEN_NAMES }}"
     assert guard["env"]["ALLOW_UNSET"] == (
         "${{ github.event_name == 'pull_request' && "
-        "github.event.pull_request.head.repo.full_name != github.repository && '--allow-unset' || '' }}"
+        "(github.event.pull_request.head.repo.full_name != github.repository || "
+        "github.actor == 'dependabot[bot]') && '--allow-unset' || '' }}"
     )
     assert guard["run"] == f'python3 {SCRIPT} ${{ALLOW_UNSET:+"$ALLOW_UNSET"}}'
     rollup = jobs["ci-rollup"]
     assert "docs-unit" in rollup["needs"]
     assert rollup["steps"][0]["env"]["DOCS_UNIT"] == "${{ needs.docs-unit.result }}"
     assert "DOCS_UNIT" in rollup["steps"][0]["run"]
+
+
+@pytest.mark.parametrize("event, actor, head, optional", [
+    ("pull_request", "dependabot[bot]", "origin", True),
+    ("merge_group", "dependabot[bot]", None, False),
+    ("push", "dependabot[bot]", None, False),
+    ("workflow_dispatch", "dependabot[bot]", None, False),
+    ("pull_request", "human", "origin", False),
+    ("pull_request", "human", "fork", True),
+])
+def test_allow_unset_matrix(workflow_jobs, event, actor, head, optional):
+    steps = workflow_jobs["docs-unit"]["steps"]
+    guard = next(step for step in steps if step.get("name") == "Forbidden names scan")
+    expression = guard["env"]["ALLOW_UNSET"]
+    event_check, alternatives, result = expression.split(" && ")
+    checks = {
+        "${{ github.event_name == 'pull_request'": event == "pull_request",
+        "github.event.pull_request.head.repo.full_name != github.repository": head != "origin",
+        "github.actor == 'dependabot[bot]'": actor == "dependabot[bot]",
+    }
+    assert result == "'--allow-unset' || '' }}"
+    matches = checks[event_check] and any(checks[part] for part in alternatives.strip("()").split(" || "))
+    assert matches is optional

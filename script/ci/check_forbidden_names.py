@@ -20,8 +20,8 @@ def main():
     names = [item.strip() for item in os.environ.get("FORBIDDEN_NAMES", "").split(",") if item.strip()]
     if not names:
         if args.allow_unset:
-            print("SKIPPED: FORBIDDEN_NAMES secret not provided "
-                  "(for example a fork pull request); name scan not run")
+            print("SKIPPED: FORBIDDEN_NAMES secret not available to this pull request "
+                  "(fork or Dependabot)")
             return 0
         parser.error("FORBIDDEN_NAMES must contain at least one name")
 
