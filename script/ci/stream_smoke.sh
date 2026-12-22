@@ -24,6 +24,12 @@ if [[ -z "${GZ_SMOKE_IMAGE:-}" ]]; then
     --build-arg APT_MIRROR_UBUNTU=archive.ubuntu.com -t "${image}" .
 fi
 
+image_cmd=$(docker image inspect --format '{{json .Config.Cmd}}' "${image}")
+if [[ "${image_cmd}" != '["sleep","infinity"]' ]]; then
+  printf 'Expected %s CMD to be ["sleep","infinity"], got %s\n' "${image}" "${image_cmd}" >&2
+  exit 1
+fi
+
 port=$(python3 -c 'import socket
 with socket.socket() as sock:
     sock.bind(("127.0.0.1", 0))
