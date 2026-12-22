@@ -261,7 +261,8 @@ path = "/dev/video0:/dev/video0"
 CI は `.base` の外にある Git 管理下のテキストをスキャンし、組織シークレット
 `FORBIDDEN_NAMES` に登録された名前を検出します。リストが空の場合、CI は
 フォークからの `pull_request`、または実行者が `dependabot[bot]` の
-`pull_request` でのみスキャンをスキップします。
+`pull_request` でのみスキャンをスキップします。Dependabot のスキップは、Dependabot が
+シークレットを読めるようになるまでの一時的な措置です（ycpss91255-lab/.github#119）。
 
 <a name="release-tags"></a>
 

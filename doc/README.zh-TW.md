@@ -250,7 +250,8 @@ path = "/dev/video0:/dev/video0"
 
 CI 會掃描 `.base` 以外由 Git 追蹤的文字檔，檢查組織密鑰
 `FORBIDDEN_NAMES` 所列的名稱。若清單為空，CI 只會在來自 fork 或由
-`dependabot[bot]` 觸發的 `pull_request` 執行中略過掃描。
+`dependabot[bot]` 觸發的 `pull_request` 執行中略過掃描。Dependabot 的略過是暫時措施，
+等 Dependabot 能讀取該 secret 後就恢復（ycpss91255-lab/.github#119）。
 
 <a name="release-tags"></a>
 
