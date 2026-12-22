@@ -57,6 +57,8 @@ checkouts. Rebuild the stage image and recreate containers created before this c
 
 `gz-up stream` forwards SIGINT and SIGTERM to its children and returns a non-zero exit status if a child fails during shutdown.
 
+On WSL, set `GALLIUM_DRIVER=d3d12` and include the WSL library directory in `LD_LIBRARY_PATH`. The image’s `gz sim` command automatically preloads `libd3d12core.so` to keep it available through camera shutdown. This also works with `gz-up`, `docker exec` and `--entrypoint bash`.
+
 Compose mounts the ROS workspace at `~/work` and the repository’s examples at
 `/opt/gazebo/example`. To run the pendulum,
 add the following line to the local `.env.local` file before starting a stage.

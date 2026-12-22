@@ -36,6 +36,8 @@ Gazebo Harmonic 開發容器以 `ubuntu:24.04` 為基礎，不含 ROS。統一�
 
 `gz-up stream` 會將 SIGINT 和 SIGTERM 轉送至子行程。若子行程在關閉時異常結束，啟動程式會回傳非零結束碼。
 
+在 WSL 上，請設定 `GALLIUM_DRIVER=d3d12`，並將 WSL 函式庫目錄加入 `LD_LIBRARY_PATH`。映像檔中的 `gz sim` 會自動預先載入 `libd3d12core.so`，讓相機在關閉期間仍能使用該函式庫。透過 `gz-up`、`docker exec` 或 `--entrypoint bash` 啟動時也適用。
+
 多實例使用 `multi_run -p`，每個實例使用自己的工作副本與不同的 WebSocket 和檢視器連接埠。若要啟用跨主機 ROS 2，在模擬端的 `.env.local` 及用戶端設定 `ROS_AUTOMATIC_DISCOVERY_RANGE=SUBNET`，並使用相同的 `ROS_DOMAIN_ID`。若也要跨主機共享 Gazebo Transport 主題，請使用相同的 `GZ_PARTITION`，並將各端的 `GZ_IP` 設為自己的區域網路 IPv4 位址。兩台主機互相探索時，請將各端的 `GZ_RELAY` 設為對方的區域網路 IPv4 位址，並在兩端設定 `GZ_DISCOVERY_MSG_PORT=11317` 和 `GZ_DISCOVERY_SRV_PORT=11318`。中繼可因應區域網路多播探索不穩定的情況，專用 UDP 連接埠則將此工作階段的探索流量與使用預設連接埠的程序隔開。修改 `.env.local` 後請重建容器。
 
 只要主機 `/var/tmp` 中的自動 ROS 域保留連結仍在，重新開機後就能沿用已儲存的 ID。若主機對 `/var/tmp` 採用 30 天清理政策，閒置的保留記錄可能會被清除。若其他工作副本已占用儲存的域，請在 `.env.local` 明確設定未使用的 `ROS_DOMAIN_ID`，再重建容器。分配時會回收指向已刪除工作副本的保留連結。若工作副本是在此變更前設定的，請執行一次 `./script/checkout_identity.sh isolate`，將現有的保留記錄儲存至 `/var/tmp`。請先停止工作副本的容器，再刪除工作副本。
