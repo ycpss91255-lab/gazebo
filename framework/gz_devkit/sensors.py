@@ -67,6 +67,17 @@ def _joint_commands(plugin, model):
                      'Actuators' if actuators else 'Double', mode=mode)
 
 
+def _pose_topic(plugin, name, scope):
+    custom = plugin.findtext('topic')
+    if custom is None:
+        return '/' + scope.split('/', 3)[-1].lstrip('/') + '/pose'
+    custom = custom.strip()
+    if (custom in ('', '/') or len(custom.encode('utf-8')) > 65535 or
+            any(token in custom for token in ('~', ' ', '//', '@', ':='))):
+        raise ValueError(f'PosePublisher on model {name!r}: invalid <topic>{custom}</topic>')
+    return '/' + custom.removeprefix('/')
+
+
 def _model_sensors(model, name, scope, roots):
     scope = f'{scope}/model/{name}'
     for link in model.findall('link'):
@@ -102,11 +113,10 @@ def _model_sensors(model, name, scope, roots):
             tf = plugin.findtext('tf_topic') or f'/model/{name}/tf'
             yield Sensor(name, 'tf', '/' + tf.lstrip('/'), 'Pose_V')
         if 'pose-publisher' in filename or system == 'PosePublisher':
-            topic = plugin.findtext('topic') or scope.split('/', 3)[-1] + '/pose'
-            topic = '/' + topic.lstrip('/')
+            topic = _pose_topic(plugin, name, scope)
             vector = plugin.findtext('use_pose_vector_msg', '').strip().lower() in ('true', '1')
             message = 'Pose_V' if vector else 'Pose'
-            yield Sensor(name, 'tf', topic, message)
+            yield Sensor(name, 'tf', topic.removesuffix('/'), message)
             if plugin.findtext('static_publisher', '').strip().lower() in ('true', '1'):
                 yield Sensor(name, 'tf', topic + '_static', message)
     yield from _children(model, scope, roots)

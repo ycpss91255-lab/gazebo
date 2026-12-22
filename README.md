@@ -265,6 +265,10 @@ Current v1 kinds include
 `rgb`, `depth`, `lidar_2d`, `lidar_3d`, `imu`, `joint_state`, `cmd_vel`,
 `camera_info`, `joint_command`, `clock`, `tf`.
 
+The shipped gz-sim 8.16.0 honors valid PosePublisher `<topic>` values.
+Discovery reports `links` as `/links` and adds `/links_static` when
+`static_publisher` is enabled. Invalid topics raise `ValueError` during discovery.
+
 <a name="stopping-a-driver"></a>
 
 ### Stopping a driver script

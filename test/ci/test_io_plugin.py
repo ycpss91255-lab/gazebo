@@ -173,14 +173,45 @@ def test_transform_topics():
     world = ET.fromstring("""<world name="w"><model name="bot">
       <plugin filename="gz-sim-diff-drive-system"><tf_topic>odom/tf</tf_topic></plugin>
       <plugin name="gz::sim::systems::PosePublisher"/>
-      <plugin filename="gz-sim-pose-publisher-system"><topic>links</topic>
+      <plugin filename="gz-sim-pose-publisher-system">
         <use_pose_vector_msg>true</use_pose_vector_msg><static_publisher>1</static_publisher>
       </plugin></model></world>""")
     assert [(s.name, s.topic, s.message) for s in discover(world, []) if s.kind == 'tf'] == [
         ('bot', '/odom/tf', 'Pose_V'), ('bot', '/model/bot/pose', 'Pose'),
-        ('bot', '/links', 'Pose_V'), ('bot', '/links_static', 'Pose_V')]
+        ('bot', '/model/bot/pose', 'Pose_V'), ('bot', '/model/bot/pose_static', 'Pose_V')]
     assert [s.topic for s in discover(ET.fromstring(WORLD), []) if s.kind == 'tf'] == [
         '/model/base/tf']
+
+
+@pytest.mark.parametrize('static', [False, True])
+@pytest.mark.parametrize('custom, dynamic, fixed', [
+    (None, '/model/bot/pose', '/model/bot/pose_static'),
+    ('links', '/links', '/links_static'),
+    ('/robot/links', '/robot/links', '/robot/links_static'),
+    ('links/', '/links', '/links/_static'),
+])
+def test_pose_publisher_topics(custom, dynamic, fixed, static):
+    topic = '' if custom is None else f'<topic>{custom}</topic>'
+    world = ET.fromstring(f"""<world name="w"><model name="bot">
+      <plugin name="gz::sim::systems::PosePublisher">
+        {topic}<static_publisher>{int(static)}</static_publisher>
+      </plugin></model></world>""")
+    expected = [dynamic, fixed] if static else [dynamic]
+    assert [s.topic for s in discover(world, []) if s.kind == 'tf'] == expected
+
+
+@pytest.mark.parametrize('topic', [
+    '', '/', 'bad//links', 'bad links', '~links', 'bad@links', 'bad:=links',
+    pytest.param('é' * 32768, id='over-byte-limit'),
+])
+def test_pose_publisher_rejects_invalid_topic(topic):
+    world = ET.fromstring(f"""<world name="w"><model name="bot">
+      <plugin name="gz::sim::systems::PosePublisher">
+        <topic>{topic}</topic>
+      </plugin></model></world>""")
+    with pytest.raises(ValueError, match='PosePublisher.*bot') as error:
+        discover(world, [])
+    assert f'<topic>{topic}</topic>' in str(error.value)
 
 
 @pytest.mark.parametrize('fail', [False, True])
