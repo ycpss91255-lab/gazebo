@@ -129,6 +129,9 @@ def test_generated_compose_build_outputs(tmp_path, name):
     ("Dockerfile", "FROM gazebo:latest AS sim\n"),
     ("script/ci/probe.sh", "docker run --rm gazebo:gzserver11 true\n"),
     ("compose.yaml", "image: gazebo:libgazebo11\n"),
+    ("Dockerfile", "ARG T=11\nFROM gazebo:${T}\n"),
+    ("Dockerfile", "FROM gazebo:${T:-11}\n"),
+    ("script/ci/probe.sh", "docker run --rm gazebo:${TAG:-latest} true\n"),
 ])
 def test_rejects_docker_hub_gazebo_image(tmp_path, path, line):
     (tmp_path / BASELINE).parent.mkdir()

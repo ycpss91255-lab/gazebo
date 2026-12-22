@@ -10,8 +10,10 @@ IMAGE = re.compile(r"[\w./-]+(?::\d+/[\w./-]+)?:[\w.-]+")
 COMPOSE_OUTPUT = re.compile(
     r"\$\{DOCKER_HUB_USER:-local\}/[a-z0-9][a-z0-9._-]*:"
     r"(?:devel|gui|headless|stream|test-tools-stage|test)")
-LOCAL_GAZEBO = re.compile(
-    r"gazebo:(?:|.*\$.*|[\w.-]*-|headless-ci|issue-60-headless|devel|gui|headless|stream|test)")
+LOCAL_GAZEBO = re.compile(r"gazebo:(?:%s)" % "|".join(map(re.escape, (
+    "", "headless-ci", "issue-60-headless", "devel", "gui", "headless", "stream", "test",
+    "$name", "$name-bridge", "${container}", "$project-ros-$$", "demo-stream-",
+    "demo-stream-$suffix", "jazzy-", "jazzy-$$-$RANDOM"))))
 FLAGS = {"--rm", "--init", "--privileged", "--read-only", "--interactive", "--tty",
          "--detach", "--quiet", "--all-tags", "--disable-content-trust", "--sig-proxy"}
 
