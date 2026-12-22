@@ -11,7 +11,8 @@ on:
         default: true
 
 permissions:
-  contents: read
+  contents: write
+  pull-requests: write
   issues: write
 
 concurrency:
@@ -32,3 +33,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: python3 script/ci/track_upstream.py run ${{ inputs.dry_run && '--dry-run' || '' }}
+      - name: Propose reviewed image updates
+        if: ${{ !inputs.dry_run }}
+        uses: peter-evans/create-pull-request@22a9089034f40e5a961c8808d113e2c98fb63676 # v7.0.11
+        with:
+          branch: bot/gazebo-image-digests
+          title: Refresh Gazebo image digests
+          commit-message: Refresh Gazebo image digests
+          body: Review registry digest changes against config/upstream-versions.json. Close and reopen this PR or push a commit to start CI. Wait for all required checks to pass before merging.

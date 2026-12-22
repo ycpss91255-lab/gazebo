@@ -18,6 +18,8 @@ and owns the WebSocket protocol in the `stream` stage. The static
 
 The [Dockerfile](Dockerfile) installs pinned Harmonic packages from `packages.osrfoundation.org`. Neither the host nor the simulator needs ROS.
 
+Default external images use tag and digest pairs from `config/upstream-versions.json`. The weekly bot proposes digest updates by pull request. OSRF may remove older packages from its index. If apt reports a missing version, check the Noble index and review the Dockerfile pins and `config/gazebo/harmonic.lock` together before rebuilding. The build stops without substituting newer packages.
+
 | Area | Repository changes |
 |---|---|
 | Startup | Adds `gz-up`. The `gui`, `headless` and `stream` stages start idle. Compose enables X11 only for `gui`. |
@@ -389,9 +391,7 @@ variants, OSRF's Noble amd64 `gz-harmonic` and `libgz-sim8` candidates, and
 the ROS Noble amd64 `ros-jazzy-ros-gz` candidate. The simulator uses the OSRF packages. The ROS vendor versions are tracked for comparison.
 
 The bot keeps one tracking issue and closes it when upstream matches again.
-After reviewing a change, update
-`config/upstream-versions.json` for moving references and review any Dockerfile
-pins. Run `python3 script/ci/track_upstream.py run --dry-run` to preview locally,
+Review the bot’s image digest PR separately from package changes. Update package pins and the reviewed baseline together. Local previews require Docker Buildx. Run `python3 script/ci/track_upstream.py run --dry-run` to preview locally,
 or dispatch the workflow with its dry-run option enabled.
 
 <a name="pr-checklist"></a>

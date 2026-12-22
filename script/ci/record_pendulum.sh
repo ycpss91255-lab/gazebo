@@ -11,7 +11,7 @@ capture_viewer() {
     --mount "type=bind,source=$capture,target=/capture" \
     --mount "type=bind,source=$PWD/script/ci/stream_probe,target=/probe,readonly" \
     --mount "type=bind,source=$PWD/test/e2e/record_scene.mjs,target=/record_scene.mjs,readonly" \
-    mcr.microsoft.com/playwright:v1.55.1-noble bash -euc '
+    mcr.microsoft.com/playwright:v1.55.1-noble@sha256:2f29369043d81d6d69a815ceb80760f55e85f5020371ad06a4d996f18503ad1c bash -euc '
       mkdir /work
       cp /probe/package{,-lock}.json /probe/pendulum.mjs /record_scene.mjs /work/
       cd /work

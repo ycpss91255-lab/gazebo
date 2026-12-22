@@ -14,6 +14,8 @@ Gazebo Harmonic 開發容器以 `ubuntu:24.04` 為基礎，不含 ROS。統一�
 
 [Dockerfile](../Dockerfile) 從 `packages.osrfoundation.org` 安裝固定版本的 Harmonic 套件。主機與模擬器都不需要安裝 ROS。
 
+外部映像預設使用 `config/upstream-versions.json` 中的標籤與摘要。機器人每週透過拉取請求提議更新摘要。OSRF 可能從索引移除舊版套件。若 apt 找不到指定版本，請檢查 Noble 索引，一併審查 Dockerfile 的固定版本與 `config/gazebo/harmonic.lock` 後再建置。建置會停止，不會自動改用新版。
+
 | 項目 | 本專案的變更 |
 |---|---|
 | 啟動 | 加入 `gz-up`。`gui`、`headless` 與 `stream` 階段啟動後會等待指令。Compose 只為 `gui` 啟用 X11。 |
@@ -269,8 +271,7 @@ OSRF Noble amd64 的 `gz-harmonic` 與 `libgz-sim8` 候選版本，以及
 ROS Noble amd64 的 `ros-jazzy-ros-gz` 候選版本。模擬器使用 OSRF 套件，ROS vendor 版本僅供比對。
 
 機器人維護一筆追蹤議題，並在上游版本重新一致時關閉議題。
-審查變更後，請更新
-`config/upstream-versions.json` 中會變動的項目，並檢視 Dockerfile 的固定版本。
+請分開審查映像摘要更新的拉取請求與套件變更。更新套件固定版本時，請一併更新基準。本機預覽需要 Docker Buildx。
 可手動執行工作流程並啟用 dry-run，或在本機執行
 `python3 script/ci/track_upstream.py run --dry-run` 預覽結果。
 

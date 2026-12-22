@@ -1,4 +1,12 @@
 {
+  "images": {
+    "ghcr.io/ycpss91255-lab/gazebo_web_viewer:0.1.0-rc2": "sha256:705cca7a2d1c27405423b491f6b3734f57d09e4985f7af904f1a3e01d278173d",
+    "ghcr.io/ycpss91255-lab/test-tools:v0.43.0-rc9": "sha256:86990a3e57acd9e085b358381ad377fa070eca7fea3fd804c4ec40b382c81b28",
+    "jrottenberg/ffmpeg:7.1-ubuntu": "sha256:292a972c60356abd651d9a4f9c808c13e7473f65ad400b7eb99215f4e571931d",
+    "mcr.microsoft.com/playwright:v1.55.1-noble": "sha256:2f29369043d81d6d69a815ceb80760f55e85f5020371ad06a4d996f18503ad1c",
+    "ros:jazzy": "sha256:72ddfbf080e5aa3f12270626523dbfd8f38a2becb494ef19d40850196bf33adb",
+    "ubuntu:24.04": "sha256:541f4bc68ba6724c7bbf055e3f8e9fd1be134f690a5521a22e7904249ed82f09"
+  },
   "packages": {
     "gz-harmonic": "1.0.0-1~noble",
     "libgz-sim8": "8.16.0-1~noble",

@@ -32,8 +32,11 @@ def test_recorded_upstream_matches_baseline(monkeypatch, tmp_path):
     tags = (FIXTURES / "upstream-ros-tags.json").read_bytes()
     monkeypatch.setattr(tracker, "download", lambda url: tags if url.startswith(
         tracker.TAGS_URL) else gzip.compress(payload))
+    images = json.loads(tracker.BASELINE.read_text())["images"]
+    monkeypatch.setattr(tracker, "inspect_image", images.__getitem__)
     observed = tracker.observe()
     snapshot = {
+        "images": images,
         "tags": {item["name"]: item["digest"] for item in json.loads(tags)["results"]},
         "packages": {
             "gz-harmonic": "1.0.0-1~noble",
@@ -122,3 +125,53 @@ def test_apt_candidate_uses_debian_version_order():
                "Package: example\nVersion: 1:1.0~rc1\n\n"
                "Package: example\nVersion: 1:1.0\n")
     assert tracker.apt_versions(records, ("example",)) == {"example": "1:1.0"}
+
+
+def test_update_image_references(tmp_path):
+    tracker = load_tracker()
+    baseline = json.loads(tracker.BASELINE.read_text())
+    assert "images" in baseline
+    old = baseline["images"]["ubuntu:24.04"]
+    new = "sha256:" + "e" * 64
+    path = tmp_path / "config/upstream-versions.json"
+    path.parent.mkdir()
+    path.write_text(json.dumps(baseline))
+    for name in ("Dockerfile", "script/ci/check.sh"):
+        target = tmp_path / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(f'ARG BASE_IMAGE="ubuntu:24.04@{old}"\n')
+    tracker.update_images(tmp_path, {**baseline["images"], "ubuntu:24.04": new})
+    assert json.loads(path.read_text())["images"]["ubuntu:24.04"] == new
+    for name in ("Dockerfile", "script/ci/check.sh"):
+        assert f"ubuntu:24.04@{new}" in (tmp_path / name).read_text()
+
+
+def test_registry_inspection_uses_index(monkeypatch):
+    tracker = load_tracker()
+    index = "sha256:" + "a" * 64
+    platform = "sha256:" + "b" * 64
+
+    def inspect(*args):
+        assert args == ("docker", "buildx", "imagetools", "inspect", "ubuntu:24.04")
+        return f"Digest:    {index}\nManifests:\n  Name: ubuntu@{platform}\n"
+
+    monkeypatch.setattr(tracker, "command", inspect)
+    assert tracker.inspect_image("ubuntu:24.04") == index
+
+
+def test_image_update_dry_run(monkeypatch, capsys):
+    tracker = load_tracker()
+    current = {"images": {"ros:jazzy": "sha256:" + "a" * 64}}
+    observed = {"images": {"ros:jazzy": "sha256:" + "b" * 64}}
+    updates = []
+    monkeypatch.setattr(tracker, "read_current", lambda _: current)
+    monkeypatch.setattr(tracker, "observe", lambda: observed)
+    monkeypatch.setattr(tracker, "update_images", lambda root, pins: updates.append(pins))
+    monkeypatch.setattr(tracker, "publish", lambda body: None)
+    monkeypatch.setattr(sys, "argv", [str(SCRIPT), "run", "--dry-run"])
+    tracker.main()
+    assert "| `ros:jazzy` |" in capsys.readouterr().out
+    assert updates == []
+    monkeypatch.setattr(sys, "argv", [str(SCRIPT), "run"])
+    tracker.main()
+    assert updates == [observed["images"]]

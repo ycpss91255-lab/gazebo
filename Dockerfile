@@ -16,15 +16,8 @@
 # ---- Upstream baseline header follows ----
 #
 # Copy this file to your repo root as "Dockerfile" and customize.
-# The test-tools image (ShellCheck, Hadolint, Bats) is consumed via the
-# TEST_TOOLS_IMAGE build arg, always passed explicitly (no bare-tag
-# default). The local `just docker build` flow builds Dockerfile.test-tools into
-# the host Docker daemon and passes a version-scoped
-# `test-tools:<base-version>` (mirroring the CI tag minus the registry
-# prefix, so two base versions never collide on one host). CI passes
-# `ghcr.io/ycpss91255-lab/test-tools:vX.Y.Z` so buildx can pull the
-# arch-correct pre-built image without the cross-step image-store
-# isolation that broke the old test-tools:local CI pattern.
+# TEST_TOOLS_IMAGE defaults to the digest pin checked and passed by CI.
+# Local builds override it with test-tools:<base-version> built on the host.
 #
 # Stages:
 #   sys           - User/group, locale, timezone
@@ -76,151 +69,8 @@
 # Dockerfiles renamed to `devel-base` / `devel-test` over a coordinated
 # rollout). They will be removed from the blocklist in a future major.
 
-# BASE_IMAGE defaults to a MOVING tag: `ubuntu:24.04` re-resolves on every
-# Ubuntu point release and every security respin, and the apt packages
-# installed on top of it (here and in devel-base) carry no versions. Two
-# builds of the same template version a month apart are therefore not the
-# same image. That is a deliberate trade, not an oversight:
-#
-#   - The default is only a default. Consumers routinely override
-#     BASE_IMAGE from their own Dockerfile or CI matrix (ros:humble,
-#     nvidia/cuda, python:3.11-slim, ...), so a digest baked in here would
-#     govern almost nothing -- while making every upstream security respin
-#     a template release fanned out across every repo under the org.
-#   - These are DEVELOPMENT images. One that cannot pick up a security
-#     update without a template release is worse for its audience than one
-#     that drifts.
-#
-# What compensates is that the drift is RECORDED rather than silent. Every
-# image built from this file carries, from the image alone:
-#
-#   /usr/local/share/base/base-image.env  the base reference as given,
-#                                         whether that reference is
-#                                         digest-pinned, the digest the
-#                                         build was told to record, and
-#                                         the base OS identity
-#   /usr/local/share/base/packages.txt    every installed package and its
-#                                         exact version, rewritten after
-#                                         each apt layer
-#
-# plus the OCI `org.opencontainers.image.base.name` /
-# `org.opencontainers.image.base.digest` labels, so `docker inspect`
-# answers without unpacking. Two consumer images that behave differently
-# can be diffed down to the package version that changed. This is also
-# what the DL3008 ignore in .hadolint.yaml names as its compensating
-# control.
-#
-# WHAT THE SHIPPED DEFAULT STILL DOES NOT ANSWER, stated plainly rather
-# than left for a reader to discover: built as shipped -- `ubuntu:24.04`,
-# no build args -- the manifest records
-#
-#   base_image_ref=ubuntu:24.04
-#   base_image_pin=none
-#   base_image_digest=
-#
-# i.e. it does NOT record which digest that tag resolved to, because
-# nothing INSIDE a build can ask the daemon what it pulled. Pinning the
-# reference to a digest does not fill the field on its own either -- the
-# pinning paragraph below says why, and what it costs to fill. Filling it
-# costs one build arg, from whoever runs the build and can ask:
-#
-#   BASE_IMAGE_DIGEST="$(docker image inspect \
-#     --format '{{index .RepoDigests 0}}' ubuntu:24.04)"
-#   BASE_IMAGE_DIGEST="${BASE_IMAGE_DIGEST##*@}"
-#
-# The second line is not tidiness. `.RepoDigests` holds REFERENCES
-# (`ubuntu@sha256:<hex>`), and this value is recorded verbatim as
-# `base_image_digest` and as the OCI
-# `org.opencontainers.image.base.digest` annotation, where OCI defines a
-# digest and not a reference. Unstripped it puts a reference in both
-# sinks at once, and every reader of the field expects a digest -- the
-# annotation by the OCI spec, and the shipped smoke spec, which asserts
-# `base_image_digest` is empty or `sha256:` plus 64 hex and fails the
-# `-test` stage when it is neither.
-#
-# The value reaches the build alongside BASE_IMAGE, by one of three
-# routes, in the order to reach for them:
-#
-#   1. LOCAL, and the one this repo actually drives builds through: add
-#      it to the `[[build.args]]` list in the repo-root `setup.toml`, next
-#      to the APT_MIRROR_* / TZ args already there --
-#
-#        [[build.args]]
-#        key = "BASE_IMAGE_DIGEST"
-#        value = "sha256:<digest>"
-#
-#      -- then `just docker setup apply` (which emits it into compose.yaml's
-#      build `args:` and into `.env`) and `just docker build`. The value
-#      is versioned with the repo instead of living in one shell's
-#      history, and no template-owned line is edited. `setup.local.toml`
-#      takes the same entry for a machine-local value, but a layer that
-#      defines any `[[build.args]]` replaces the whole list -- restate the
-#      other args in it or lose them.
-#   2. CI: the `build_args:` input of base's reusable build-worker
-#      workflow, which forwards it to every build step.
-#   3. `--build-arg`, for a throwaway one-off. Every container operation
-#      here goes through `just`, so this is the route that leaves nothing
-#      behind and repeats nothing; prefer (1) unless that is the point.
-#
-# It is a RECORD, not a pin: the build still resolves the tag, and the
-# digest lands in base-image.env and in the OCI base.digest label.
-#
-# Need bit-for-bit reproducibility instead? Give BASE_IMAGE an immutable
-# reference:
-#
-#   BASE_IMAGE=ubuntu@sha256:<digest>
-#
-# That builds, and it is enough on its own: the manifest records
-# `base_image_pin=digest` and a `base_image_ref` that carries the digest.
-# What it does not do is fill `base_image_digest` / the OCI
-# `base.digest` annotation. The reason is narrow and worth stating
-# exactly, because a wider version of it once stopped this build: a LABEL
-# CAN read a digest out of a reference -- `${BASE_IMAGE##*@}` in a LABEL
-# resolves to `sha256:<hex>` for `ubuntu@sha256:<hex>`, which base
-# verifies by building its smoke harness with a probe label and reading
-# it back with `docker inspect`. What a LABEL cannot do is BRANCH. The
-# same expression resolves to `ubuntu:24.04` for an unpinned reference,
-# i.e. a tag in the field OCI reserves for a digest, which the shipped
-# smoke spec rejects; and pattern expansion inside a LABEL is
-# builder-dependent besides (this template pins no `syntax=` directive).
-# One expression cannot be right for both, so the annotation carries the
-# build arg and nothing else -- and the file records that same arg, which
-# is what keeps the two sinks from ever disagreeing.
-#
-# So pass both if you want the field filled:
-#
-#   BASE_IMAGE=ubuntu@sha256:<digest>
-#   BASE_IMAGE_DIGEST=sha256:<digest>
-#
-# The build does NOT refuse the reference-only form. An empty
-# `base_image_digest` beside `base_image_pin=digest` is a truthful
-# "pinned, digest not separately recorded", identical in both sinks, and
-# refusing it would break a configuration this note recommends. What is
-# rejected is DISAGREEMENT: state both halves naming different digests
-# and the shipped smoke spec fails the `-test` stage, because a record
-# that answers one field two ways is false however it is read.
-#
-# The pair travels the same three routes. Under `[build]` that is
-# `arg_5 = BASE_IMAGE=ubuntu@sha256:<digest>` beside the
-# `arg_4 = BASE_IMAGE_DIGEST=sha256:<digest>` above -- the route that
-# costs no hand-edit of this file and survives the next `just base upgrade`,
-# whereas changing the `ARG BASE_IMAGE=` default below edits a
-# template-owned line a later migration may rewrite.
-# Pinning is a per-repo call because the bump maintenance it costs is the
-# repo's to carry -- and one repo pinning does not conscript every other
-# repo under the org.
-#
-# tool-pin: unpinned base-image -- a MOVING tag, and what to do about it
-# is the consumer-facing decision the block above states in full. Declared
-# so the watch NAMES it on every run rather than letting two builds of one
-# template tag differ in silence; there is no version here to compare.
-ARG BASE_IMAGE="ubuntu:24.04"
-# No bare-tag default (was `test-tools:local`): build.sh (local) passes a
-# version-scoped `test-tools:<base-version>` and CI passes
-# `ghcr.io/ycpss91255-lab/test-tools:<version>`, both explicitly. An
-# unset value resolves an empty base image and fails the build loudly
-# rather than silently reusing a stale, wrong-version local image.
-ARG TEST_TOOLS_IMAGE
+ARG BASE_IMAGE="ubuntu:24.04@sha256:541f4bc68ba6724c7bbf055e3f8e9fd1be134f690a5521a22e7904249ed82f09"
+ARG TEST_TOOLS_IMAGE=ghcr.io/ycpss91255-lab/test-tools:v0.43.0-rc9@sha256:86990a3e57acd9e085b358381ad377fa070eca7fea3fd804c4ec40b382c81b28
 
 ############################## sys ##############################
 # hadolint ignore=DL3006
@@ -237,18 +87,10 @@ ARG DEBIAN_FRONTEND=noninteractive
 # FROM-scope only, and without this line ${BASE_IMAGE} expands to the
 # empty string inside the stage and the manifest records nothing.
 ARG BASE_IMAGE
-# The digest BASE_IMAGE resolved to, as the caller supplies it (see the
-# note above `ARG BASE_IMAGE`). This is the ONLY expression both sinks of
-# the record can read -- the file below and the OCI annotation further
-# down -- so a reference that carries its own digest does not fill it by
-# a second route, and unsupplied it leaves both sinks equally empty. That
-# is a record with a blank field, not a broken one, and the build says so
-# by continuing. Defaulted rather than left bare: this stage's SHELL runs
-# with `-u`, and an unsupplied bare ARG is what turns a missing optional
-# record into a failed build.
 ARG BASE_IMAGE_DIGEST=""
 
 SHELL ["/bin/bash", "-x", "-euo", "pipefail", "-c"]
+RUN [[ "$BASE_IMAGE" =~ :[^/@:]+@sha256:[0-9a-f]{64}$ ]] || { echo "BASE_IMAGE requires name:tag@sha256:<digest>" >&2; exit 1; }
 
 # Every apt layer of this file installs through this helper: each attempt
 # runs a fresh `apt-get update` before the install, so one failed fetch
@@ -261,8 +103,6 @@ COPY --chmod=0755 .base/dist/script/docker/build/apt-retry.sh /usr/local/libexec
 COPY .base/dist/script/docker/build/80-base-retries /etc/apt/apt.conf.d/80-base-retries
 
 # tool-pin: unpinned sys-apt-packages -- an apt package names no version
-# here, and the base image it resolves against is itself a moving tag, so
-# there is no bound at all. Recorded so the watch says so every run.
 RUN sed -i "s@archive.ubuntu.com@${APT_MIRROR_UBUNTU}@g" /etc/apt/sources.list || true; \
     sed -i "s@archive.ubuntu.com@${APT_MIRROR_UBUNTU}@g" /etc/apt/sources.list.d/ubuntu.sources || true; \
     /usr/local/libexec/base/apt-retry.sh 4 15 -- apt-get install -y --no-install-recommends \
@@ -372,10 +212,6 @@ ARG CONFIG_DIR="/tmp/config"
 # template default to start receiving template-side improvements.
 ARG CONFIG_SRC="config"
 
-# Add your application-specific packages here. Keep the trailing
-# dpkg-query: it rewrites the reproducibility manifest so YOUR packages
-# and their versions are recorded too (see the BASE_IMAGE note at the top).
-#
 RUN curl -fsSL https://packages.osrfoundation.org/gazebo.gpg -o /usr/share/keyrings/pkgs-osrf-archive-keyring.gpg && \
     echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/pkgs-osrf-archive-keyring.gpg] https://packages.osrfoundation.org/gazebo/ubuntu-stable $(lsb_release -cs) main" \
       > /etc/apt/sources.list.d/gazebo-stable.list
@@ -385,7 +221,8 @@ RUN /usr/local/libexec/base/apt-retry.sh 4 15 -- apt-get install -y --no-install
         libgz-launch7=7.1.2-1~noble gz-launch7-cli=7.1.2-1~noble \
         libgz-physics7=7.9.0-1~noble libgz-transport13=13.7.1-1~noble \
         g++ libprotobuf-dev \
-        python3-numpy python3-yaml \
+        python3-numpy python3-yaml || { \
+        echo "Harmonic install failed. Check apt errors above for retired OSRF versions. Review Dockerfile pins and config/gazebo/harmonic.lock together before rebuilding." >&2; exit 1; } \
         && \
     apt-get clean && \
     rm -rf /var/lib/apt/lists/* && \
@@ -607,11 +444,12 @@ FROM devel AS stream
 CMD ["sleep", "infinity"]
 
 ############################## devel-test ##############################
-# Resolves to test-tools:<base-version> (local build.sh) or ghcr.io/.../test-tools:vX.Y.Z (CI).
 # hadolint ignore=DL3006
 FROM ${TEST_TOOLS_IMAGE} AS test-tools-stage
 
 FROM devel AS devel-test
+ARG TEST_TOOLS_IMAGE
+RUN case "$TEST_TOOLS_IMAGE" in test-tools:v[0-9]*) exit 0 ;; *:*@sha256:*) digest=${TEST_TOOLS_IMAGE##*@sha256:}; case "$digest" in *[!0-9a-f]*) ;; *) [ "${#digest}" -eq 64 ] && exit 0 ;; esac ;; esac; echo "TEST_TOOLS_IMAGE requires name:tag@sha256:<digest> or the local versioned test-tools build" >&2; exit 1
 
 # DL3066 ("non-numeric user-id may not be resolvable by host system", new
 # in hadolint 2.13) asks for a numeric uid so a host / orchestrator can
@@ -681,6 +519,7 @@ COPY test/bats/smoke/shared/                /smoke_test/
 COPY test/bats/smoke/devel-test/            /smoke_test/
 COPY script/ /parity-test/script/
 COPY .base/dist/ /parity-test/.base/dist/
+COPY config/upstream-versions.json /parity-test/config/
 COPY config/gazebo/ /parity-test/config/gazebo/
 COPY setup.gazebo_sample.toml /parity-test/
 ENV GZ_TEST_ROOT=/parity-test
