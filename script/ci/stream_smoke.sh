@@ -24,6 +24,12 @@ if [[ -z "${GZ_SMOKE_IMAGE:-}" ]]; then
     --build-arg APT_MIRROR_UBUNTU=archive.ubuntu.com -t "${image}" .
 fi
 
+image_cmd=$(docker image inspect --format '{{json .Config.Cmd}}' "${image}")
+if [[ "${image_cmd}" != '["sleep","infinity"]' ]]; then
+  printf 'Expected %s CMD to be ["sleep","infinity"], got %s\n' "${image}" "${image_cmd}" >&2
+  exit 1
+fi
+
 port=$(python3 -c 'import socket
 with socket.socket() as sock:
     sock.bind(("127.0.0.1", 0))
@@ -36,18 +42,8 @@ docker run -d --init --label "owner=${GZ_CI_OWNER:-gazebo-ci}" --name "${contain
   -e MODEL_PATH=/smoke/sim_asset \
   -e GZ_SIM_RESOURCE_PATH=/smoke/models \
   -v "$PWD/example/worlds:/smoke/sim_asset:ro" -v "$PWD/models:/smoke/models:ro" \
-  -w /smoke "${image}"
+  -w /smoke "${image}" gz-up stream
 started=true
-# Check only this container's process namespace before starting the workload.
-docker top "${container}" -eo pid,args | grep -E '^[[:space:]]*[0-9]+[[:space:]]+sleep infinity$'
-docker exec "${container}" bash -ec '
-  if pgrep -f "[g]z sim|[g]z-launch|[r]uby"; then
-    echo "Gazebo started before exec" >&2
-    exit 1
-  fi
-'
-docker exec -d "${container}" gz-up stream
-
 ready=false
 for ((attempt = 0; attempt < 60; attempt++)); do
   if docker exec "${container}" bash -c '
@@ -80,3 +76,10 @@ fi
 
 node "${probe_dir}/probe.mjs" "ws://127.0.0.1:${port}" \
   models/gz_smoke_mesh/meshes/tetrahedron.obj --check-connection-limit
+
+docker stop --time 15 "${container}" >/dev/null
+status=$(docker wait "${container}")
+if [[ "$status" != 0 ]]; then
+  printf 'Stream shutdown exited with status %s\n' "$status" >&2
+  exit 1
+fi
