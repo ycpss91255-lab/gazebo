@@ -251,6 +251,20 @@ Mount the plugin directory or copy it into a derived image. Pin the
 headless image by the digest in the release notes. Write sidecar files with `write_io_file` and call `mark_ready()`
 last. See the [I/O contract](doc/io-plugin.md) for mounting and cleanup.
 
+<a name="io-versioning"></a>
+
+#### Versioning
+
+Adding a sensor `kind` or an optional `config` key keeps `api_version` at 1.
+Plugins must warn and skip unknown kinds, then continue. Only incompatible
+changes bump the version, such as removing or renaming a key or `Sensor`
+field, changing a field's type or meaning, redefining a kind, or changing
+the once-per-run call, cleanup order or `ready` marker contents.
+
+Current v1 kinds include
+`rgb`, `depth`, `lidar_2d`, `lidar_3d`, `imu`, `joint_state`, `cmd_vel`,
+`camera_info`, `joint_command`, `clock`, `tf`.
+
 <a name="stopping-a-driver"></a>
 
 ### Stopping a driver script

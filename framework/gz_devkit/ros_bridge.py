@@ -1,5 +1,12 @@
 """Reference IO plugin generating configuration for the Jazzy sidecar."""
 
+import sys
+
+
+_KNOWN_KINDS = {
+    'rgb', 'depth', 'lidar_2d', 'lidar_3d', 'imu', 'joint_state', 'cmd_vel',
+    'camera_info', 'joint_command', 'clock', 'tf',
+}
 
 _ROS_TYPES = {
     'Image': 'sensor_msgs/msg/Image',
@@ -16,6 +23,9 @@ def setup(world_name, model_name, config):
 
     bridges = {}
     for sensor in config['sensors']:
+        if sensor.kind not in _KNOWN_KINDS:
+            print(f'Warning: skipping unknown sensor kind {sensor.kind!r}', file=sys.stderr)
+            continue
         if sensor.message not in _ROS_TYPES:
             continue
         command = sensor.kind == 'cmd_vel'
