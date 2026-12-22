@@ -401,10 +401,10 @@ RUN dpkg-query -W -f='${source:Package}=${Version}\n' | grep '~noble$' | \
 # --chmod on the template: it would also apply to the /etc/gazebo dir the
 # COPY creates (0644, no search bit) and lock the container user out.
 COPY --chmod=0755 script/gz-up.sh /usr/local/bin/gz-up
-RUN gz_bin="/opt/ros/${ROS_DISTRO}/opt/gz_tools_vendor/bin/gz" && \
-    test -x "$gz_bin" && \
+RUN gz_bin="$(command -v gz)" && \
+    test "$gz_bin" = /usr/bin/gz && \
     dpkg-divert --local --rename --divert "$gz_bin.vendor" --add "$gz_bin"
-COPY --chmod=0755 script/gz.sh /opt/ros/${ROS_DISTRO}/opt/gz_tools_vendor/bin/gz
+COPY --chmod=0755 script/gz.sh /usr/bin/gz
 COPY script/network_identity.sh /usr/local/lib/network_identity.sh
 COPY script/host_yaml.sh /usr/local/lib/host_yaml.sh
 COPY framework/native/websocket_schema.cc /tmp/websocket_schema.cc

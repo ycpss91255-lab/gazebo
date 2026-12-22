@@ -21,7 +21,7 @@ def test_gz_without_entrypoint(tmp_path, command, driver, existing, expected):
     vendor.write_text('#!/bin/sh\nprintf "%s\\n" "$@" "${LD_PRELOAD:-}"\n')
     vendor.chmod(0o755)
     dockerfile = (ROOT / "Dockerfile").read_text()
-    if "COPY --chmod=0755 script/gz.sh " in dockerfile:
+    if "COPY --chmod=0755 script/gz.sh /usr/bin/gz" in dockerfile.splitlines():
         shutil.copy(ROOT / "script/gz.sh", gz)
     else:
         vendor.rename(gz)
