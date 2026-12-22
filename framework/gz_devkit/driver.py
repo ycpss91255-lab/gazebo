@@ -8,6 +8,7 @@ from pathlib import Path
 import re
 import signal
 import subprocess
+import sys
 import tempfile
 import time
 import traceback
@@ -25,12 +26,19 @@ def load_io_plugin(spec):
         return None
     if not re.fullmatch(r'[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*:[A-Za-z_]\w*', spec):
         raise ValueError(f'GZ_IO_PLUGIN must be module:function, got {spec!r}')
+    search = os.environ.get('GZ_IO_PLUGIN_PATH')
+    if search:
+        paths = search.split(os.pathsep)
+        for path in paths:
+            if not path or not Path(path).is_dir():
+                raise ValueError(f'GZ_IO_PLUGIN_PATH entry is not a directory: {path!r}')
+        sys.path[:0] = paths
     module, function = spec.split(':')
     try:
         plugin = getattr(importlib.import_module(module), function)
         if not callable(plugin):
             raise TypeError(f'{function} is not callable')
-    except (ImportError, AttributeError, TypeError) as exc:
+    except Exception as exc:
         raise ValueError(f'Cannot load GZ_IO_PLUGIN={spec!r}: {exc}') from exc
     return plugin
 
@@ -140,16 +148,21 @@ class GzDriver:
                                      f'sdf: {json.dumps(f"<sdf version=\"1.9\">{light}</sdf>")}')
             if 'data: true' not in response:
                 raise RuntimeError('Gazebo rejected the default light')
-        config = {'world_path': self.world_path, 'directory': self.directory,
-                  'sensors': self.sensors, 'env': self.env}
-        if plugin is None and self.env.get('GZ_BRIDGE_CONFIG'):
+        if plugin is not None:
+            io_dir = Path(self.env.get('GZ_IO_DIR') or self.directory / 'io')
+            io_dir.mkdir(parents=True, exist_ok=True)
+            config = {'api_version': 1, 'io_dir': io_dir,
+                      'world_path': self.world_path, 'directory': self.directory,
+                      'sensors': self.sensors, 'env': self.env}
+            cleanup = plugin(world, self.model_name, config)
+            if cleanup is not None:
+                if not callable(cleanup):
+                    raise TypeError('GZ_IO_PLUGIN must return None or a callable cleanup')
+                stack.callback(cleanup)
+        elif self.env.get('GZ_BRIDGE_CONFIG'):
             from .ros_bridge import start_bridge
 
-            plugin = lambda *_: start_bridge(self.env['GZ_BRIDGE_CONFIG'], self.env)
-        if plugin is not None:
-            cleanup = plugin(world, self.model_name, config)
-            if callable(cleanup):
-                stack.callback(cleanup)
+            stack.callback(start_bridge(self.env['GZ_BRIDGE_CONFIG'], self.env))
         if self.env.get('GZ_RUN', '1') == '1':
             if 'data: true' not in self._service('control', 'WorldControl', 'Boolean', 'pause: false'):
                 raise RuntimeError('Gazebo rejected the unpause request')
@@ -178,9 +191,10 @@ class GzDriver:
         return 0
 
     def setup_output(self):
+        readable = ('rgb', 'depth', 'imu', 'lidar_2d', 'lidar_3d', 'joint_state')
         sources = [(sensor.name, sensor.kind,
                     TopicReader(sensor, self.env, self._stack, self._step_ns).read)
-                   for sensor in self.sensors if sensor.kind != 'cmd_vel']
+                   for sensor in self.sensors if sensor.kind in readable]
         return setup_output(cameras=sources)
 
     def step_output(self, output):

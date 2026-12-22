@@ -144,6 +144,17 @@ ros2 topic echo /clock --once
 设置 `physics_engine` 或 `GZ_PHYSICS_ENGINE` 时，启动流程会验证 Gazebo
 加载的引擎。验证失败时，`gz-up` 和场景驱动程序均以非零状态退出。
 
+<a name="external-io"></a>
+
+### 外部 I/O 层
+
+在 `.env.local` 中设置 `GZ_IO_PLUGIN=my_io:attach`，并在 `GZ_IO_PLUGIN_PATH`
+中用冒号分隔挂载的 Python 目录。驱动程序会在解除暂停前调用
+`attach(world_name, model_name, config)`。API v1 提供传感器和关节话题、
+网络标识信息以及可写的 `io_dir`。默认使用临时目录。可通过
+[可选配置文件](../config/io.setup.toml) 设置 `GZ_IO_DIR`，与辅助容器共享文件。
+插件失败时会停止运行。挂载和清理方法请参阅 [I/O 接口规范](io-plugin.md)。
+
 <a name="stopping-a-driver"></a>
 
 ### 停止驱动程序
