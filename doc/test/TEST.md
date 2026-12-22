@@ -117,8 +117,8 @@ when invoking `bash script/ci/record_demo.sh`.
 ## Pendulum viewer frame rates
 
 Start the stream and run the pendulum world using the README viewer flow.
-Set `GZ_VIEWER_IMAGE=ghcr.io/ycpss91255-lab/gazebo_web_viewer:0.1.0-rc2` when
-starting the stream to reproduce the RC1 measurement.
+Leave `GZ_VIEWER_IMAGE` unset to use the pinned viewer
+`ghcr.io/ycpss91255-lab/gazebo_web_viewer:0.1.0-rc3`.
 
 The probe requires Node.js, Playwright Chromium, Xvfb and FFmpeg with
 `x11grab` and `libx264`. Supply the viewer URL and its WebSocket URL using

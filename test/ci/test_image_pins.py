@@ -157,3 +157,14 @@ def test_jazzy_snapshot_install():
     assert "packages.ros.org" not in install
     assert install.index("snapshots.ros.org/jazzy/$ROS_APT_SNAPSHOT/ubuntu") < install.index("apt-get update")
     assert install.index("apt-get install") < install.index("apt-get check")
+
+def test_viewer_pin_matches_consumers_and_docs():
+    images = json.loads((ROOT / BASELINE).read_text())["images"]
+    viewer, = [tag for tag in images if tag.startswith("ghcr.io/ycpss91255-lab/gazebo_web_viewer:")]
+    pin = f"{viewer}@{images[viewer]}"
+    for path, variable in [("script/hooks/post/run.sh", "pinned_image"),
+                           ("script/ci/stream_visual_e2e.sh", "pinned")]:
+        assert f"{variable}={pin}" in (ROOT / path).read_text().splitlines(), path
+    for path in ["README.md", "doc/README.zh-TW.md", "doc/README.zh-CN.md", "doc/README.ja.md",
+                 "doc/adr/0002-viewer-image.md", "doc/test/TEST.md"]:
+        assert viewer in (ROOT / path).read_text(), path

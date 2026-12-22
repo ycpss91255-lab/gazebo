@@ -77,7 +77,7 @@ if [[ -f "$host_yaml" ]]; then
   mounts=(-v "$host_yaml:/etc/host.yaml:ro")
 fi
 
-pinned_image=ghcr.io/ycpss91255-lab/gazebo_web_viewer:0.1.0-rc2@sha256:705cca7a2d1c27405423b491f6b3734f57d09e4985f7af904f1a3e01d278173d
+pinned_image=ghcr.io/ycpss91255-lab/gazebo_web_viewer:0.1.0-rc3@sha256:f73f48d9489003d593645c181a9ae632bdb3f67f4d3b7710b7da7e5a75aedba0
 image="${GZ_VIEWER_IMAGE:-$pinned_image}"
 if [[ ${POST_RUN_DRYRUN:-0} == 1 ]] || ! docker image inspect "$image" >/dev/null 2>&1; then
   if ! viewer_docker pull "$image"; then

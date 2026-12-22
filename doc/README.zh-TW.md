@@ -88,7 +88,7 @@ GZ_WORLD=/opt/gazebo/example/worlds/pendulum.sdf
 
 ## 瀏覽器檢視器
 
-背景啟動 stream 階段也會啟動檢視器，預設網址為 `http://127.0.0.1:5173/`。使用 `GZ_VIEWER_IMAGE` 指定本機映像，或設定 `GZ_SKIP_STREAM_POST_RUN=1` 自行管理檢視器。
+背景啟動 stream 階段也會啟動檢視器 `ghcr.io/ycpss91255-lab/gazebo_web_viewer:0.1.0-rc3`，預設網址為 `http://127.0.0.1:5173/`。使用 `GZ_VIEWER_IMAGE` 指定本機映像，或設定 `GZ_SKIP_STREAM_POST_RUN=1` 自行管理檢視器。
 
 啟動 `stream`，將 [gazebo_web_viewer](https://github.com/ycpss91255-lab/gazebo_web_viewer) 連到 `ws://<模擬主機>:9002`。使用瀏覽器可存取的位址，並讓模擬容器使用 host 網路以利 Gazebo Transport 探索服務。檢視器透過 gzweb 與 WebGL 在瀏覽器繪製場景、姿態與網格。
 若要達到 60 fps，請使用具備 GPU 硬體加速 WebGL 的瀏覽器。軟體 WebGL 的畫面更新率可能較低。

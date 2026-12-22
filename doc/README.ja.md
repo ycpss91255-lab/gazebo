@@ -88,7 +88,7 @@ URDF が `package://my_robot/meshes/body.dae` を参照する場合は、ファ�
 
 ## ブラウザービューアー
 
-stream ステージをバックグラウンド起動すると、ビューアーも `http://127.0.0.1:5173/` で起動します。ローカルイメージは `GZ_VIEWER_IMAGE` で指定できます。ビューアーを個別に管理する場合は `GZ_SKIP_STREAM_POST_RUN=1` を設定します。
+stream ステージをバックグラウンド起動すると、ビューアー `ghcr.io/ycpss91255-lab/gazebo_web_viewer:0.1.0-rc3` も `http://127.0.0.1:5173/` で起動します。ローカルイメージは `GZ_VIEWER_IMAGE` で指定できます。ビューアーを個別に管理する場合は `GZ_SKIP_STREAM_POST_RUN=1` を設定します。
 
 `stream` を起動し、[gazebo_web_viewer](https://github.com/ycpss91255-lab/gazebo_web_viewer) を `ws://<シミュレーションホスト>:9002` に接続します。ブラウザーから到達できるアドレスを使い、Gazebo Transport のサービス検出のためにコンテナをホストネットワークで実行します。ビューアーは gzweb と WebGL を使い、シーン、姿勢、メッシュをブラウザー内で描画します。
 60 fps を目指す場合は、GPU による WebGL のハードウェアアクセラレーションを有効にしたブラウザーを使用してください。ソフトウェア WebGL ではフレームレートが下がることがあります。
