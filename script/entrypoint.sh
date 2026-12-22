@@ -30,17 +30,5 @@
 #
 # Examples (uncomment and adapt):
 #
-#   # A ROS overlay. `set +u` brackets the source because ROS's setup.bash
-#   # chain dereferences unbound vars and the orchestrator runs under
-#   # `set -u`; the trailing `--` stops catkin's _setup_util.py from
-#   # consuming the workload's own arguments.
-#   set +u
-#   # shellcheck disable=SC1090,SC1091
-#   source "/opt/ros/${ROS_DISTRO}/setup.bash" --
-#   set -u
-#
-#   # Plain environment for the workload.
-#   export ROS_DOMAIN_ID="${ROS_DOMAIN_ID:-0}"
-#
 #   # A one-time bringup step (create a runtime dir, wait on a device).
 #   mkdir -p "${HOME}/.cache/myapp"

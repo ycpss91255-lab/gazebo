@@ -23,24 +23,24 @@ setup() {
 }
 # ---- [gazebo] -----------------------------------------------------------
 
-_ros() { bash -c "source /opt/ros/\${ROS_DISTRO}/setup.bash && $1"; }
 
 @test "gz sim is Gazebo Harmonic (gz-sim 8)" {
-  run _ros "gz sim --versions"
+  run gz sim --versions
   assert_success
   assert_output --regexp '^8\.'
 }
 
 @test "gz-launch WebsocketServer plugin is installed" {
-  run _ros "gz launch --versions"
+  run gz launch --versions
   assert_success
   assert_output --regexp '^7\.'
-  run bash -c 'ls /opt/ros/${ROS_DISTRO}/opt/gz_launch_vendor/lib/gz-launch-*/plugins/libgz-launch-websocket-server.so'
+  run bash -c 'ls /usr/lib/*/gz-launch-*/plugins/libgz-launch-websocket-server.so'
   assert_success
 }
 
-@test "ros_gz_bridge is installed" {
-  assert [ -d "/opt/ros/${ROS_DISTRO}/share/ros_gz_bridge" ]
+@test "simulator has no ROS installation" {
+  refute [ -d /opt/ros ]
+  refute command -v ros2
 }
 
 @test "gz-up is on PATH and executable" {

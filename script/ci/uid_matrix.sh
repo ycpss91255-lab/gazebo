@@ -60,12 +60,12 @@ probe=$(cat <<'PROBE'
 PROBE
 )
 
-base_image=${BASE_IMAGE:-osrf/ros:jazzy-desktop-full}
+base_image=${BASE_IMAGE:-ubuntu:24.04}
 docker_cmd pull "$base_image"
 docker_cmd run --rm --label "owner=$label" --entrypoint /bin/bash "$base_image" -euc '
   if account=$(getent passwd 1000); then
     printf "Base UID 1000: %s\n" "${account%%:*}"
-  elif [[ "$1" == osrf/ros:jazzy-desktop-full ]]; then
+  elif [[ "$1" == ubuntu:24.04 ]]; then
     echo "Expected the default base to ship an account at UID 1000" >&2
     exit 1
   else

@@ -103,9 +103,9 @@ def read_current(dockerfile):
     [base] = re.findall(r"^\s*ARG\s+BASE_IMAGE\s*=\s*(\S+)\s*$", content, re.M)
     image = re.fullmatch(rf"(?:(?:docker\.io|index\.docker\.io)/)?osrf/ros:{TAG}"
                          rf"(?:@({DIGEST}))?", base.strip("\"'"))
-    if image is None:
-        raise ValueError(f"Dockerfile BASE_IMAGE must use osrf/ros:{TAG}")
-    if image[1]:
+    if image is None and base.strip("\"'") != "ubuntu:24.04":
+        raise ValueError(f"Dockerfile BASE_IMAGE must use ubuntu:24.04 or osrf/ros:{TAG}")
+    if image and image[1]:
         current["tags"][TAG] = image[1]
     package_text = content.replace("${ROS_DISTRO}", "jazzy").replace("$ROS_DISTRO", "jazzy")
     for name in current["packages"]:
@@ -138,8 +138,8 @@ def render_changes(current, observed):
         "| --- | --- | --- |",
         *rows,
         "",
-        "The Dockerfile uses ROS vendor libraries for Harmonic. The OSRF Noble amd64",
-        "packages are tracked for comparison. The ROS Noble amd64 index supplies",
+        "The simulator uses OSRF Noble amd64 packages. ROS vendor",
+        "libraries are tracked for comparison. The ROS Noble amd64 index supplies",
         "`ros-jazzy-ros-gz`.",
         "",
         "After review, update `config/upstream-versions.json` for moving references.",

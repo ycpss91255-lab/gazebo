@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
-docker run --rm --label owner=gazebo-ci \
-  -v "$PWD/example/ros2/src:/src:ro" "${GZ_ROS_EXAMPLE_IMAGE:-ros:jazzy}" bash -ec '
-    source /opt/ros/jazzy/setup.bash
+export GZ_BRIDGE_IMAGE=${GZ_BRIDGE_IMAGE:-gazebo:jazzy-$$-$RANDOM}
+bash script/ci/ros_image.sh
+bash script/ci/ros_isolation.sh
+docker run --rm --label "owner=${GZ_CI_OWNER:-gazebo-ci}" \
+  -v "$PWD/example/ros2/src:/src:ro" "$GZ_BRIDGE_IMAGE" bash -ec '
     apt-get update -qq
     apt-get install -y -qq --no-install-recommends ros-jazzy-ament-lint-auto \
       ros-jazzy-ament-lint-common ros-jazzy-ament-cmake ros-jazzy-rclcpp \

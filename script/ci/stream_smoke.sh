@@ -48,7 +48,6 @@ started=true
 ready=false
 for ((attempt = 0; attempt < 60; attempt++)); do
   if docker exec "${container}" bash -c '
-    source "/opt/ros/${ROS_DISTRO}/setup.bash"
     gz service -l | grep -Fx /world/pendulum/create
   '; then
     ready=true
@@ -65,7 +64,6 @@ if [[ "${ready}" != true ]]; then
 fi
 
 spawn=$(docker exec "${container}" bash -c '
-  source "/opt/ros/${ROS_DISTRO}/setup.bash"
   gz service -s /world/pendulum/create --reqtype gz.msgs.EntityFactory \
     --reptype gz.msgs.Boolean --timeout 5000 --req "$1"
 ' bash 'sdf_filename: "/smoke/models/gz_smoke_mesh/smoke.urdf", name: "gz_smoke_mesh"')
