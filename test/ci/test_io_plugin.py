@@ -168,14 +168,24 @@ def test_transform_topics():
     world = ET.fromstring("""<world name="w"><model name="bot">
       <plugin filename="gz-sim-diff-drive-system"><tf_topic>odom/tf</tf_topic></plugin>
       <plugin name="gz::sim::systems::PosePublisher"/>
-      <plugin filename="gz-sim-pose-publisher-system"><topic>links</topic>
+      <plugin filename="gz-sim-pose-publisher-system">
         <use_pose_vector_msg>true</use_pose_vector_msg><static_publisher>1</static_publisher>
       </plugin></model></world>""")
     assert [(s.name, s.topic, s.message) for s in discover(world, []) if s.kind == 'tf'] == [
         ('bot', '/odom/tf', 'Pose_V'), ('bot', '/model/bot/pose', 'Pose'),
-        ('bot', '/links', 'Pose_V'), ('bot', '/links_static', 'Pose_V')]
+        ('bot', '/model/bot/pose', 'Pose_V'), ('bot', '/model/bot/pose_static', 'Pose_V')]
     assert [s.topic for s in discover(ET.fromstring(WORLD), []) if s.kind == 'tf'] == [
         '/model/base/tf']
+
+
+@pytest.mark.parametrize('static', ['', '<static_publisher>true</static_publisher>'])
+def test_pose_publisher_rejects_custom_topic(static):
+    world = ET.fromstring(f"""<world name="w"><model name="bot">
+      <plugin name="gz::sim::systems::PosePublisher">
+        <topic>links</topic>{static}
+      </plugin></model></world>""")
+    with pytest.raises(ValueError, match='PosePublisher.*bot.*<topic>.*links'):
+        discover(world, [])
 
 
 @pytest.mark.parametrize('fail', [False, True])

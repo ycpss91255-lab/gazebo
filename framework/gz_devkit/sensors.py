@@ -102,8 +102,12 @@ def _model_sensors(model, name, scope, roots):
             tf = plugin.findtext('tf_topic') or f'/model/{name}/tf'
             yield Sensor(name, 'tf', '/' + tf.lstrip('/'), 'Pose_V')
         if 'pose-publisher' in filename or system == 'PosePublisher':
-            topic = plugin.findtext('topic') or scope.split('/', 3)[-1] + '/pose'
-            topic = '/' + topic.lstrip('/')
+            custom = plugin.findtext('topic', '').strip()
+            if custom:
+                raise ValueError(
+                    f'PosePublisher on model {name!r}: gz-sim 8.11.0 ignores <topic>{custom}</topic> '
+                    'while 8.16.0 accepts valid topics. Remove <topic> for portable discovery.')
+            topic = '/' + scope.split('/', 3)[-1].lstrip('/') + '/pose'
             vector = plugin.findtext('use_pose_vector_msg', '').strip().lower() in ('true', '1')
             message = 'Pose_V' if vector else 'Pose'
             yield Sensor(name, 'tf', topic, message)

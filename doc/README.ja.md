@@ -181,6 +181,8 @@ TF などの設定を `write_io_file` で書き込み、最後に `mark_ready()`
 `rgb`、`depth`、`lidar_2d`、`lidar_3d`、`imu`、`joint_state`、`cmd_vel`、
 `camera_info`、`joint_command`、`clock`、`tf` です。
 
+PosePublisher の `<topic>` は省略してください。gz-sim 8.11.0 はこの設定を無視し、8.16.0 は有効な設定を採用するため、カスタムトピックを指定すると検出時にエラーになります。
+
 <a name="stopping-a-driver"></a>
 
 ### ドライバースクリプトの停止

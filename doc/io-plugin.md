@@ -124,6 +124,9 @@ removing or renaming a `config` key or `Sensor` field, changing a field's
 type or meaning, or redefining an existing kind. Changing the once-per-run
 call, cleanup order or contents of the `ready` marker also requires a bump.
 
+Rejecting a version-dependent PosePublisher topic corrects endpoint
+reporting and leaves `api_version` at 1. The `tf` contract is unchanged.
+
 ## Sensor fields
 
 `name` is the sensor name, model name for joint states and drive commands,
@@ -148,14 +151,33 @@ API v1 currently emits these kinds.
 | `clock` | Clock | From Gazebo on `/clock` |
 | `tf` | Pose or Pose_V | From Gazebo, named for the model |
 
-DiffDrive publishes Pose_V on `tf_topic` (default `/model/M/tf`).
-PosePublisher uses `topic` (default `/model/M/pose`), plus the same
-topic with `_static` appended when `static_publisher` is enabled.
-It emits Pose unless `use_pose_vector_msg` selects Pose_V.
-
 The last four kinds follow all original entries.
 Camera info uses `camera/camera_info_topic` or replaces the image topic's
 last component with `camera_info`.
+
+DiffDrive publishes Pose_V on `tf_topic` (default `/model/M/tf`).
+
+PosePublisher uses the model scope without the world prefix, followed by
+`/pose` (for example, `/model/M/pose`). Enabling `static_publisher` adds
+a second topic with the suffix `_static`. The `publish_*_pose` flags select
+which poses to send. `use_pose_vector_msg` selects Pose_V instead of Pose.
+
+Omit `<topic>` on PosePublisher. Discovery raises `ValueError` with the model
+and custom topic because the same SDF can publish on different topics.
+[Gazebo Sim 8.11.0](https://github.com/gazebosim/gz-sim/blob/gz-sim8_8.11.0/src/systems/pose_publisher/PosePublisher.cc#L257-L264)
+ignores `<topic>`.
+[Gazebo Sim 8.16.0](https://github.com/gazebosim/gz-sim/blob/gz-sim8_8.16.0/src/systems/pose_publisher/PosePublisher.cc#L259-L282)
+uses a valid `<topic>` and falls back to the scoped name for an invalid one.
+
+In a server-only world with model `bot`, `gz topic -l` listed the following
+pose topics and `gz topic -e -n 1 -t TOPIC` received poses on each.
+
+| PosePublisher `<topic>` | `static_publisher` | Gazebo Sim 8.11.0 | Gazebo Sim 8.16.0 |
+| --- | --- | --- | --- |
+| omitted | false | `/model/bot/pose` | `/model/bot/pose` |
+| omitted | true | `/model/bot/pose`, `/model/bot/pose_static` | `/model/bot/pose`, `/model/bot/pose_static` |
+| `links` | false | `/model/bot/pose` | `/links` |
+| `links` | true | `/model/bot/pose`, `/model/bot/pose_static` | `/links`, `/links_static` |
 
 Under `/model/M/joint/J/`, JointPositionController uses `I/cmd_pos`
 (mode `position`, joint index I defaults to 0), JointController uses

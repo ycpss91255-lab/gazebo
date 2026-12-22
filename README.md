@@ -274,6 +274,9 @@ Current v1 kinds include
 `rgb`, `depth`, `lidar_2d`, `lidar_3d`, `imu`, `joint_state`, `cmd_vel`,
 `camera_info`, `joint_command`, `clock`, `tf`.
 
+Omit `<topic>` on PosePublisher. Discovery rejects custom topics because
+gz-sim 8.11.0 ignores them and 8.16.0 accepts valid ones.
+
 <a name="stopping-a-driver"></a>
 
 ### Stopping a driver script
