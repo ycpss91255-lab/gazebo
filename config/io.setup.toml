@@ -1,0 +1,3 @@
+["stage:headless"]
+"volumes.mount_1" = "./gz-sim/io:/run/gz-io"
+"environment.env_1" = "GZ_IO_DIR=/run/gz-io"

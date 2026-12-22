@@ -151,6 +151,22 @@ ros2 topic echo /clock --once
 Gazebo が読み込んだエンジンを検証します。検証に失敗した場合、
 `gz-up` とシーンドライバーは非ゼロの終了コードを返します。
 
+<a name="external-io"></a>
+
+### 外部 I/O レイヤー
+
+`.env.local` に `GZ_IO_PLUGIN=my_io:attach` を設定し、マウントした Python
+ディレクトリを `GZ_IO_PLUGIN_PATH` にコロン区切りで指定します。ドライバーは
+一時停止を解除する前に `attach(world_name, model_name, config)` を呼び出します。
+API v1 はセンサーと関節のトピック、ネットワーク識別情報、書き込み可能な
+`io_dir` を提供します。既定では一時ディレクトリを使います。
+[追加設定](../config/io.setup.toml) で `GZ_IO_DIR` をサイドカーと共有できます。
+プラグインの失敗時は実行を終了します。マウントと終了処理の詳細は
+[I/O 仕様](io-plugin.md) を参照してください。
+プラグインは実行ごとに一度呼ばれます。リリースノートのダイジェストで
+headless イメージを固定します。Python ディレクトリはマウントするか、派生イメージにコピーします。
+TF などの設定を `write_io_file` で書き込み、最後に `mark_ready()` を呼びます。
+
 <a name="stopping-a-driver"></a>
 
 ### ドライバースクリプトの停止

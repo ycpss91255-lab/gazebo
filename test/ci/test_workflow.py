@@ -39,7 +39,7 @@ def test_pr_recording_is_local(workflow):
 @pytest.mark.parametrize('job', ['ATTRIBUTION', 'PRIVACY', 'DOCKER_BUILD', 'STREAM', 'UNIT', 'HEADLESS', 'VISUAL', 'ROS_EXAMPLE', 'GUI_RUNTIME', 'RELEASE_TAG', 'UID_MATRIX', 'DOCS_UNIT'])
 @pytest.mark.parametrize('result', ['success', 'failure', 'skipped', 'cancelled'])
 def test_rollup_requires_selected_jobs_to_succeed(workflow, event, job, result):
-    command = workflow['jobs']['ci-rollup']['steps'][-1]['run']
+    command = workflow['jobs']['ci-rollup']['steps'][0]['run']
     env = dict(os.environ, CHANGES='success', ATTRIBUTION='success', DOCS='success', PRIVACY='success', RELEASE_TAG='success', UID_MATRIX='success', DOCS_UNIT='success', EVENT_NAME=event)
     for name in ('DOCKER_BUILD', 'STREAM', 'UNIT', 'HEADLESS', 'VISUAL', 'ROS_EXAMPLE', 'GUI_RUNTIME'):
         env[name] = 'success'
@@ -51,7 +51,7 @@ def test_rollup_requires_selected_jobs_to_succeed(workflow, event, job, result):
 
 @pytest.mark.parametrize('result', ['success', 'failure', 'skipped', 'cancelled'])
 def test_rollup_requires_unselected_jobs_to_skip(workflow, result):
-    command = workflow['jobs']['ci-rollup']['steps'][-1]['run']
+    command = workflow['jobs']['ci-rollup']['steps'][0]['run']
     env = dict(os.environ, CHANGES='success', ATTRIBUTION='success', DOCS='success', PRIVACY='success', RELEASE_TAG='success', UID_MATRIX='success', DOCS_UNIT='success')
     for job in ('DOCKER_BUILD', 'STREAM', 'UNIT', 'HEADLESS', 'VISUAL', 'ROS_EXAMPLE', 'GUI_RUNTIME'):
         env[job] = 'skipped'
@@ -63,7 +63,7 @@ def test_rollup_requires_unselected_jobs_to_skip(workflow, result):
 
 @pytest.mark.parametrize('job', ['CHANGES', 'DOCS', 'ATTRIBUTION', 'PRIVACY', 'UNIT_SELECTED'])
 def test_rollup_rejects_missing_required_results_or_scope(workflow, job):
-    command = workflow['jobs']['ci-rollup']['steps'][-1]['run']
+    command = workflow['jobs']['ci-rollup']['steps'][0]['run']
     env = dict(os.environ, CHANGES='success', ATTRIBUTION='success', DOCS='success', PRIVACY='success', RELEASE_TAG='success', UID_MATRIX='success', DOCS_UNIT='success')
     for name in ('DOCKER_BUILD', 'STREAM', 'UNIT', 'HEADLESS', 'VISUAL', 'ROS_EXAMPLE', 'GUI_RUNTIME'):
         env[name] = 'success'
@@ -152,7 +152,7 @@ def test_uid_matrix_is_required_and_runs_without_gpu(workflow):
     matrix = jobs['uid-matrix']
     assert 'if' not in matrix
     assert any(step.get('run') == 'script/ci/uid_matrix.sh --no-gpu' for step in matrix['steps'])
-    step = rollup['steps'][-1]
+    step = rollup['steps'][0]
     assert step['env']['UID_MATRIX'] == '${{ needs.uid-matrix.result }}'
     env = dict(os.environ, **dict.fromkeys(step['env'], 'success'))
     env['UID_MATRIX'] = 'failure'
@@ -169,3 +169,62 @@ def test_headless_ci_checks_default_ros_image_accounts(workflow):
     steps = workflow['jobs']['headless-smoke']['steps']
     probes = [step for step in steps if step.get('name') == 'Check upstream ROS image accounts']
     assert [step['env']['ROS_BASE_IMAGE'] for step in probes] == [default_image]
+
+
+def test_sim_pr_smoke(workflow):
+    steps = workflow['jobs']['headless-smoke']['steps']
+    commands = [step.get('run', '') for step in steps]
+    build = next(i for i, cmd in enumerate(commands) if 'docker build --target headless' in cmd)
+    assert 'bash script/ci/io_plugin_smoke.sh' in commands[build + 1:]
+    assert not Path('Dockerfile.sim').exists()
+    gate = next((step for step in steps if 'test ! -d /opt/ros' in step.get('run', '')), {})
+    assert gate.get('if') == "github.ref_type == 'tag'"
+
+
+def test_sim_release_pin(workflow):
+    jobs = workflow['jobs']
+    assert 'packages' not in jobs['ci-rollup']['permissions']
+    job = jobs['release-sim']
+    assert job['needs'] == 'call-release'
+    assert job['outputs']['sim_image'] == '${{ steps.sim.outputs.sim_image }}'
+    script = next(step['run'] for step in job['steps'] if step.get('id') == 'sim')
+    assert script.index('docker build --target headless') < script.index('bash script/ci/io_plugin_smoke.sh')
+    assert script.index('bash script/ci/io_plugin_smoke.sh') < script.index('bash script/ci/publish_sim.sh')
+
+
+@pytest.mark.parametrize('registry', ['sha256:' + 'a'*64, 'sha256:' + 'b'*64, 'invalid'])
+def test_sim_registry_digest(tmp_path, registry):
+    script = Path('script/ci/publish_sim.sh')
+    assert script.exists()
+    digest = 'sha256:' + 'a'*64
+    env = dict(os.environ, GITHUB_REF_NAME='v1.0.0', RUNNER_TEMP=str(tmp_path),
+               GITHUB_OUTPUT=str(tmp_path/'output'), GITHUB_STEP_SUMMARY=str(tmp_path/'summary'),
+               PUSHED=digest, REGISTRY=registry)
+    run = subprocess.run(['bash', '-ec', """
+docker() {
+    case "$1 $2" in
+        "push "*) echo "v1.0.0: digest: $PUSHED size: 100";;
+        "buildx imagetools") echo "$REGISTRY";;
+        *) return 1;;
+    esac
+}
+gh() {
+    case "$1 $2" in
+        "release view") echo "Existing notes";;
+        "release edit") cat "${!#}" > "$RUNNER_TEMP/edited";;
+        *) return 1;;
+    esac
+}
+source script/ci/publish_sim.sh ghcr.io/example/gazebo-sim
+"""], env=env, capture_output=True, text=True)
+    if registry != digest:
+        assert run.returncode != 0
+        assert not (tmp_path/'edited').exists()
+        assert not (tmp_path/'output').exists()
+        return
+    assert run.returncode == 0, run.stderr
+    pin = 'ghcr.io/example/gazebo-sim@' + digest
+    assert (tmp_path/'output').read_text().strip() == 'sim_image=' + pin
+    assert (tmp_path/'edited').read_text().startswith('Existing notes')
+    assert pin in (tmp_path/'edited').read_text()
+    assert pin in (tmp_path/'summary').read_text()

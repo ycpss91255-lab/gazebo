@@ -32,6 +32,8 @@ def setup(world_name, model_name, config):
 
     bridges = {}
     for sensor in config['sensors']:
+        if sensor.message not in _ROS_TYPES:
+            continue
         command = sensor.kind == 'cmd_vel'
         ros_topic = '/joint_states' if sensor.kind == 'joint_state' and (
             sensor.name == model_name) else sensor.topic

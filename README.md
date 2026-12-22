@@ -243,6 +243,22 @@ ros2 topic pub --once /cmd_vel geometry_msgs/msg/Twist '{}'
 ```
 
 
+<a name="external-io"></a>
+
+### External I/O layers
+
+Set `GZ_IO_PLUGIN=my_io:attach` in `.env.local` and list Python
+directories in `GZ_IO_PLUGIN_PATH`, separated by colons. Before unpausing,
+the driver calls `attach(world_name, model_name, config)` once per run.
+API v1 provides sensor, joint and TF topics, network identity and a writable
+`io_dir`. It defaults
+to temporary storage. Use the [optional setup overlay](config/io.setup.toml)
+to share `GZ_IO_DIR` with a sidecar. Plugin failures stop the run.
+
+Mount the plugin directory or copy it into a derived image. Pin the
+headless image by the digest in the release notes. Write sidecar files with `write_io_file` and call `mark_ready()`
+last. See the [I/O contract](doc/io-plugin.md) for mounting and cleanup.
+
 <a name="stopping-a-driver"></a>
 
 ### Stopping a driver script

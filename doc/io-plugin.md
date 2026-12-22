@@ -1,0 +1,150 @@
+# Gazebo I/O plugin API v1
+
+The scene driver calls the configured Python function once per run for
+one world and one model. It runs after the world is ready, before unpausing
+or calling driver setup. This includes custom drivers. Starting an idle
+development container alone does not call the hook.
+
+## Mount a layer and share its output
+
+1. Create `gz-sim/io` in the checkout with `mkdir -p gz-sim/io`. Give each
+   concurrent run its own writable host directory.
+2. Merge [config/io.setup.toml](../config/io.setup.toml) into
+   `setup.local.toml` at the repository root. For a new file, use
+   `cp config/io.setup.toml setup.local.toml`. The headless stage inherits
+   the normal mounts and adds `./gz-sim/io:/run/gz-io` and
+   `GZ_IO_DIR=/run/gz-io`. Use `["stage:stream"]` for a stream scene.
+3. For example, if `/srv/layer/my_io.py` defines `attach`, add
+   `"volumes.mount_2" = "/srv/layer:/opt/layer:ro"` under the same stage.
+   Choose unused indices when merging existing settings. Set these lines
+   in `.env.local` and run `just docker setup apply`, then recreate the stage.
+
+   ```dotenv
+   GZ_IO_PLUGIN=my_io:attach
+   GZ_IO_PLUGIN_PATH=/opt/layer
+   ```
+
+4. Mount the same host output directory read-only in the sidecar. Use the same
+   numeric user ID in both containers so the sidecar can read private files.
+
+`GZ_IO_PLUGIN` accepts `module:function`, including dotted module names.
+An empty or unset value disables the hook and leaves the existing
+`GZ_BRIDGE_CONFIG` fallback available. Optional `GZ_IO_PLUGIN_PATH` lists
+trusted container directories separated by colons. The driver prepends
+them to Python's import path in listed order before import. An invalid
+entry, import failure, missing callable, directory creation failure, plugin
+exception or invalid return stops the run with a nonzero status.
+
+## Build a thin layer
+
+For a release tag, copy the full `ghcr.io/<owner>/gazebo-sim@sha256:…`
+reference from the release notes (`gh release view TAG --json body --jq .body`)
+or the Main CI/CD run summary (`release-sim` output `sim_image`).
+Pass it as `--build-arg SIM_IMAGE=...` when building this Dockerfile.
+
+```dockerfile
+ARG SIM_IMAGE
+FROM ${SIM_IMAGE}
+COPY my_io.py /opt/layer/
+ENV GZ_IO_PLUGIN_PATH=/opt/layer GZ_IO_PLUGIN=my_io:attach
+```
+
+The release uses the repository [Dockerfile](../Dockerfile) headless target.
+Publication requires the ROS-free base from #77. Keep the plugin free of ROS
+imports and run ROS in the sidecar. Mount the matching release checkout at
+`/repo` and run `bash /repo/script/run_scene.sh /repo/example/worlds/pendulum.sdf`
+inside the container. The default headless command waits for a scene.
+
+Set all four required network identity variables in the sim container, even
+for a plugin that uses no ROS. Use a unique partition and a domain ID from
+0 through 232. For example, for a shared host network use
+
+```dotenv
+GZ_PARTITION=pendulum_run
+GZ_IP=127.0.0.1
+ROS_DOMAIN_ID=78
+ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
+```
+
+## Call and cleanup
+
+`attach(world_name, model_name, config)` receives the SDF world name and
+the first joint-state publisher's model name, falling back to the first
+include's name, first inline model name or `None`. Return `None` or a
+zero-argument callable. The driver runs cleanup on exit before stopping
+the simulator and deleting the run directory.
+
+| Config key | Type | Meaning |
+| --- | --- | --- |
+| `api_version` | int | 1. Check before consuming the contract. |
+| `world_path` | pathlib.Path | Input SDF or generated SDF for a YAML scene. |
+| `directory` | pathlib.Path | Temporary run directory. |
+| `io_dir` | pathlib.Path | Created before the call. Defaults to `directory / "io"`. Set `GZ_IO_DIR` to a mounted directory to share files during the run. |
+| `env` | dict[str, str] | Driver environment with resolved resource paths. Supplied `GZ_PARTITION`, `GZ_IP`, `ROS_DOMAIN_ID` and `ROS_AUTOMATIC_DISCOVERY_RANGE` values pass through unchanged. |
+| `sensors` | list[Sensor] | Frozen records discovered from inline models and resolvable includes. |
+| `write_io_file` | callable | `(name: str, text: str) -> None` publishes one UTF-8 file. |
+| `mark_ready` | callable | `() -> None` publishes the final marker. |
+
+## Publish a complete set
+
+```python
+def attach(world_name, model_name, config):
+    write = config['write_io_file']
+    write('bridge.yaml', '[]')
+    write('joints.yaml', '{}')
+    config['mark_ready']()
+```
+
+Use a dedicated directory per active run. The driver removes an old
+`ready` before calling the plugin. Write each file with a single filename
+(no paths, `.`, `..` or reserved `ready`). Each helper writes a temporary
+file in that directory, closes it and atomically replaces the destination.
+Call `mark_ready()` once, last, during attachment. Later writes fail.
+The marker is JSON with `api_version` (1) and `run_id` (the unique
+`directory.name` string). Plugins with no sidecar can omit both helpers.
+
+The sidecar should wait for its run's marker, read only expected files,
+then recheck the marker and run ID. Discard the set if any file disappears
+or the marker changes. On exit, including plugin failure, the driver removes
+the marker before plugin cleanup and deletes helper-written files even if
+cleanup raises. Direct writes bypass this tracking. After a hard kill,
+discard old output before starting a sidecar for another run.
+
+## Sensor fields
+
+`name` is the sensor name, model name for joint states and drive commands,
+joint name for joint commands, or `clock`. `topic` is the absolute Gazebo
+topic. `message` omits the `gz.msgs.` prefix. `frame` uses the declared
+`gz_frame_id`, then `frame_id`, then sensor name. `rate` is the SDF
+update rate in Hz as a float (0 for no limit). Camera info inherits both
+fields. Both are `None` for non-sensor endpoints. `mode` is `None` except
+on joint commands.
+
+| kind | message | Direction |
+| --- | --- | --- |
+| `rgb`, `depth` | Image | From Gazebo |
+| `lidar_2d`, `lidar_3d` | LaserScan | From Gazebo, two views of one topic |
+| `imu` | IMU | From Gazebo |
+| `joint_state` | Model | From Gazebo |
+| `cmd_vel` | Twist | To Gazebo |
+| `camera_info` | CameraInfo | From Gazebo, one per RGB or depth camera |
+| `joint_command` | Double or Actuators | To Gazebo |
+| `clock` | Clock | From Gazebo on `/clock` |
+| `tf` | Pose or Pose_V | From Gazebo, named for the model |
+
+DiffDrive publishes Pose_V on `tf_topic` (default `/model/M/tf`).
+PosePublisher uses `topic` (default `/model/M/pose`), plus the same
+topic with `_static` appended when `static_publisher` is enabled.
+It emits Pose unless `use_pose_vector_msg` selects Pose_V.
+
+The last four kinds follow all original entries. Ignore unknown kinds.
+Camera info uses `camera/camera_info_topic` or replaces the image topic's
+last component with `camera_info`.
+
+Under `/model/M/joint/J/`, JointPositionController uses `I/cmd_pos`
+(mode `position`, joint index I defaults to 0), JointController uses
+`cmd_vel` (`velocity`, including force PID), and ApplyJointForce uses
+`cmd_force` (`effort`). The first two honor `topic`, then model-relative
+`sub_topic`. Multiple joints share the first joint's topic. With
+`use_actuator_msg` enabled and `actuator_number` present, they use
+Actuators and default to `/actuators`. Read actuator indices from the SDF.
