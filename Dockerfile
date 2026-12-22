@@ -1,5 +1,3 @@
-# Dockerfile - Gazebo Harmonic (gz-sim 8) + ROS 2 Jazzy dev container.
-#
 # Upstream baseline: .base/dist/dockerfile/Dockerfile (base v0.43.0-rc9).
 # The structure / order / comment blocks follow the baseline so a future
 # `just base upgrade` diff is easy to read. Gazebo-specific insertions are
@@ -216,11 +214,7 @@
 # is the consumer-facing decision the block above states in full. Declared
 # so the watch NAMES it on every run rather than letting two builds of one
 # template tag differ in silence; there is no version here to compare.
-# [gazebo] ROS 2 Jazzy desktop-full ships Gazebo Harmonic (gz-sim 8) as
-# ros-jazzy-gz-*-vendor packages under /opt/ros/jazzy/opt/. That is the
-# official ROS 2 Jazzy <-> Gazebo pairing (REP-2000), so ros_gz binaries
-# and gz libraries come from one apt repo and never skew.
-ARG BASE_IMAGE="osrf/ros:jazzy-desktop-full"
+ARG BASE_IMAGE="ubuntu:24.04"
 # No bare-tag default (was `test-tools:local`): build.sh (local) passes a
 # version-scoped `test-tools:<base-version>` and CI passes
 # `ghcr.io/ycpss91255-lab/test-tools:<version>`, both explicitly. An
@@ -350,9 +344,8 @@ RUN /usr/local/libexec/base/apt-retry.sh 4 15 -- apt-get install -y --no-install
         wget \
         bash-completion \
         python3-pip \
-        python3-colcon-common-extensions \
-        python3-rosdep \
-        python3-vcstool \
+        gnupg \
+        lsb-release \
         && \
     apt-get clean && \
     rm -rf /var/lib/apt/lists/* && \
@@ -383,20 +376,25 @@ ARG CONFIG_SRC="config"
 # dpkg-query: it rewrites the reproducibility manifest so YOUR packages
 # and their versions are recorded too (see the BASE_IMAGE note at the top).
 #
-# [gazebo] ros_gz (bridge / sim / image) and gz-launch. desktop-full
-# already carries gz-sim; gz-launch is NOT in it and is what provides the
-# WebsocketServer plugin (libgz-launch-websocket-server.so) the stream
-# stage serves to gazebo_web_viewer. Use the ROS vendor package rather
-# than packages.osrfoundation.org's gz-launch7 so the gz libraries it
-# links stay the same copy the vendor gz-sim uses.
+RUN curl -fsSL https://packages.osrfoundation.org/gazebo.gpg -o /usr/share/keyrings/pkgs-osrf-archive-keyring.gpg && \
+    echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/pkgs-osrf-archive-keyring.gpg] https://packages.osrfoundation.org/gazebo/ubuntu-stable $(lsb_release -cs) main" \
+      > /etc/apt/sources.list.d/gazebo-stable.list
 RUN /usr/local/libexec/base/apt-retry.sh 4 15 -- apt-get install -y --no-install-recommends \
-        "ros-${ROS_DISTRO}-ros-gz" \
-        "ros-${ROS_DISTRO}-gz-launch-vendor" \
+        gz-harmonic=1.0.0-1~noble \
+        libgz-sim8=8.16.0-1~noble gz-sim8-cli=8.16.0-1~noble \
+        libgz-launch7=7.1.2-1~noble gz-launch7-cli=7.1.2-1~noble \
+        libgz-physics7=7.9.0-1~noble libgz-transport13=13.7.1-1~noble \
+        g++ libprotobuf-dev \
         python3-numpy python3-yaml \
         && \
     apt-get clean && \
     rm -rf /var/lib/apt/lists/* && \
     dpkg-query -W > /usr/local/share/base/packages.txt
+
+SHELL ["/bin/bash", "-xeu", "-o", "pipefail", "-c"]
+COPY config/gazebo/harmonic.lock /usr/local/share/base/harmonic.lock
+RUN dpkg-query -W -f='${source:Package}=${Version}\n' | grep '~noble$' | \
+    LC_ALL=C sort -u | diff -u /usr/local/share/base/harmonic.lock -
 
 # [gazebo] Launcher used by every leaf stage's CMD (gui / headless /
 # stream), plus the WebsocketServer launch template it renders. No
@@ -880,7 +878,6 @@ CMD ["sleep", "infinity"]
 # # one source line into the system-wide /etc/bash.bashrc (read by every
 # # interactive bash). base is ROS-agnostic, so the consumer supplies the
 # # ROS-specific line, e.g.:
-# #   RUN echo 'source /opt/ros/$ROS_DISTRO/setup.bash' >> /etc/bash.bashrc
 # # Heavier alternative: replicate devel's ~/.bashrc + ~/.bashrc.d/ wiring
 # # (COPY config/ + the bashrc append loop from the devel stage) so the
 # # SAME per-repo drop-ins (config/shell/bashrc.d/*.sh) apply in runtime

@@ -90,6 +90,13 @@ owned() {
   docker ps -aq --filter "label=owner=$owner" --filter "label=com.docker.compose.project=$project"
 }
 
+stop_publisher() {
+  if [[ -s "$state/publisher" ]]; then
+    docker rm -f "$(<"$state/publisher")" >/dev/null
+    rm -f "$state/publisher"
+  fi
+}
+
 case "$action" in
   path) pwd -P ;;
   lan-ip)
@@ -164,10 +171,17 @@ SH
     container=$(owned)
     [[ -n "$container" && "$container" != *$'\n'* ]]
     nohup ./script/exec.sh -t headless gz-up headless >"$state/gz-up.log" 2>&1 </dev/null &
-    docker exec -d "$container" bash -ec '
-      source /opt/ros/jazzy/setup.bash
+    stop_publisher
+    if [[ "$mode" == default ]]; then
+      GZ_BRIDGE_IMAGE="gazebo:$project-ros-$$"
+      export GZ_BRIDGE_IMAGE
+      bash script/ci/ros_image.sh
+      printf '%s\n' "$GZ_BRIDGE_IMAGE" > "$state/bridge-image"
+    fi
+    docker run -d --init --network host --label "owner=$owner" --env-file .env.local \
+      "$(<"$state/bridge-image")" bash -ec '
       exec ros2 topic pub -r 5 /cmd_vel geometry_msgs/msg/Twist "{linear: {x: $1}}" --node-name "cross_host_pub_$1"
-    ' bash "$((index + 1))"
+    ' bash "$((index + 1))" > "$state/publisher"
     printf '%s %s owner=%s ' "$(hostname -s)" "$mode" "$owner"
     docker exec "$container" bash -ec '
       printf "ROS_DOMAIN_ID=%s GZ_PARTITION=%s ROS_AUTOMATIC_DISCOVERY_RANGE=%s GZ_IP=%s GZ_RELAY=%s GZ_DISCOVERY_MSG_PORT=%s GZ_DISCOVERY_SRV_PORT=%s\n" \
@@ -182,8 +196,8 @@ SH
     ;;
   probe)
     mode=$1 index=$2
-    docker exec -i "$(owned)" bash -ec 'source /opt/ros/jazzy/setup.bash; exec timeout 115 python3 - "$@"' \
-      bash "$(hostname -s)" "$mode" "$index" <<'PY'
+    docker exec -i "$(<"$state/publisher")" /ros_entrypoint.sh timeout 115 python3 - \
+      "$(hostname -s)" "$mode" "$index" <<'PY'
 import subprocess
 import sys
 import time
@@ -255,6 +269,8 @@ PY
     ;;
   cleanup)
     if [[ -d "$state" ]]; then
+      stop_publisher
+      if [[ -f "$state/bridge-image" ]]; then docker image rm "$(<"$state/bridge-image")" >/dev/null; fi
       containers=$(owned)
       if [[ -n "$containers" ]]; then
         while read -r container; do docker rm -f "$container" >/dev/null; done <<< "$containers"

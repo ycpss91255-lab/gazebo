@@ -2,8 +2,8 @@
 
 Gazebo's runtime container owns simulation and WebSocket transport. The
 driver starts the engine through exec and can consume native Gazebo
-Transport messages or start a ROS bridge. The viewer sidecar renders
-Gazebo's scene geometry and poses in the browser.
+Transport messages. A separate Jazzy container runs the ROS bridge.
+The viewer sidecar renders Gazebo's scene geometry and poses in the browser.
 
 | Spec | Isaac capability | Status | Gazebo evidence or reason |
 |---|---|---|---|
@@ -33,7 +33,7 @@ Gazebo's scene geometry and poses in the browser.
 | 3.5 | Declarative scene assembly | Present | framework/gz_devkit/scene.py and test_scene_expands_and_resolves |
 | 3.6 | Asset-discovered sensors | Present | framework/gz_devkit/sensors.py and test/integration/camera_output_driver.py |
 | 3.7 | Python output hub | Present | framework/gz_devkit/output.py and test_output_registration_and_plugin |
-| 3.8 | ROS IO plugin | Present | framework/gz_devkit/ros_bridge.py and headless-smoke |
+| 3.8 | ROS IO plugin | Present | framework/gz_devkit/ros_bridge.py and script/ci/ros_drive.sh |
 | 3.9 | Extra engine arguments | Present | script/gz-up.sh GZ_SIM_EXTRA_ARGS |
 | 3.10 | Livestream stage selection | Present | script/local/run/justfile.run GZ_SCENE_STAGE |
 | 3.11 | USD prim inspection and drives | N/A | Imported SDF assets and engine-native systems define drive gains |
@@ -46,7 +46,7 @@ Gazebo's scene geometry and poses in the browser.
 | 4.6 | Per-checkout identity | Present | script/checkout_identity.sh |
 | 4.7 | EULA, privacy and hardware encoding | N/A | Gazebo has no vendor EULA or encoded video in its WebGL architecture |
 | 4.8 | Single-client WebRTC | N/A | Gazebo uses multi-client WebSocket delivery |
-| 5.1 | ROS example packages | Present | example/ros2 and headless-smoke |
+| 5.1 | ROS example packages | Present | example/ros2, script/ci/ros_drive.sh and the ros-example job |
 | 5.2 | Standalone smoke | Present | script/ci/headless_smoke.sh and script/ci/stream_smoke.sh |
 | 6.1 | Layer smoke Bats | Present | test/bats/smoke |
 | 6.2 | pytest tooling | Present | Dockerfile devel-test and script/ci/unit.sh |

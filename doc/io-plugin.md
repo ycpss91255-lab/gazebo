@@ -28,8 +28,7 @@ development container alone does not call the hook.
    numeric user ID in both containers so the sidecar can read private files.
 
 `GZ_IO_PLUGIN` accepts `module:function`, including dotted module names.
-An empty or unset value disables the hook and leaves the existing
-`GZ_BRIDGE_CONFIG` fallback available. Optional `GZ_IO_PLUGIN_PATH` lists
+An empty or unset value disables the hook. Optional `GZ_IO_PLUGIN_PATH` lists
 trusted container directories separated by colons. The driver prepends
 them to Python's import path in listed order before import. An invalid
 entry, import failure, missing callable, directory creation failure, plugin

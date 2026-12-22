@@ -4,7 +4,7 @@
 
 **[English](../README.md)** | **[繁體中文](README.zh-TW.md)** | **[简体中文](README.zh-CN.md)** | **[日本語](README.ja.md)**
 
-`osrf/ros:jazzy-desktop-full` をベースとした ROS 2 Jazzy と Gazebo Harmonic の開発コンテナです。共通のアセット変換レイヤーが Gazebo 用の SDF、URDF、メッシュを生成します。このリポジトリは `models/` に置いた変換結果を利用し、`GZ_SIM_RESOURCE_PATH` でパスを解決します。
+Gazebo Harmonic の開発コンテナは `ubuntu:24.04` をベースとし、ROS を含みません。共通のアセット変換レイヤーが Gazebo 用の SDF、URDF、メッシュを生成します。このリポジトリは `models/` に置いた変換結果を利用し、`GZ_SIM_RESOURCE_PATH` でパスを解決します。
 
 システムはシミュレーターとビューアーの二層構成です。このリポジトリはシミュレーションを実行し、`stream` ステージが WebSocket プロトコルを提供します。静的な `gazebo_web_viewer` はブラウザー内でシーンを描画し、ビューアーのコンテナに GPU は不要です。
 
@@ -12,12 +12,12 @@
 
 ## 公式イメージとの違い
 
-`osrf/ros:jazzy-desktop-full` には ROS 2 Jazzy と Gazebo Harmonic の vendor ライブラリが含まれます。このリポジトリの [Dockerfile](../Dockerfile) には次の追加設定があります。
+[Dockerfile](../Dockerfile) は `packages.osrfoundation.org` からバージョンを固定した Harmonic パッケージをインストールします。ホストにもシミュレーターにも ROS は不要です。
 
 | 項目 | このリポジトリでの変更 |
 |---|---|
 | 起動 | `gz-up` を追加します。`gui`、`headless`、`stream` ステージは起動後にコマンドを待ちます。Compose で X11 を有効にするのは `gui` のみです。 |
-| シミュレーションと配信 | `ros-jazzy-ros-gz` と `ros-jazzy-gz-launch-vendor` をインストールし、配信ステージ用の WebSocket 起動テンプレートを用意します。 |
+| シミュレーションと配信 | `gz-harmonic` + `gz-launch7-cli` をインストールし、配信ステージ用の WebSocket 起動テンプレートを用意します。 |
 | 開発 | ホストと UID/GID が一致する非 root アカウントを作成します。`test` サービスには pytest、Bats、ShellCheck、Hadolint も含まれます。 |
 
 <a name="prerequisites"></a>
@@ -35,7 +35,6 @@
 チェックアウトごとに `./script/checkout_identity.sh isolate` を実行し、イメージ名とプロジェクト名を設定します。このコマンドは、チェックアウト固有の `GZ_PARTITION` と `ROS_DOMAIN_ID`（1～101）、`ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST`、および Gazebo Transport のループバック設定 `GZ_IP=127.0.0.1` を `.env.local` に補います。自動割り当てでは `mujoco_ros_io` の既定のドメイン 73 を除外します。`just docker run` も起動時に不足する設定を補います。コンテナを起動した後で `just docker exec -t stream gz-up stream` を実行します。
 
 `gz-up stream` は SIGINT と SIGTERM を子プロセスに転送します。停止時に子プロセスが異常終了すると、ランチャーは非ゼロの終了コードを返します。
-`GZ_BRIDGE_CONFIG` を設定すると、ランチャーは停止シグナルを `parameter_bridge` に直接送り、正常に終了できるようにします。
 
 複数のインスタンスには `multi_run -p` を使い、インスタンスごとに別のチェックアウトと WebSocket・ビューアーポートを使用します。ホスト間で ROS 2 を使う場合は、シミュレーターの `.env.local` とクライアントに `ROS_AUTOMATIC_DISCOVERY_RANGE=SUBNET` と同じ `ROS_DOMAIN_ID` を設定します。ホスト間で Gazebo Transport のトピックも共有する場合は、同じ `GZ_PARTITION` を使い、各参加側の `GZ_IP` に自身の LAN の IPv4 アドレスを設定します。2 台のホスト間で探索するには、各ホストの `GZ_RELAY` に相手ホストの LAN の IPv4 アドレスを指定し、両方に `GZ_DISCOVERY_MSG_PORT=11317` と `GZ_DISCOVERY_SRV_PORT=11318` を設定します。リレーは LAN のマルチキャスト探索が不安定な場合に備え、専用の UDP ポートはこのセッションの探索トラフィックを既定のポートを使うプロセスから分離します。`.env.local` を変更した後はコンテナを作り直してください。
 
@@ -106,7 +105,6 @@ stream ステージをバックグラウンド起動すると、ビューアー�
 | `GZ_RUN` | `1` | `1` で実行開始、`0` で一時停止状態から起動 |
 | `GZ_VERBOSE` | `3` | Gazebo のログ詳細度、0〜4 |
 | `GZ_SIM_EXTRA_ARGS` | 未設定 | 空白で区切った `gz sim` の追加引数 |
-| `GZ_BRIDGE_CONFIG` | 未設定 | コンテナ内のブリッジ用 YAML ファイルのパス |
 | `GZ_WS_PORT` | `9002` | WebSocket ポート、先頭にゼロを付けず 1〜65535 |
 | `GZ_WS_PUBLICATION_HZ` | `120` | WebSocket の配信頻度の上限 |
 | `GZ_WS_MAX_CONNECTIONS` | `-1` | `-1` は無制限です。Harmonic はアイドル状態を含む確立済みの接続を数え、メッセージ受信時に上限を確認します。上限を超えると、送信元の接続をコード `1008`、理由 `max_connections` で切断します。上限が `1` の場合でも、新しいクライアントは接続して待機でき、既存のビューアーが次のメッセージを送信した際に切断されると、その後は新しいクライアントがメッセージを送受信できます。 |
@@ -118,10 +116,15 @@ stream ステージをバックグラウンド起動すると、ビューアー�
 
 ### ROS ブリッジ
 
-`.env.local` に `GZ_BRIDGE_CONFIG=/opt/gazebo/example/ros_gz_bridge/clock.yaml` を追加すると、Gazebo と一緒に `ros_gz_bridge parameter_bridge` が起動し、シミュレーション時刻を ROS に渡します。ワールドが動いている間に、ROS 環境を読み込んだシェルで確認します。
+ROS I/O は `ros-jazzy-ros-gz-bridge` を備えた別の `ros:jazzy` コンテナで実行します。`gazebo_ros_io` のリリースまでは、このリポジトリの `script/ci/ros` がブリッジを提供します。シミュレーション開始後、同じチェックアウトで次のコマンドを実行して時刻を配信します。コンテナはホストネットワークを共有し、`.env.local` からパーティションとドメインを読み込みます。Fast DDS は UDPv4 のみを使います。
+
+同じホストの別コンテナで Jazzy クライアントを実行する場合も `--network host --ipc host --env-file .env.local` を指定します。ホスト IPC は信頼できるコンテナとのみ共有してください。
 
 ```bash
-ros2 topic echo /clock --once
+docker build -t gazebo:bridge script/ci/ros
+docker run --rm --network host --ipc host --env-file .env.local \
+  -v "$PWD/example/ros_gz_bridge:/bridge:ro" gazebo:bridge \
+  ros2 run ros_gz_bridge parameter_bridge --ros-args -p config_file:=/bridge/clock.yaml
 ```
 
 <a name="driver"></a>
@@ -137,8 +140,8 @@ ros2 topic echo /clock --once
 シーンは SDF または YAML で指定します。YAML の `robot`、`objects`、
 `environment` を使い、位置はメートル、RPY は度で指定します。
 モデルは `MODEL_PATH` から検索し、センサーは SDF に定義します。
-起動前に `.env.local` の `GZ_IO_PLUGIN=gz_devkit.ros_bridge:setup` を設定すると
-カメラ、速度指令、関節状態をブリッジできます。[ROS 2 Jazzy サンプル](../example/ros2/README.ja.md)
+`GZ_IO_PLUGIN=gz_devkit.ros_bridge:setup` はプラグインの `io_dir`に `ros-bridge.yaml` を書き出します。そのディレクトリをブリッジに読み取り専用でマウントし、ファイルを `parameter_bridge` に渡します。`bash script/ci/ros_drive.sh` でカメラ、関節状態、速度指令をテストできます。
+[ROS 2 Jazzy サンプル](../example/ros2/README.ja.md)
 
 `GZ_SCENE_STAGE` の既定値は `headless` です。リポジトリのディレクトリから
 シーンを起動します。リポジトリはワークスペースのルート、または
@@ -273,7 +276,7 @@ CI は `.base` の外にある Git 管理下のテキストをスキャンし、
 Docker Hub の `osrf/ros:jazzy-desktop-full` とその派生タグのダイジェスト、
 OSRF Noble amd64 の `gz-harmonic` と `libgz-sim8` の候補バージョン、
 ROS Noble amd64 の `ros-jazzy-ros-gz` の候補バージョンを比較します。
-Dockerfile は ROS vendor ライブラリを使用し、OSRF パッケージは比較用に追跡します。
+シミュレーターは OSRF パッケージを使い、ROS vendor 版は比較用に追跡します。
 
 ボットは追跡用 Issue を 1 件管理し、アップストリームのバージョンが再び一致すると閉じます。
 変更を確認したら、可変の参照は
