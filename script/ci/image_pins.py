@@ -7,10 +7,9 @@ from pathlib import Path
 BASELINE = Path("config/upstream-versions.json")
 DIGEST = r"sha256:[0-9a-f]{64}"
 IMAGE = re.compile(r"[\w./-]+(?::\d+/[\w./-]+)?:[\w.-]+")
-COMPOSE_OUTPUTS = {
-    "${DOCKER_HUB_USER:-local}/gazebo:" + stage
-    for stage in ("devel", "gui", "headless", "stream", "test-tools-stage", "test")
-}
+COMPOSE_OUTPUT = re.compile(
+    r"\$\{DOCKER_HUB_USER:-local\}/[a-z0-9][a-z0-9._-]*:"
+    r"(?:devel|gui|headless|stream|test-tools-stage|test)")
 FLAGS = {"--rm", "--init", "--privileged", "--read-only", "--interactive", "--tty",
          "--detach", "--quiet", "--all-tags", "--disable-content-trust", "--sig-proxy"}
 
@@ -111,7 +110,7 @@ def check(root):
     errors = []
     for path in sources(root):
         for number, ref in references(path):
-            if path == root / "compose.yaml" and ref in COMPOSE_OUTPUTS:
+            if path == root / "compose.yaml" and COMPOSE_OUTPUT.fullmatch(ref):
                 continue
             if ref not in allowed:
                 errors.append(f"{path}:{number}: {ref} requires name:tag@sha256:<digest> from {BASELINE}")

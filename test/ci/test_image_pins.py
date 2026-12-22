@@ -108,16 +108,17 @@ def test_digest_pr_explains_how_to_start_ci():
     assert "close and reopen" in workflow.lower()
 
 
-def test_generated_compose_build_outputs(tmp_path):
+@pytest.mark.parametrize("name", ["gazebo", "verify-85", "ci-85-pin-base-digests"])
+def test_generated_compose_build_outputs(tmp_path, name):
     (tmp_path / BASELINE).parent.mkdir()
     (tmp_path / BASELINE).write_text(json.dumps({"images": {}}))
     compose = tmp_path / "compose.yaml"
     stages = ("devel", "gui", "headless", "stream", "test-tools-stage", "test")
     compose.write_text("services:\n" + "".join(
-        f"  {stage}:\n    image: ${{DOCKER_HUB_USER:-local}}/gazebo:{stage}\n"
+        f"  {stage}:\n    image: ${{DOCKER_HUB_USER:-local}}/{name}:{stage}\n"
         for stage in stages))
     result = check(tmp_path)
     assert result.returncode == 0, result.stderr
-    compose.write_text(compose.read_text() + "  extra:\n    image: ${DOCKER_HUB_USER:-local}/gazebo:latest\n")
+    compose.write_text(compose.read_text() + f"  extra:\n    image: ${{DOCKER_HUB_USER:-local}}/{name}:latest\n")
     result = check(tmp_path)
-    assert result.returncode == 1 and "gazebo:latest" in result.stderr, result.stderr
+    assert result.returncode == 1 and f"{name}:latest" in result.stderr, result.stderr

@@ -16,8 +16,6 @@
 # ---- Upstream baseline header follows ----
 #
 # Copy this file to your repo root as "Dockerfile" and customize.
-# TEST_TOOLS_IMAGE defaults to the digest pin checked and passed by CI.
-# Local builds override it with test-tools:<base-version> built on the host.
 #
 # Stages:
 #   sys           - User/group, locale, timezone
