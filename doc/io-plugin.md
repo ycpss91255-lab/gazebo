@@ -1,8 +1,9 @@
 # Gazebo I/O plugin API v1
 
-`just run scene` calls the configured Python function once after the world is
-ready and before unpausing or calling driver setup. This includes custom
-drivers. Starting a container alone does not call the hook.
+The scene driver calls the configured Python function once per run for
+one world and one model. It runs after the world is ready, before unpausing
+or calling driver setup. This includes custom drivers. Starting an idle
+development container alone does not call the hook.
 
 ## Mount a layer and share its output
 
@@ -23,9 +24,8 @@ drivers. Starting a container alone does not call the hook.
    GZ_IO_PLUGIN_PATH=/opt/layer
    ```
 
-4. Mount the same host output directory read-only in the sidecar. The
-   plugin owns file names, formats, readiness signaling and stale-file cleanup.
-   It can write bridge YAML and a joint map without starting ROS in the driver.
+4. Mount the same host output directory read-only in the sidecar. Use the same
+   numeric user ID in both containers so the sidecar can read private files.
 
 `GZ_IO_PLUGIN` accepts `module:function`, including dotted module names.
 An empty or unset value disables the hook and leaves the existing
@@ -34,6 +34,26 @@ trusted container directories separated by colons. The driver prepends
 them to Python's import path in listed order before import. An invalid
 entry, import failure, missing callable, directory creation failure, plugin
 exception or invalid return stops the run with a nonzero status.
+
+## Build a thin layer
+
+For a release tag, copy the full `ghcr.io/<owner>/gazebo-sim@sha256:…`
+reference from the Main CI/CD run summary (`ci-rollup` output `sim_image`).
+Pass it as `--build-arg SIM_IMAGE=...` when building this Dockerfile.
+
+```dockerfile
+ARG SIM_IMAGE
+FROM ${SIM_IMAGE}
+COPY my_io.py /opt/layer/
+ENV GZ_IO_PLUGIN_PATH=/opt/layer GZ_IO_PLUGIN=my_io:attach
+```
+
+The headless [sim image](../Dockerfile.sim) uses standalone Gazebo Harmonic
+without ROS. It runs the scene driver directly. Pass a mounted world path
+as its argument, set the network identity variables and mount the output
+directory as above. The plugin must be importable without ROS. Run ROS in
+the sidecar. The existing Jazzy development stages still support the
+in-process reference bridge.
 
 ## Call and cleanup
 
@@ -48,9 +68,36 @@ the simulator and deleting the run directory.
 | `api_version` | int | 1. Check before consuming the contract. |
 | `world_path` | pathlib.Path | Input SDF or generated SDF for a YAML scene. |
 | `directory` | pathlib.Path | Temporary run directory. |
-| `io_dir` | pathlib.Path | Created before the call. Defaults to `directory / "io"`. Set `GZ_IO_DIR` to a mounted directory to retain files. |
+| `io_dir` | pathlib.Path | Created before the call. Defaults to `directory / "io"`. Set `GZ_IO_DIR` to a mounted directory to share files during the run. |
 | `env` | dict[str, str] | Driver environment with resolved resource paths. Supplied `GZ_PARTITION`, `GZ_IP`, `ROS_DOMAIN_ID` and `ROS_AUTOMATIC_DISCOVERY_RANGE` values pass through unchanged. |
 | `sensors` | list[Sensor] | Frozen records discovered from inline models and resolvable includes. |
+| `write_io_file` | callable | `(name: str, text: str) -> None` publishes one UTF-8 file. |
+| `mark_ready` | callable | `() -> None` publishes the final marker. |
+
+## Publish a complete set
+
+```python
+def attach(world_name, model_name, config):
+    write = config['write_io_file']
+    write('bridge.yaml', '[]')
+    write('joints.yaml', '{}')
+    config['mark_ready']()
+```
+
+Use a dedicated directory per active run. The driver removes an old
+`ready` before calling the plugin. Write each file with a single filename
+(no paths, `.`, `..` or reserved `ready`). Each helper writes a temporary
+file in that directory, closes it and atomically replaces the destination.
+Call `mark_ready()` once, last, during attachment. Later writes fail.
+The marker is JSON with `api_version` (1) and `run_id` (the unique
+`directory.name` string). Plugins with no sidecar can omit both helpers.
+
+The sidecar should wait for its run's marker, read only expected files,
+then recheck the marker and run ID. Discard the set if any file disappears
+or the marker changes. On exit, including plugin failure, the driver removes
+the marker before plugin cleanup and deletes helper-written files even if
+cleanup raises. Direct writes bypass this tracking. After a hard kill,
+discard old output before starting a sidecar for another run.
 
 ## Sensor fields
 
@@ -72,8 +119,14 @@ on joint commands.
 | `camera_info` | CameraInfo | From Gazebo, one per RGB or depth camera |
 | `joint_command` | Double or Actuators | To Gazebo |
 | `clock` | Clock | From Gazebo on `/clock` |
+| `tf` | Pose or Pose_V | From Gazebo, named for the model |
 
-The last three kinds follow all original entries. Ignore unknown kinds.
+DiffDrive publishes Pose_V on `tf_topic` (default `/model/M/tf`).
+PosePublisher uses `topic` (default `/model/M/pose`), plus the same
+topic with `_static` appended when `static_publisher` is enabled.
+It emits Pose unless `use_pose_vector_msg` selects Pose_V.
+
+The last four kinds follow all original entries. Ignore unknown kinds.
 Camera info uses `camera/camera_info_topic` or replaces the image topic's
 last component with `camera_info`.
 

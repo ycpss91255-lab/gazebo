@@ -55,6 +55,40 @@ def stop_process(process):
         process.wait()
 
 
+class _IOFiles:
+    def __init__(self, directory, run_id, stack):
+        self.directory = directory
+        self.run_id = run_id
+        self.stack = stack
+        self.ready = directory / 'ready'
+        self.ready.unlink(missing_ok=True)
+        self.published = False
+
+    def _write(self, target, text):
+        if self.published:
+            raise RuntimeError('GZ_IO_DIR already marked ready')
+        with tempfile.NamedTemporaryFile(mode='w', encoding='utf-8', dir=self.directory,
+                                         delete=False) as stream:
+            temporary = Path(stream.name)
+            try:
+                stream.write(text)
+                stream.close()
+                temporary.replace(target)
+            finally:
+                temporary.unlink(missing_ok=True)
+
+    def write_io_file(self, name, text):
+        if not name or name in ('.', '..', 'ready') or Path(name).name != name:
+            raise ValueError(f'Invalid I/O filename: {name!r}')
+        target = self.directory / name
+        self._write(target, text)
+        self.stack.callback(target.unlink, missing_ok=True)
+
+    def mark_ready(self):
+        self._write(self.ready, json.dumps({'api_version': 1, 'run_id': self.run_id}))
+        self.published = True
+
+
 class GzDriver:
     WORLD = None
     stage = 'headless'
@@ -151,14 +185,19 @@ class GzDriver:
         if plugin is not None:
             io_dir = Path(self.env.get('GZ_IO_DIR') or self.directory / 'io')
             io_dir.mkdir(parents=True, exist_ok=True)
-            config = {'api_version': 1, 'io_dir': io_dir,
+            files = _IOFiles(io_dir, self.directory.name, stack)
+            config = {'write_io_file': files.write_io_file, 'mark_ready': files.mark_ready,
+                      'api_version': 1, 'io_dir': io_dir,
                       'world_path': self.world_path, 'directory': self.directory,
                       'sensors': self.sensors, 'env': self.env}
-            cleanup = plugin(world, self.model_name, config)
-            if cleanup is not None:
-                if not callable(cleanup):
-                    raise TypeError('GZ_IO_PLUGIN must return None or a callable cleanup')
-                stack.callback(cleanup)
+            try:
+                cleanup = plugin(world, self.model_name, config)
+                if cleanup is not None:
+                    if not callable(cleanup):
+                        raise TypeError('GZ_IO_PLUGIN must return None or a callable cleanup')
+                    stack.callback(cleanup)
+            finally:
+                stack.callback(files.ready.unlink, missing_ok=True)
         elif self.env.get('GZ_BRIDGE_CONFIG'):
             from .ros_bridge import start_bridge
 

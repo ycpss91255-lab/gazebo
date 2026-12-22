@@ -162,3 +162,77 @@ def test_included_controller_topics(tmp_path):
       <uri>model://robot.sdf</uri><name>drone</name></include></world>""")
     assert [(s.topic, s.message) for s in discover(world, [tmp_path]) if s.mode] == [
         ('/model/drone/joint/pitch/0/cmd_pos', 'Double'), ('/actuators', 'Actuators')]
+
+
+def test_transform_topics():
+    world = ET.fromstring("""<world name="w"><model name="bot">
+      <plugin filename="gz-sim-diff-drive-system"><tf_topic>odom/tf</tf_topic></plugin>
+      <plugin name="gz::sim::systems::PosePublisher"/>
+      <plugin filename="gz-sim-pose-publisher-system"><topic>links</topic>
+        <use_pose_vector_msg>true</use_pose_vector_msg><static_publisher>1</static_publisher>
+      </plugin></model></world>""")
+    assert [(s.name, s.topic, s.message) for s in discover(world, []) if s.kind == 'tf'] == [
+        ('bot', '/odom/tf', 'Pose_V'), ('bot', '/model/bot/pose', 'Pose'),
+        ('bot', '/links', 'Pose_V'), ('bot', '/links_static', 'Pose_V')]
+    assert [s.topic for s in discover(ET.fromstring(WORLD), []) if s.kind == 'tf'] == [
+        '/model/base/tf']
+
+
+@pytest.mark.parametrize('fail', [False, True])
+def test_baked_layer_publication(scene, tmp_path, monkeypatch, fail):
+    import json
+    import os
+
+    layer = tmp_path / 'opt' / 'layer'
+    layer.mkdir(parents=True)
+    monkeypatch.setenv('GZ_IO_PLUGIN_PATH', str(layer))
+    output = tmp_path / 'shared'
+    output.mkdir()
+    monkeypatch.setenv('GZ_IO_DIR', str(output))
+    (output / 'ready').write_text('stale')
+    (output / 'bridge').write_text('old')
+    (output / 'unrelated').touch()
+    published = []
+    replace = os.replace
+
+    def observe(src, dst, **kwargs):
+        assert Path(src).parent == Path(dst).parent == output
+        assert not (output / 'ready').exists()
+        if Path(dst).name == 'bridge':
+            assert Path(dst).read_text() == 'old'
+            assert Path(src).read_text() == 'complete'
+        else:
+            assert not Path(dst).exists()
+        published.append(Path(dst).name)
+        replace(src, dst, **kwargs)
+
+    monkeypatch.setattr(os, 'replace', observe)
+    (layer / 'mounted_layer.py').write_text(f"""
+calls = []
+
+def attach(world, model, config):
+    calls.append((world, model))
+    io = config['io_dir']
+    assert not (io / 'ready').exists()
+    assert any(s.kind == 'tf' for s in config['sensors'])
+    write = config['write_io_file']
+    write('bridge', 'complete')
+    if {fail}:
+        raise RuntimeError('interrupted')
+    write('map', 'joints')
+    config['mark_ready']()
+    def cleanup():
+        assert not (io / 'ready').exists()
+    return cleanup
+""")
+
+    def consume():
+        assert json.loads((output / 'ready').read_text()) == {
+            'api_version': 1, 'run_id': scene.directory.name}
+        assert (output / 'map').read_text() == 'joints'
+
+    scene.main = consume
+    assert scene.run() == int(fail)
+    assert sys.modules['mounted_layer'].calls == [('lab', 'arm')]
+    assert published == (['bridge'] if fail else ['bridge', 'map', 'ready'])
+    assert list(output.iterdir()) == [output / 'unrelated']

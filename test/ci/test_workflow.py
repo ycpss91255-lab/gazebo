@@ -39,7 +39,7 @@ def test_pr_recording_is_local(workflow):
 @pytest.mark.parametrize('job', ['ATTRIBUTION', 'PRIVACY', 'DOCKER_BUILD', 'STREAM', 'UNIT', 'HEADLESS', 'VISUAL', 'ROS_EXAMPLE', 'GUI_RUNTIME', 'RELEASE_TAG', 'UID_MATRIX', 'DOCS_UNIT'])
 @pytest.mark.parametrize('result', ['success', 'failure', 'skipped', 'cancelled'])
 def test_rollup_requires_selected_jobs_to_succeed(workflow, event, job, result):
-    command = workflow['jobs']['ci-rollup']['steps'][-1]['run']
+    command = workflow['jobs']['ci-rollup']['steps'][0]['run']
     env = dict(os.environ, CHANGES='success', ATTRIBUTION='success', DOCS='success', PRIVACY='success', RELEASE_TAG='success', UID_MATRIX='success', DOCS_UNIT='success', EVENT_NAME=event)
     for name in ('DOCKER_BUILD', 'STREAM', 'UNIT', 'HEADLESS', 'VISUAL', 'ROS_EXAMPLE', 'GUI_RUNTIME'):
         env[name] = 'success'
@@ -51,7 +51,7 @@ def test_rollup_requires_selected_jobs_to_succeed(workflow, event, job, result):
 
 @pytest.mark.parametrize('result', ['success', 'failure', 'skipped', 'cancelled'])
 def test_rollup_requires_unselected_jobs_to_skip(workflow, result):
-    command = workflow['jobs']['ci-rollup']['steps'][-1]['run']
+    command = workflow['jobs']['ci-rollup']['steps'][0]['run']
     env = dict(os.environ, CHANGES='success', ATTRIBUTION='success', DOCS='success', PRIVACY='success', RELEASE_TAG='success', UID_MATRIX='success', DOCS_UNIT='success')
     for job in ('DOCKER_BUILD', 'STREAM', 'UNIT', 'HEADLESS', 'VISUAL', 'ROS_EXAMPLE', 'GUI_RUNTIME'):
         env[job] = 'skipped'
@@ -63,7 +63,7 @@ def test_rollup_requires_unselected_jobs_to_skip(workflow, result):
 
 @pytest.mark.parametrize('job', ['CHANGES', 'DOCS', 'ATTRIBUTION', 'PRIVACY', 'UNIT_SELECTED'])
 def test_rollup_rejects_missing_required_results_or_scope(workflow, job):
-    command = workflow['jobs']['ci-rollup']['steps'][-1]['run']
+    command = workflow['jobs']['ci-rollup']['steps'][0]['run']
     env = dict(os.environ, CHANGES='success', ATTRIBUTION='success', DOCS='success', PRIVACY='success', RELEASE_TAG='success', UID_MATRIX='success', DOCS_UNIT='success')
     for name in ('DOCKER_BUILD', 'STREAM', 'UNIT', 'HEADLESS', 'VISUAL', 'ROS_EXAMPLE', 'GUI_RUNTIME'):
         env[name] = 'success'
@@ -152,7 +152,7 @@ def test_uid_matrix_is_required_and_runs_without_gpu(workflow):
     matrix = jobs['uid-matrix']
     assert 'if' not in matrix
     assert any(step.get('run') == 'script/ci/uid_matrix.sh --no-gpu' for step in matrix['steps'])
-    step = rollup['steps'][-1]
+    step = rollup['steps'][0]
     assert step['env']['UID_MATRIX'] == '${{ needs.uid-matrix.result }}'
     env = dict(os.environ, **dict.fromkeys(step['env'], 'success'))
     env['UID_MATRIX'] = 'failure'
@@ -169,3 +169,17 @@ def test_headless_ci_checks_default_ros_image_accounts(workflow):
     steps = workflow['jobs']['headless-smoke']['steps']
     probes = [step for step in steps if step.get('name') == 'Check upstream ROS image accounts']
     assert [step['env']['ROS_BASE_IMAGE'] for step in probes] == [default_image]
+
+
+def test_sim_release_pin(workflow):
+    job = workflow['jobs']['ci-rollup']
+    assert job.get('outputs', {}).get('sim_image') == '${{ steps.sim.outputs.sim_image }}'
+    step = next(step for step in job['steps'] if step.get('id') == 'sim')
+    assert "needs.release-tag.outputs.valid == 'true'" in step['if']
+    assert 'github.event_name' in step['if']
+    assert 'docker buildx build' in step['run'] and '--push' in step['run']
+    assert 'Dockerfile.sim' in step['run']
+    assert 'containerimage.digest' in step['run']
+    assert 'GITHUB_STEP_SUMMARY' in step['run']
+    image = Path('Dockerfile.sim').read_text()
+    assert 'gz-harmonic' in image and 'ros-' not in image

@@ -154,6 +154,8 @@ ros2 topic echo /clock --once
 网络标识信息以及可写的 `io_dir`。默认使用临时目录。可通过
 [可选配置文件](../config/io.setup.toml) 设置 `GZ_IO_DIR`，与辅助容器共享文件。
 插件失败时会停止运行。挂载和清理方法请参阅 [I/O 接口规范](io-plugin.md)。
+每次运行只调用一次插件。不含 ROS 的仿真镜像也支持复制到派生镜像中的 Python
+目录。请用 `write_io_file` 写入 TF 等话题的配置文件，最后调用 `mark_ready()`。
 
 <a name="stopping-a-driver"></a>
 

@@ -95,9 +95,20 @@ def _model_sensors(model, name, scope, roots):
         if 'joint-state-publisher' in filename:
             topic = plugin.findtext('topic') or f'{scope}/joint_state'
             yield Sensor(name, 'joint_state', '/' + topic.lstrip('/'), 'Model')
-        if 'diff-drive' in filename:
+        system = plugin.get('name', '').split('::')[-1]
+        if 'diff-drive' in filename or system == 'DiffDrive':
             topic = plugin.findtext('topic') or f'/model/{name}/cmd_vel'
             yield Sensor(name, 'cmd_vel', '/' + topic.lstrip('/'), 'Twist')
+            tf = plugin.findtext('tf_topic') or f'/model/{name}/tf'
+            yield Sensor(name, 'tf', '/' + tf.lstrip('/'), 'Pose_V')
+        if 'pose-publisher' in filename or system == 'PosePublisher':
+            topic = plugin.findtext('topic') or scope.split('/', 3)[-1] + '/pose'
+            topic = '/' + topic.lstrip('/')
+            vector = plugin.findtext('use_pose_vector_msg', '').strip().lower() in ('true', '1')
+            message = 'Pose_V' if vector else 'Pose'
+            yield Sensor(name, 'tf', topic, message)
+            if plugin.findtext('static_publisher', '').strip().lower() in ('true', '1'):
+                yield Sensor(name, 'tf', topic + '_static', message)
     yield from _children(model, scope, roots)
 
 
@@ -121,7 +132,7 @@ def discover(world, roots):
     sensors = []
     extras = []
     for entry in _children(world, f'/world/{world.attrib["name"]}', roots):
-        if entry.kind in ('camera_info', 'joint_command'):
+        if entry.kind in ('camera_info', 'joint_command', 'tf'):
             extras.append(entry)
         else:
             sensors.append(entry)
