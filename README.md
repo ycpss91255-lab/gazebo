@@ -60,6 +60,8 @@ checkouts. Rebuild the stage image and recreate containers created before this c
 `gz-up stream` forwards SIGINT and SIGTERM to its children and returns a non-zero exit status if a child fails during shutdown.
 When `GZ_BRIDGE_CONFIG` is set, the launcher sends the stop signal directly to `parameter_bridge` so it can shut down cleanly.
 
+When you set `GALLIUM_DRIVER=d3d12` on WSL, the container entrypoint preloads `libd3d12core.so` to keep it loaded through camera shutdown. Make sure the WSL libraries are on `LD_LIBRARY_PATH`. For `docker exec`, pass `-e LD_PRELOAD=libd3d12core.so` because it bypasses the entrypoint.
+
 Compose mounts the ROS workspace at `~/work` and the repository’s examples at
 `/opt/gazebo/example`. To run the pendulum,
 add the following line to the local `.env.local` file before starting a stage.
