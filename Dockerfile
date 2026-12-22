@@ -236,6 +236,10 @@ RUN dpkg-query -W -f='${source:Package}=${Version}\n' | grep '~noble$' | \
 # --chmod on the template: it would also apply to the /etc/gazebo dir the
 # COPY creates (0644, no search bit) and lock the container user out.
 COPY --chmod=0755 script/gz-up.sh /usr/local/bin/gz-up
+RUN gz_bin="$(command -v gz)" && \
+    test "$gz_bin" = /usr/bin/gz && \
+    dpkg-divert --local --rename --divert "$gz_bin.vendor" --add "$gz_bin"
+COPY --chmod=0755 script/gz.sh /usr/bin/gz
 COPY script/network_identity.sh /usr/local/lib/network_identity.sh
 COPY script/host_yaml.sh /usr/local/lib/host_yaml.sh
 COPY framework/native/websocket_schema.cc /tmp/websocket_schema.cc
@@ -492,7 +496,7 @@ COPY script/*.sh /lint/
 COPY .base/dist/script/docker/lib /lint/lib
 COPY .base/dist/script/docker/wrapper /lint/wrapper
 COPY script/hooks/ /lint/hooks/
-RUN shellcheck -S warning /lint/wrapper/*.sh /lint/lib/*.sh /lint/run.sh /lint/gz-up.sh \
+RUN shellcheck -S warning /lint/wrapper/*.sh /lint/lib/*.sh /lint/run.sh /lint/gz.sh /lint/gz-up.sh \
       /lint/checkout_identity.sh /lint/network_identity.sh /lint/host_yaml.sh /lint/init_gazebo_dirs.sh \
       /lint/viewer_lifecycle.sh /lint/hooks/pre/*.sh /lint/hooks/post/*.sh
 WORKDIR /lint
