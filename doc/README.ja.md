@@ -167,6 +167,20 @@ API v1 はセンサーと関節のトピック、ネットワーク識別情報�
 headless イメージを固定します。Python ディレクトリはマウントするか、派生イメージにコピーします。
 TF などの設定を `write_io_file` で書き込み、最後に `mark_ready()` を呼びます。
 
+<a name="io-versioning"></a>
+
+#### バージョン管理
+
+センサーの `kind` や `config` の任意キーを追加しても、`api_version` は 1 のままです。
+プラグインは未知の `kind` に対して警告を出し、その項目をスキップして処理を続けます。
+バージョンを上げるのは互換性を失う場合だけです。例えば、`config` のキーや
+`Sensor` のフィールドの削除や改名、フィールドの型や意味の変更、既存の `kind` の再定義が該当します。
+実行ごとに一度呼び出す規則、終了処理の順序、`ready` マーカーの内容を変更する場合も同様です。
+
+現在の v1 の種類は
+`rgb`、`depth`、`lidar_2d`、`lidar_3d`、`imu`、`joint_state`、`cmd_vel`、
+`camera_info`、`joint_command`、`clock`、`tf` です。
+
 <a name="stopping-a-driver"></a>
 
 ### ドライバースクリプトの停止

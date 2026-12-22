@@ -160,6 +160,20 @@ ros2 topic echo /clock --once
 每次執行只呼叫一次外掛。請用發行說明中的摘要鎖定 headless 映像版本。
 可掛載 Python 目錄或將其複製到衍生映像中。請用 `write_io_file` 寫入 TF 等主題的設定檔，最後呼叫 `mark_ready()`。
 
+<a name="io-versioning"></a>
+
+#### 版本規則
+
+新增感測器 `kind` 或選用的 `config` 鍵時，`api_version` 仍為 1。
+外掛遇到未知的 `kind` 時，必須發出警告，跳過該項目並繼續執行。
+只有不相容的變更才會提高版本號，例如移除或重新命名 `config` 鍵或 `Sensor` 欄位、
+變更欄位的型別或含義、重新定義既有的 `kind`，或變更每次執行呼叫一次的規則、
+清理順序或 `ready` 標記的內容。
+
+v1 目前的種類為
+`rgb`、`depth`、`lidar_2d`、`lidar_3d`、`imu`、`joint_state`、`cmd_vel`、
+`camera_info`、`joint_command`、`clock`、`tf`。
+
 <a name="stopping-a-driver"></a>
 
 ### 停止驅動程式
