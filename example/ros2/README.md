@@ -29,7 +29,14 @@ bash script/ci/ros_example.sh
 
 ## Run with Gazebo
 
-Before starting the Gazebo container, set `GZ_IO_PLUGIN=gz_devkit.ros_bridge:setup` in `.env.local`. Start the scene with `just run scene example/camera_bot.yaml`. From the Gazebo checkout, run `just docker exec -t headless printenv ROS_DOMAIN_ID ROS_AUTOMATIC_DISCOVERY_RANGE` to read the running simulator’s settings. In each Jazzy terminal, source the built workspace’s `install/setup.bash`, then enter those settings and run one of the nodes below. The checkout defaults to its own domain and `LOCALHOST`. Clients on another host require the same chosen domain and `SUBNET` on both the client and in the simulator’s `.env.local`. Recreate the container after editing the file.
+Start `just run scene example/camera_bot.yaml` with the headless container running. In another terminal at the repository root, start the bridge below. In each Jazzy client terminal, source the built workspace’s `install/setup.bash` and use the domain and discovery range from `.env.local`.
+
+```bash
+docker build -t gazebo:bridge script/ci/ros
+docker run --rm --network host --env-file .env.local \
+  -v "$PWD/example/ros_gz_bridge:/bridge:ro" gazebo:bridge \
+  ros2 run ros_gz_bridge parameter_bridge --ros-args -p config_file:=/bridge/camera_bot.yaml
+```
 
 ```bash
 read -r -p 'ROS_DOMAIN_ID: ' ROS_DOMAIN_ID

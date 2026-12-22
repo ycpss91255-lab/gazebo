@@ -4,8 +4,7 @@
 
 **[English](README.md)** | **[繁體中文](doc/README.zh-TW.md)** | **[简体中文](doc/README.zh-CN.md)** | **[日本語](doc/README.ja.md)**
 
-ROS 2 Jazzy and Gazebo Harmonic in a development container based on
-`osrf/ros:jazzy-desktop-full`. The unified asset conversion layer supplies
+Gazebo Harmonic runs on `ubuntu:24.04` without ROS. The unified asset conversion layer supplies
 Gazebo’s SDF, URDF, and meshes. This repository consumes that output from
 `models/` through `GZ_SIM_RESOURCE_PATH`.
 
@@ -17,13 +16,12 @@ and owns the WebSocket protocol in the `stream` stage. The static
 
 ## Differences from the official image
 
-`osrf/ros:jazzy-desktop-full` provides ROS 2 Jazzy and the Gazebo Harmonic
-vendor libraries. The repository's [Dockerfile](Dockerfile) adds the following.
+The [Dockerfile](Dockerfile) installs pinned Harmonic packages from `packages.osrfoundation.org`. Neither the host nor the simulator needs ROS.
 
 | Area | Repository changes |
 |---|---|
 | Startup | Adds `gz-up`. The `gui`, `headless` and `stream` stages start idle. Compose enables X11 only for `gui`. |
-| Simulation and streaming | Installs the `ros-jazzy-ros-gz` and `ros-jazzy-gz-launch-vendor` packages and supplies the WebSocket launch template used by the stream stage. |
+| Simulation and streaming | Installs the `gz-harmonic` + `gz-launch7-cli` packages and supplies the WebSocket launch template used by the stream stage. |
 | Development | Builds a non-root account aligned with the host UID/GID. The `test` service adds pytest, Bats, ShellCheck and Hadolint. |
 
 <a name="prerequisites"></a>
@@ -189,13 +187,13 @@ host YAML for the WebSocket port, auth key, publication rate and physics engine.
 
 ### ROS bridge
 
-Add `GZ_BRIDGE_CONFIG=/opt/gazebo/example/ros_gz_bridge/clock.yaml` to `.env.local`
-to run `ros_gz_bridge parameter_bridge` alongside Gazebo. The example
-bridges simulation time from Gazebo to ROS. With the world running, check
-it from a shell with the ROS environment sourced.
+ROS I/O runs in a separate `ros:jazzy` container with `ros-jazzy-ros-gz-bridge`. Until `gazebo_ros_io` ships, this repository provides the sidecar in `script/ci/ros`. With the simulation running, use the same checkout and host network to bridge the clock. The sidecar reads the checkout’s partition and domain from `.env.local` and uses UDPv4 for Fast DDS.
 
 ```bash
-ros2 topic echo /clock --once
+docker build -t gazebo:bridge script/ci/ros
+docker run --rm --network host --env-file .env.local \
+  -v "$PWD/example/ros_gz_bridge:/bridge:ro" gazebo:bridge \
+  ros2 run ros_gz_bridge parameter_bridge --ros-args -p config_file:=/bridge/clock.yaml
 ```
 
 <a name="driver"></a>
@@ -226,17 +224,10 @@ request a specific engine. Gazebo validates the library it loads at boot.
 Both `gz-up` and the scene driver exit with an error when verification fails.
 Explicit engine selection enables Gazebo debug logging during startup.
 
-Set `GZ_IO_PLUGIN=gz_devkit.ros_bridge:setup` in `.env.local` before starting
-the container to bridge the camera, velocity commands, and joint state.
-Custom plugins take `(world_name, model_name, config)` before unpause and
-may return a cleanup function. See the Jazzy packages below.
+The `GZ_IO_PLUGIN=gz_devkit.ros_bridge:setup` plugin writes `ros-bridge.yaml` in the scene run directory. Mount that directory read-only in the sidecar and pass the file to `parameter_bridge`. Run `bash script/ci/ros_drive.sh` for a complete camera, joint state and velocity example. Custom plugins receive `(world_name, model_name, config)` before unpause and may return a cleanup function.
 [ROS 2 examples](example/ros2/README.md)
 
-To drive the warehouse pushback example, set the same ROS bridge plugin and run
-`GZ_SCENE_STAGE=stream just run scene example/warehouse_pushback.yaml`.
-Once the scene is running, use a second shell in the stream container with the
-same ROS domain to publish a forward command. Open that shell with
-`just docker exec -t stream bash` to inherit the container’s network settings.
+For `GZ_SCENE_STAGE=stream just run scene example/warehouse_pushback.yaml`, run the bridge command above with `camera_bot.yaml` in place of `clock.yaml`. Publish from a Jazzy terminal in the same domain.
 
 ```sh
 ros2 topic pub --rate 20 --times 115 /cmd_vel geometry_msgs/msg/Twist '{linear: {x: 0.6}}'
@@ -377,8 +368,7 @@ Push a `vX.Y.Z-rcN` tag and wait for its Main CI/CD run to succeed. Then push `v
 The **Bot: Gazebo Upstream Versions** workflow runs every Monday at 05:17 UTC.
 It compares Docker Hub digests for `osrf/ros:jazzy-desktop-full` and its tag
 variants, OSRF's Noble amd64 `gz-harmonic` and `libgz-sim8` candidates, and
-the ROS Noble amd64 `ros-jazzy-ros-gz` candidate. The Dockerfile uses ROS vendor
-libraries. The OSRF packages provide upstream comparison data.
+the ROS Noble amd64 `ros-jazzy-ros-gz` candidate. The simulator uses the OSRF packages. The ROS vendor versions are tracked for comparison.
 
 The bot keeps one tracking issue and closes it when upstream matches again.
 After reviewing a change, update

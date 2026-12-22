@@ -126,11 +126,12 @@ def test_layer_failure(scene, tmp_path, monkeypatch, capsys, body, error):
 
 def test_existing_consumers(monkeypatch, tmp_path):
     sensors = discover(ET.fromstring(WORLD), [])
-    monkeypatch.setattr(ros_bridge, 'start_bridge', lambda path, env: path.read_text())
     config = dict(directory=tmp_path, sensors=sensors[:4], env={})
-    original = ros_bridge.setup('lab', 'arm', config)
+    ros_bridge.setup('lab', 'arm', config)
+    original = (tmp_path / 'ros-bridge.yaml').read_text()
     config['sensors'] = sensors
-    assert ros_bridge.setup('lab', 'arm', config) == original
+    ros_bridge.setup('lab', 'arm', config)
+    assert (tmp_path / 'ros-bridge.yaml').read_text() == original
     monkeypatch.setattr(driver, 'TopicReader', lambda *args: sys.stdin)
     instance = driver.GzDriver()
     instance.sensors = sensors

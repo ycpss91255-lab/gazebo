@@ -1,4 +1,3 @@
-# With Compose, set GZ_BRIDGE_CONFIG=/opt/gazebo/example/ros_gz_bridge/clock.yaml.
 # Equivalent of isaac_ros_io's clock output. Add one entry per topic.
 # Reference: https://github.com/gazebosim/ros_gz/tree/jazzy/ros_gz_bridge
 - ros_topic_name: "/clock"

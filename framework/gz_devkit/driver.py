@@ -156,7 +156,6 @@ class GzDriver:
         # Use the checkout launcher for scene runs so launcher and driver revisions match.
         launcher = Path(__file__).resolve().parents[2] / 'script/gz-up.sh'
         command = ['bash', str(launcher)] if launcher.is_file() else ['gz-up']
-        env.pop('GZ_BRIDGE_CONFIG', None)
         if any(sensor.kind in ('rgb', 'depth', 'lidar_3d') for sensor in self.sensors):
             extra = env.get('GZ_SIM_EXTRA_ARGS', '')
             env['GZ_SIM_EXTRA_ARGS'] = f'--headless-rendering {extra}'
@@ -198,10 +197,6 @@ class GzDriver:
                     stack.callback(cleanup)
             finally:
                 stack.callback(files.ready.unlink, missing_ok=True)
-        elif self.env.get('GZ_BRIDGE_CONFIG'):
-            from .ros_bridge import start_bridge
-
-            stack.callback(start_bridge(self.env['GZ_BRIDGE_CONFIG'], self.env))
         if self.env.get('GZ_RUN', '1') == '1':
             if 'data: true' not in self._service('control', 'WorldControl', 'Boolean', 'pause: false'):
                 raise RuntimeError('Gazebo rejected the unpause request')

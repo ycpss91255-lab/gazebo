@@ -12,8 +12,6 @@
 #   GZ_RUN                   1 = start unpaused (-r), 0 = paused       (1)
 #   GZ_VERBOSE               gz verbosity 0..4                         (3)
 #   GZ_SIM_EXTRA_ARGS        extra args appended to `gz sim`, word-split
-#   GZ_BRIDGE_CONFIG         ros_gz_bridge YAML; when set, a
-#                            parameter_bridge runs next to the server
 #   GZ_WS_PORT               websocket port                            (9002)
 #   GZ_WS_MAX_CONNECTIONS    max simultaneous clients, -1 = unlimited  (-1)
 #   GZ_WS_AUTH_KEY           if set, clients must `auth` with this key
@@ -55,17 +53,6 @@ _load_host_settings() {
         ;;
     esac
   done <<< "$settings"
-}
-
-_source_ros() {
-  if [[ -n "${ROS_DISTRO:-}" && -r "/opt/ros/${ROS_DISTRO}/setup.bash" ]]; then
-    # setup.bash reads unset variables; relax nounset only around it.
-    set +u
-    # shellcheck disable=SC1090
-    source "/opt/ros/${ROS_DISTRO}/setup.bash"
-    set -u
-  fi
-  command -v gz >/dev/null || _die "gz CLI not found (is ROS_DISTRO set and ros-${ROS_DISTRO:-?}-gz-*-vendor installed?)"
 }
 
 render_launch() {
@@ -261,18 +248,6 @@ _shutdown() {
   exit 0
 }
 
-_start_bridge() {
-  [[ -n "${GZ_BRIDGE_CONFIG:-}" ]] || return 0
-  [[ -r "${GZ_BRIDGE_CONFIG}" ]] || _die "GZ_BRIDGE_CONFIG not readable: ${GZ_BRIDGE_CONFIG}"
-  local bridge_prefix bridge
-  bridge_prefix=$(ros2 pkg prefix ros_gz_bridge) || _die "could not locate ros_gz_bridge"
-  bridge="$bridge_prefix/lib/ros_gz_bridge/parameter_bridge"
-  [[ -x "$bridge" ]] || _die "parameter_bridge not executable: $bridge"
-  _log "ros_gz_bridge: ${GZ_BRIDGE_CONFIG}"
-  "$bridge" --ros-args -p "config_file:=${GZ_BRIDGE_CONFIG}" &
-  PIDS+=("$!")
-}
-
 # Run the supervised set; when any child exits, stop the rest and return
 # its status so the container's restart policy sees the failure.
 _supervise() {
@@ -318,7 +293,7 @@ main() {
     render_launch > "${launch_file}"
   fi
 
-  _source_ros
+  command -v gz >/dev/null || _die "gz CLI not found (install gz-harmonic)"
   _sim_args sim_args
   trap _cleanup EXIT
   if [[ "$mode" == stream ]]; then
@@ -348,7 +323,6 @@ main() {
 
   if [[ -n "$requested_engine" ]]; then _verify_physics_engine; fi
   if [[ -n "${GZ_UP_READY_FILE:-}" ]]; then touch -- "$GZ_UP_READY_FILE"; fi
-  _start_bridge
 
   if [[ "${mode}" == "stream" ]]; then
     _wait_for_world
