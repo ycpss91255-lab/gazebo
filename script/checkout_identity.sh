@@ -72,6 +72,14 @@ _ros_domain_excluded() {
   return 1
 }
 
+gazebo_random_ros_domain() {
+  local domain=$((RANDOM % 102))
+  while _ros_domain_excluded "${domain}"; do
+    domain=$((RANDOM % 102))
+  done
+  printf '%s\n' "${domain}"
+}
+
 _ros_domain_available() {
   local reservation="$1" root="$2" target
   if [[ ! -L "${reservation}" ]]; then

@@ -4,12 +4,7 @@ cd "$(dirname "${BASH_SOURCE[0]}")/../.."
 source script/checkout_identity.sh
 name="gazebo-r2-headless-$$-$RANDOM"
 ros_domain_id=${GZ_CI_ROS_DOMAIN_ID:-${GZ_CHECKOUT_ROS_DOMAIN_ID:-}}
-if [[ -z "$ros_domain_id" ]]; then
-  ros_domain_id=$((RANDOM % 102))
-  while _ros_domain_excluded "$ros_domain_id"; do
-    ros_domain_id=$((RANDOM % 102))
-  done
-fi
+if [[ -z "$ros_domain_id" ]]; then ros_domain_id=$(gazebo_random_ros_domain); fi
 image="${GZ_HEADLESS_IMAGE:-gazebo:$name}"
 log=$(mktemp)
 frames=$(mktemp)

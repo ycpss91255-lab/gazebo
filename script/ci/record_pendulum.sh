@@ -3,7 +3,8 @@ set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
 capture="${1:?Pass the absolute capture directory}"
 suffix="$$-$RANDOM"
-ros_domain_id=${GZ_CI_ROS_DOMAIN_ID:-$((RANDOM % 102))}
+source script/checkout_identity.sh
+ros_domain_id=${GZ_CI_ROS_DOMAIN_ID:-$(gazebo_random_ros_domain)}
 
 capture_viewer() {
   docker run --rm --label "owner=${GZ_CI_OWNER:-gazebo-ci}" --init --network host --ipc host --name "gazebo-demo-browser-$suffix" \

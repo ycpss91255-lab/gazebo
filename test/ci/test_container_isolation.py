@@ -3,6 +3,7 @@ import json
 import os
 import subprocess
 import shutil
+from pathlib import Path
 
 import pytest
 
@@ -444,3 +445,18 @@ def test_cross_host_cleanup_releases_reservations_in_both_directories(tmp_path, 
     assert not (checkout / '.cross-host-isolation').exists()
     for directory in domain_reservations:
         assert sorted(directory.iterdir()) == [directory / 'gazebo-ros-domain-100']
+
+
+def test_random_ci_domain_never_returns_excluded():
+    script = ('source script/checkout_identity.sh; '
+              'for seed in $(seq 0 4095); do RANDOM=$seed; gazebo_random_ros_domain; done')
+    run = subprocess.run(['bash', '-c', script], capture_output=True, text=True, check=True)
+    domains = {int(line) for line in run.stdout.split()}
+    assert 73 not in domains
+    assert domains <= set(range(102))
+    assert len(domains) == 101
+
+
+@pytest.mark.parametrize('script', sorted(Path('script/ci').glob('*.sh')), ids=lambda path: path.name)
+def test_ci_scripts_draw_domains_through_exclusion(script):
+    assert 'RANDOM % 102' not in script.read_text()

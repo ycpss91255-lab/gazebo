@@ -5,7 +5,8 @@ cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.."
 probe_dir=script/ci/stream_probe
 container="gazebo-stream-smoke-$$-$RANDOM"
 image="${GZ_SMOKE_IMAGE:-gazebo:${container}}"
-ros_domain_id=${GZ_CI_ROS_DOMAIN_ID:-$((RANDOM % 102))}
+source script/checkout_identity.sh
+ros_domain_id=${GZ_CI_ROS_DOMAIN_ID:-$(gazebo_random_ros_domain)}
 started=false
 cleanup() {
   local status=$?
