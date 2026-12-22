@@ -28,7 +28,12 @@ def setup(world_name, model_name, config):
             'gz_type_name': f'gz.msgs.{sensor.message}',
             'direction': 'ROS_TO_GZ' if command else 'GZ_TO_ROS',
         }
+    data = yaml.safe_dump(list(bridges.values()))
+    if 'write_io_file' in config:
+        config['write_io_file']('ros-bridge.yaml', data)
+        config['mark_ready']()
+        return
     path = config['directory'] / 'ros-bridge.yaml'
     pending = path.with_suffix('.tmp')
-    pending.write_text(yaml.safe_dump(list(bridges.values())))
+    pending.write_text(data)
     pending.replace(path)

@@ -31,9 +31,11 @@ bash script/ci/ros_example.sh
 
 headless コンテナを起動し、`just run scene example/camera_bot.yaml` を実行します。別の端末でリポジトリのルートから次のブリッジを起動します。各 Jazzy クライアントでワークスペースの `install/setup.bash` を読み込み、`.env.local` のドメインと検出範囲を使用してください。
 
+同じホストの別コンテナで Jazzy クライアントを実行する場合も `--network host --ipc host --env-file .env.local` を指定します。ホスト IPC は信頼できるコンテナとのみ共有してください。
+
 ```bash
 docker build -t gazebo:bridge script/ci/ros
-docker run --rm --network host --env-file .env.local \
+docker run --rm --network host --ipc host --env-file .env.local \
   -v "$PWD/example/ros_gz_bridge:/bridge:ro" gazebo:bridge \
   ros2 run ros_gz_bridge parameter_bridge --ros-args -p config_file:=/bridge/camera_bot.yaml
 ```

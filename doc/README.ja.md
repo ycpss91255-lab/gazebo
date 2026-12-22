@@ -35,7 +35,6 @@ Gazebo Harmonic の開発コンテナは `ubuntu:24.04` をベースとし、ROS
 チェックアウトごとに `./script/checkout_identity.sh isolate` を実行し、イメージ名とプロジェクト名を設定します。このコマンドは、チェックアウト固有の `GZ_PARTITION` と `ROS_DOMAIN_ID`（1～101）、`ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST`、および Gazebo Transport のループバック設定 `GZ_IP=127.0.0.1` を `.env.local` に補います。自動割り当てでは `mujoco_ros_io` の既定のドメイン 73 を除外します。`just docker run` も起動時に不足する設定を補います。コンテナを起動した後で `just docker exec -t stream gz-up stream` を実行します。
 
 `gz-up stream` は SIGINT と SIGTERM を子プロセスに転送します。停止時に子プロセスが異常終了すると、ランチャーは非ゼロの終了コードを返します。
-`GZ_BRIDGE_CONFIG` を設定すると、ランチャーは停止シグナルを `parameter_bridge` に直接送り、正常に終了できるようにします。
 
 複数のインスタンスには `multi_run -p` を使い、インスタンスごとに別のチェックアウトと WebSocket・ビューアーポートを使用します。ホスト間で ROS 2 を使う場合は、シミュレーターの `.env.local` とクライアントに `ROS_AUTOMATIC_DISCOVERY_RANGE=SUBNET` と同じ `ROS_DOMAIN_ID` を設定します。ホスト間で Gazebo Transport のトピックも共有する場合は、同じ `GZ_PARTITION` を使い、各参加側の `GZ_IP` に自身の LAN の IPv4 アドレスを設定します。2 台のホスト間で探索するには、各ホストの `GZ_RELAY` に相手ホストの LAN の IPv4 アドレスを指定し、両方に `GZ_DISCOVERY_MSG_PORT=11317` と `GZ_DISCOVERY_SRV_PORT=11318` を設定します。リレーは LAN のマルチキャスト探索が不安定な場合に備え、専用の UDP ポートはこのセッションの探索トラフィックを既定のポートを使うプロセスから分離します。`.env.local` を変更した後はコンテナを作り直してください。
 
@@ -106,7 +105,6 @@ stream ステージをバックグラウンド起動すると、ビューアー�
 | `GZ_RUN` | `1` | `1` で実行開始、`0` で一時停止状態から起動 |
 | `GZ_VERBOSE` | `3` | Gazebo のログ詳細度、0〜4 |
 | `GZ_SIM_EXTRA_ARGS` | 未設定 | 空白で区切った `gz sim` の追加引数 |
-| `GZ_BRIDGE_CONFIG` | 未設定 | コンテナ内のブリッジ用 YAML ファイルのパス |
 | `GZ_WS_PORT` | `9002` | WebSocket ポート、先頭にゼロを付けず 1〜65535 |
 | `GZ_WS_PUBLICATION_HZ` | `120` | WebSocket の配信頻度の上限 |
 | `GZ_WS_MAX_CONNECTIONS` | `-1` | `-1` は無制限です。Harmonic はアイドル状態を含む確立済みの接続を数え、メッセージ受信時に上限を確認します。上限を超えると、送信元の接続をコード `1008`、理由 `max_connections` で切断します。上限が `1` の場合でも、新しいクライアントは接続して待機でき、既存のビューアーが次のメッセージを送信した際に切断されると、その後は新しいクライアントがメッセージを送受信できます。 |
@@ -120,9 +118,11 @@ stream ステージをバックグラウンド起動すると、ビューアー�
 
 ROS I/O は `ros-jazzy-ros-gz-bridge` を備えた別の `ros:jazzy` コンテナで実行します。`gazebo_ros_io` のリリースまでは、このリポジトリの `script/ci/ros` がブリッジを提供します。シミュレーション開始後、同じチェックアウトで次のコマンドを実行して時刻を配信します。コンテナはホストネットワークを共有し、`.env.local` からパーティションとドメインを読み込みます。Fast DDS は UDPv4 のみを使います。
 
+同じホストの別コンテナで Jazzy クライアントを実行する場合も `--network host --ipc host --env-file .env.local` を指定します。ホスト IPC は信頼できるコンテナとのみ共有してください。
+
 ```bash
 docker build -t gazebo:bridge script/ci/ros
-docker run --rm --network host --env-file .env.local \
+docker run --rm --network host --ipc host --env-file .env.local \
   -v "$PWD/example/ros_gz_bridge:/bridge:ro" gazebo:bridge \
   ros2 run ros_gz_bridge parameter_bridge --ros-args -p config_file:=/bridge/clock.yaml
 ```
@@ -140,7 +140,7 @@ docker run --rm --network host --env-file .env.local \
 シーンは SDF または YAML で指定します。YAML の `robot`、`objects`、
 `environment` を使い、位置はメートル、RPY は度で指定します。
 モデルは `MODEL_PATH` から検索し、センサーは SDF に定義します。
-`GZ_IO_PLUGIN=gz_devkit.ros_bridge:setup` はシーンの実行ディレクトリに `ros-bridge.yaml` を書き出します。そのディレクトリをブリッジに読み取り専用でマウントし、ファイルを `parameter_bridge` に渡します。`bash script/ci/ros_drive.sh` でカメラ、関節状態、速度指令をテストできます。
+`GZ_IO_PLUGIN=gz_devkit.ros_bridge:setup` はプラグインの `io_dir`（未指定時はシーンの実行ディレクトリ）に `ros-bridge.yaml` を書き出します。そのディレクトリをブリッジに読み取り専用でマウントし、ファイルを `parameter_bridge` に渡します。`bash script/ci/ros_drive.sh` でカメラ、関節状態、速度指令をテストできます。
 [ROS 2 Jazzy サンプル](../example/ros2/README.ja.md)
 
 `GZ_SCENE_STAGE` の既定値は `headless` です。リポジトリのディレクトリから

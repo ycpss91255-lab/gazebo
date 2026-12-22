@@ -35,7 +35,6 @@ Gazebo Harmonic 开发容器基于 `ubuntu:24.04`，不含 ROS。统一的资产
 先运行 `./script/checkout_identity.sh isolate`，为各工作副本设置独立的镜像与项目名称。命令也会将各工作副本专用的 `GZ_PARTITION`、`ROS_DOMAIN_ID`（1–101）、`ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST` 和 Gazebo Transport 的回环接口设置 `GZ_IP=127.0.0.1` 补入 `.env.local`。自动分配时会跳过 `mujoco_ros_io` 默认使用的域 73。启动容器时，`just docker run` 也会补入缺少的设置。接着通过 `just docker exec -t stream gz-up stream` 启动仿真。
 
 `gz-up stream` 会将 SIGINT 和 SIGTERM 转发给子进程。如果子进程在关闭时异常退出，启动程序会返回非零退出码。
-设置 `GZ_BRIDGE_CONFIG` 后，启动程序会直接将停止信号发送给 `parameter_bridge`，使其正常退出。
 
 多实例使用 `multi_run -p`，每个实例使用自己的工作副本与不同的 WebSocket 和查看器端口。若要启用跨主机 ROS 2，在仿真端的 `.env.local` 及客户端设置 `ROS_AUTOMATIC_DISCOVERY_RANGE=SUBNET`，并使用相同的 `ROS_DOMAIN_ID`。若也要跨主机共享 Gazebo Transport 话题，请使用相同的 `GZ_PARTITION`，并将各端的 `GZ_IP` 设为自己的局域网 IPv4 地址。两台主机相互发现时，请将各端的 `GZ_RELAY` 设置为对端的局域网 IPv4 地址，并在两端设置 `GZ_DISCOVERY_MSG_PORT=11317` 和 `GZ_DISCOVERY_SRV_PORT=11318`。中继用于应对局域网组播发现不稳定的情况，专用 UDP 端口可将此会话的发现流量与使用默认端口的进程隔开。修改 `.env.local` 后请重新创建容器。
 
@@ -106,7 +105,6 @@ GZ_WORLD=/opt/gazebo/example/worlds/pendulum.sdf
 | `GZ_RUN` | `1` | `1` 表示启动即运行，`0` 表示启动时暂停 |
 | `GZ_VERBOSE` | `3` | Gazebo 日志详细程度，0 至 4 |
 | `GZ_SIM_EXTRA_ARGS` | 未设置 | 以空白字符分隔的 `gz sim` 附加参数 |
-| `GZ_BRIDGE_CONFIG` | 未设置 | 容器中的桥接 YAML 路径 |
 | `GZ_WS_PORT` | `9002` | WebSocket 端口，1–65535，开头不能为零 |
 | `GZ_WS_PUBLICATION_HZ` | `120` | WebSocket 发布频率上限 |
 | `GZ_WS_MAX_CONNECTIONS` | `-1` | `-1` 表示无限制。Harmonic 会计入所有已建立的连接，包括空闲连接，并在收到消息时检查上限。超过上限时，会关闭发送该消息的连接，关闭代码为 `1008`，原因为 `max_connections`。上限为 `1` 时，新客户端可以先连接并保持空闲，现有查看器下次发送消息时可能被断开，之后新客户端即可收发消息。 |
@@ -120,9 +118,11 @@ GZ_WORLD=/opt/gazebo/example/worlds/pendulum.sdf
 
 ROS I/O 由独立的 `ros:jazzy` 容器执行，使用 `ros-jazzy-ros-gz-bridge`。在 `gazebo_ros_io` 发布前，本仓库的 `script/ci/ros` 提供桥接容器。仿真开始后，从同一工作副本执行以下命令以桥接时钟。容器共享主机网络，从 `.env.local` 读取分区和域，Fast DDS 仅使用 UDPv4。
 
+若在同一主机的另一个容器中运行 Jazzy 客户端，也请使用 `--network host --ipc host --env-file .env.local`。仅与可信的容器共享主机 IPC。
+
 ```bash
 docker build -t gazebo:bridge script/ci/ros
-docker run --rm --network host --env-file .env.local \
+docker run --rm --network host --ipc host --env-file .env.local \
   -v "$PWD/example/ros_gz_bridge:/bridge:ro" gazebo:bridge \
   ros2 run ros_gz_bridge parameter_bridge --ros-args -p config_file:=/bridge/clock.yaml
 ```
@@ -139,7 +139,7 @@ docker run --rm --network host --env-file .env.local \
 场景可使用 SDF 或 YAML。YAML 支持 `robot`、`objects` 和
 `environment`。位置使用米，RPY 使用度，物体支持 `count`、
 `spacing` 和 `mobility`。通过 `MODEL_PATH` 查找模型，传感器在 SDF 中定义。
-`GZ_IO_PLUGIN=gz_devkit.ros_bridge:setup` 会在场景运行目录写入 `ros-bridge.yaml`。请将该目录以只读方式挂载到桥接容器，并将文件传给 `parameter_bridge`。运行 `bash script/ci/ros_drive.sh` 可测试相机、关节状态和速度指令。
+`GZ_IO_PLUGIN=gz_devkit.ros_bridge:setup` 会优先在插件的 `io_dir` 写入配置，若未提供则在场景运行目录写入 `ros-bridge.yaml`。请将该目录以只读方式挂载到桥接容器，并将文件传给 `parameter_bridge`。运行 `bash script/ci/ros_drive.sh` 可测试相机、关节状态和速度指令。
 [ROS 2 Jazzy 示例](../example/ros2/README.zh-CN.md)
 
 `GZ_SCENE_STAGE` 默认为 `headless`。请从仓库目录运行场景命令，

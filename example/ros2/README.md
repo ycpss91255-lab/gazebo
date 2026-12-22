@@ -31,9 +31,11 @@ bash script/ci/ros_example.sh
 
 Start `just run scene example/camera_bot.yaml` with the headless container running. In another terminal at the repository root, start the bridge below. In each Jazzy client terminal, source the built workspace’s `install/setup.bash` and use the domain and discovery range from `.env.local`.
 
+For a Jazzy client in another container on this host, use `--network host --ipc host --env-file .env.local` there too. Only share host IPC with trusted containers.
+
 ```bash
 docker build -t gazebo:bridge script/ci/ros
-docker run --rm --network host --env-file .env.local \
+docker run --rm --network host --ipc host --env-file .env.local \
   -v "$PWD/example/ros_gz_bridge:/bridge:ro" gazebo:bridge \
   ros2 run ros_gz_bridge parameter_bridge --ros-args -p config_file:=/bridge/camera_bot.yaml
 ```

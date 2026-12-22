@@ -37,3 +37,29 @@ def test_jazzy_sidecar_disables_shared_memory():
     assert profile.findtext('.//{*}transport_descriptor/{*}type') == 'UDPv4'
     assert profile.findtext('.//{*}userTransports/{*}transport_id') == profile.findtext(
         './/{*}transport_descriptor/{*}transport_id')
+
+
+def test_ros_isolation_publishers_share_host_ipc():
+    script = (ROOT / 'script/ci/ros_isolation.sh').read_text()
+    publisher = script.split('docker run ', 1)[1].split('ros2 topic pub', 1)[0]
+    assert '--ipc host' in publisher
+
+
+def test_sidecar_instructions():
+    guides = [ROOT / 'README.md', *(ROOT / 'doc').glob('README.*.md'),
+              *(ROOT / 'example/ros2').glob('README*.md')]
+    for guide in guides:
+        text = guide.read_text()
+        assert 'GZ_BRIDGE_CONFIG' not in text, guide
+        assert 'docker run --rm --network host --ipc host' in text, guide
+
+
+def test_bridge_publishes_io_file_before_ready(tmp_path):
+    from gz_devkit.ros_bridge import setup
+
+    events = []
+    setup('world', 'robot', dict(
+        directory=tmp_path, sensors=[], io_dir=tmp_path / 'io',
+        write_io_file=lambda name, data: events.append((name, data)),
+        mark_ready=lambda: events.append('ready')))
+    assert events == [('ros-bridge.yaml', '[]\n'), 'ready']

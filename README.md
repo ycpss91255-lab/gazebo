@@ -56,7 +56,6 @@ checkouts. Rebuild the stage image and recreate containers created before this c
 | Serve the simulation over WebSocket | `just docker build -t stream` | `just docker run -t stream -d` | `just docker exec -t stream gz-up stream` |
 
 `gz-up stream` forwards SIGINT and SIGTERM to its children and returns a non-zero exit status if a child fails during shutdown.
-When `GZ_BRIDGE_CONFIG` is set, the launcher sends the stop signal directly to `parameter_bridge` so it can shut down cleanly.
 
 Compose mounts the ROS workspace at `~/work` and the repository’s examples at
 `/opt/gazebo/example`. To run the pendulum,
@@ -175,7 +174,6 @@ host YAML for the WebSocket port, auth key, publication rate and physics engine.
 | `GZ_VERBOSE` | `3` | Gazebo verbosity from 0 to 4 |
 | `GZ_PHYSICS_ENGINE` | Unset | Physics engine, such as `dart` or `bullet-featherstone` |
 | `GZ_SIM_EXTRA_ARGS` | Unset | Whitespace-separated arguments for `gz sim` |
-| `GZ_BRIDGE_CONFIG` | Unset | Bridge YAML path inside the container |
 | `GZ_WS_PORT` | `9002` | WebSocket port, 1–65535 without leading zeros |
 | `GZ_WS_PUBLICATION_HZ` | `120` | Maximum WebSocket publication rate |
 | `GZ_WS_MAX_CONNECTIONS` | `-1` | `-1` is unlimited. Harmonic counts established sockets, including idle ones, and checks the limit on message receipt. If over the limit, it closes the sending client with code `1008` and reason `max_connections`. With a limit of `1`, an idle newcomer can connect, cause the existing viewer to be closed on its next message, and then exchange messages itself. |
@@ -189,9 +187,11 @@ host YAML for the WebSocket port, auth key, publication rate and physics engine.
 
 ROS I/O runs in a separate `ros:jazzy` container with `ros-jazzy-ros-gz-bridge`. Until `gazebo_ros_io` ships, this repository provides the sidecar in `script/ci/ros`. With the simulation running, use the same checkout and host network to bridge the clock. The sidecar reads the checkout’s partition and domain from `.env.local` and uses UDPv4 for Fast DDS.
 
+For a Jazzy client in another container on this host, use `--network host --ipc host --env-file .env.local` there too. Only share host IPC with trusted containers.
+
 ```bash
 docker build -t gazebo:bridge script/ci/ros
-docker run --rm --network host --env-file .env.local \
+docker run --rm --network host --ipc host --env-file .env.local \
   -v "$PWD/example/ros_gz_bridge:/bridge:ro" gazebo:bridge \
   ros2 run ros_gz_bridge parameter_bridge --ros-args -p config_file:=/bridge/clock.yaml
 ```
@@ -224,7 +224,7 @@ request a specific engine. Gazebo validates the library it loads at boot.
 Both `gz-up` and the scene driver exit with an error when verification fails.
 Explicit engine selection enables Gazebo debug logging during startup.
 
-The `GZ_IO_PLUGIN=gz_devkit.ros_bridge:setup` plugin writes `ros-bridge.yaml` in the scene run directory. Mount that directory read-only in the sidecar and pass the file to `parameter_bridge`. Run `bash script/ci/ros_drive.sh` for a complete camera, joint state and velocity example. Custom plugins receive `(world_name, model_name, config)` before unpause and may return a cleanup function.
+The `GZ_IO_PLUGIN=gz_devkit.ros_bridge:setup` plugin writes `ros-bridge.yaml` in the plugin’s `io_dir` when available, otherwise in the scene run directory. Mount that directory read-only in the sidecar and pass the file to `parameter_bridge`. Run `bash script/ci/ros_drive.sh` for a complete camera, joint state and velocity example. Custom plugins receive `(world_name, model_name, config)` before unpause and may return a cleanup function.
 [ROS 2 examples](example/ros2/README.md)
 
 For `GZ_SCENE_STAGE=stream just run scene example/warehouse_pushback.yaml`, run the bridge command above with `camera_bot.yaml` in place of `clock.yaml`. Publish from a Jazzy terminal in the same domain.
