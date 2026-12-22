@@ -28,8 +28,7 @@ development container alone does not call the hook.
    numeric user ID in both containers so the sidecar can read private files.
 
 `GZ_IO_PLUGIN` accepts `module:function`, including dotted module names.
-An empty or unset value disables the hook and leaves the existing
-`GZ_BRIDGE_CONFIG` fallback available. Optional `GZ_IO_PLUGIN_PATH` lists
+An empty or unset value disables the hook. Optional `GZ_IO_PLUGIN_PATH` lists
 trusted container directories separated by colons. The driver prepends
 them to Python's import path in listed order before import. An invalid
 entry, import failure, missing callable, directory creation failure, plugin
@@ -110,6 +109,20 @@ the marker before plugin cleanup and deletes helper-written files even if
 cleanup raises. Direct writes bypass this tracking. After a hard kill,
 discard old output before starting a sidecar for another run.
 
+## Versioning
+
+Adding a sensor `kind` or an optional `config` key leaves `api_version` at 1.
+Plugins must warn and skip each unknown kind, then continue processing the
+remaining entries. Even a familiar message type can have a new meaning.
+The reference ROS bridge writes the warning to stderr. It silently skips
+four known kinds it does not bridge (`camera_info`, `joint_command`, `clock`
+and `tf`).
+
+Only incompatible changes require an `api_version` bump. Examples include
+removing or renaming a `config` key or `Sensor` field, changing a field's
+type or meaning, or redefining an existing kind. Changing the once-per-run
+call, cleanup order or contents of the `ready` marker also requires a bump.
+
 ## Sensor fields
 
 `name` is the sensor name, model name for joint states and drive commands,
@@ -119,6 +132,8 @@ topic. `message` omits the `gz.msgs.` prefix. `frame` uses the declared
 update rate in Hz as a float (0 for no limit). Camera info inherits both
 fields. Both are `None` for non-sensor endpoints. `mode` is `None` except
 on joint commands.
+
+API v1 currently emits these kinds.
 
 | kind | message | Direction |
 | --- | --- | --- |
@@ -137,7 +152,7 @@ PosePublisher uses `topic` (default `/model/M/pose`), plus the same
 topic with `_static` appended when `static_publisher` is enabled.
 It emits Pose unless `use_pose_vector_msg` selects Pose_V.
 
-The last four kinds follow all original entries. Ignore unknown kinds.
+The last four kinds follow all original entries.
 Camera info uses `camera/camera_info_topic` or replaces the image topic's
 last component with `camera_info`.
 

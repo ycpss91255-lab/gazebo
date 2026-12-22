@@ -150,9 +150,9 @@ def test_frozen_gate_requires_the_motion_assertion(tmp_path, status, output, acc
     assert (result.returncode == 0) == accepted
 
 
-def test_headless_gate_supplies_joint_state_type():
+def test_sidecar_gate_supplies_joint_state_type():
     # A fresh ROS CLI node can start before its DDS graph discovers the bridge.
-    script = (ROOT / 'script/ci/headless_smoke.sh').read_text()
+    script = (ROOT / 'script/ci/ros_drive.sh').read_text()
     assert 'ros2 topic echo /joint_states sensor_msgs/msg/JointState --once' in script
 
 

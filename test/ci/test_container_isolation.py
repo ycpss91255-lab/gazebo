@@ -357,7 +357,7 @@ def test_gz_up_rejects_missing_network_identity(tmp_path):
     assert 'ROS_DOMAIN_ID' in run.stderr
 
 
-@pytest.mark.parametrize('script', ['network_isolation.sh', 'scene_recipe_smoke.sh'])
+@pytest.mark.parametrize('script', ['network_isolation.sh', 'ros_isolation.sh', 'scene_recipe_smoke.sh'])
 def test_integration_cleanup_releases_only_its_reservations(tmp_path, domain_reservations, script):
     scratch = tmp_path / 'scratch'
     owned = scratch / 'checkout'
@@ -378,7 +378,7 @@ def test_integration_cleanup_releases_only_its_reservations(tmp_path, domain_res
         stub.chmod(0o755)
 
     env = dict(os.environ, PATH=f'{tmp_path}:{os.environ["PATH"]}',
-               TEST_SCRATCH=str(scratch), GZ_HEADLESS_IMAGE='stub-sim')
+               TEST_SCRATCH=str(scratch), GZ_HEADLESS_IMAGE='stub-sim', GZ_BRIDGE_IMAGE='stub-ros')
     run = subprocess.run(['bash', f'script/ci/{script}'], env=env,
                          capture_output=True, text=True, timeout=30)
     assert run.returncode == 97, run.stdout + run.stderr
@@ -460,3 +460,16 @@ def test_random_ci_domain_never_returns_excluded():
 @pytest.mark.parametrize('script', sorted(Path('script/ci').glob('*.sh')), ids=lambda path: path.name)
 def test_ci_scripts_draw_domains_through_exclusion(script):
     assert 'RANDOM % 102' not in script.read_text()
+
+
+def test_gz_up_rejects_retired_bridge_config(tmp_path):
+    env = dict(os.environ, ROS_DOMAIN_ID='12', ROS_AUTOMATIC_DISCOVERY_RANGE='LOCALHOST',
+               GZ_PARTITION='retired-bridge', GZ_BRIDGE_CONFIG='/config/bridge.yaml')
+    gz = tmp_path / 'gz'
+    gz.write_text('#!/bin/sh\nexit 97\n')
+    gz.chmod(0o755)
+    env['PATH'] = f'{tmp_path}:{os.environ["PATH"]}'
+    run = subprocess.run(['bash', 'script/gz-up.sh', 'headless'], env=env,
+                         capture_output=True, text=True, timeout=30)
+    assert run.returncode not in (0, 97)
+    assert 'GZ_BRIDGE_CONFIG' in run.stderr and 'GZ_IO_PLUGIN' in run.stderr

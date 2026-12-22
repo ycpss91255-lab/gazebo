@@ -4,7 +4,7 @@
 
 **[English](../README.md)** | **[繁體中文](README.zh-TW.md)** | **[简体中文](README.zh-CN.md)** | **[日本語](README.ja.md)**
 
-以 `osrf/ros:jazzy-desktop-full` 為基礎的 ROS 2 Jazzy 與 Gazebo Harmonic 開發容器。統一的資產轉換層提供 Gazebo 使用的 SDF、URDF 與網格。本儲存庫使用放在 `models/` 的轉換結果，並透過 `GZ_SIM_RESOURCE_PATH` 解析路徑。
+Gazebo Harmonic 開發容器以 `ubuntu:24.04` 為基礎，不含 ROS。統一的資產轉換層提供 Gazebo 使用的 SDF、URDF 與網格。本儲存庫使用放在 `models/` 的轉換結果，並透過 `GZ_SIM_RESOURCE_PATH` 解析路徑。
 
 系統分成模擬與檢視兩層。本儲存庫執行模擬，由 `stream` 階段提供 WebSocket 通訊協定。靜態的 `gazebo_web_viewer` 在瀏覽器中繪製場景，檢視器容器不需要 GPU。
 
@@ -12,12 +12,12 @@
 
 ## 與官方映像的差異
 
-`osrf/ros:jazzy-desktop-full` 提供 ROS 2 Jazzy 與 Gazebo Harmonic 的 vendor 函式庫。本專案的 [Dockerfile](../Dockerfile) 加入下列功能。
+[Dockerfile](../Dockerfile) 從 `packages.osrfoundation.org` 安裝固定版本的 Harmonic 套件。主機與模擬器都不需要安裝 ROS。
 
 | 項目 | 本專案的變更 |
 |---|---|
 | 啟動 | 加入 `gz-up`。`gui`、`headless` 與 `stream` 階段啟動後會等待指令。Compose 只為 `gui` 啟用 X11。 |
-| 模擬與串流 | 安裝 `ros-jazzy-ros-gz` 與 `ros-jazzy-gz-launch-vendor`，並提供串流階段使用的 WebSocket 啟動範本。 |
+| 模擬與串流 | 安裝 `gz-harmonic` + `gz-launch7-cli`，並提供串流階段使用的 WebSocket 啟動範本。 |
 | 開發 | 建立 UID/GID 與主機一致的非 root 帳號。`test` 服務另含 pytest、Bats、ShellCheck 與 Hadolint。 |
 
 <a name="prerequisites"></a>
@@ -35,7 +35,6 @@
 先執行 `./script/checkout_identity.sh isolate`，為各工作副本設定獨立的映像與專案名稱。指令也會將各工作副本專用的 `GZ_PARTITION`、`ROS_DOMAIN_ID`（1–101）、`ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST` 和 Gazebo Transport 的回送介面設定 `GZ_IP=127.0.0.1` 補入 `.env.local`。自動分配時會略過 `mujoco_ros_io` 預設使用的域 73。啟動容器時，`just docker run` 也會補入缺少的設定。接著透過 `just docker exec -t stream gz-up stream` 啟動模擬。
 
 `gz-up stream` 會將 SIGINT 和 SIGTERM 轉送至子行程。若子行程在關閉時異常結束，啟動程式會回傳非零結束碼。
-設定 `GZ_BRIDGE_CONFIG` 後，啟動程式會直接將停止訊號送給 `parameter_bridge`，讓它正常結束。
 
 在 WSL 上，請設定 `GALLIUM_DRIVER=d3d12`，並將 WSL 函式庫目錄加入 `LD_LIBRARY_PATH`。映像檔中的 `gz sim` 會自動預先載入 `libd3d12core.so`，讓相機在關閉期間仍能使用該函式庫。透過 `gz-up`、`docker exec` 或 `--entrypoint bash` 啟動時也適用。
 
@@ -108,7 +107,6 @@ GZ_WORLD=/opt/gazebo/example/worlds/pendulum.sdf
 | `GZ_RUN` | `1` | `1` 啟動即執行，`0` 啟動時暫停 |
 | `GZ_VERBOSE` | `3` | Gazebo 日誌詳細程度，0 至 4 |
 | `GZ_SIM_EXTRA_ARGS` | 未設定 | 以空白分隔的 `gz sim` 額外參數 |
-| `GZ_BRIDGE_CONFIG` | 未設定 | 容器內的橋接 YAML 路徑 |
 | `GZ_WS_PORT` | `9002` | WebSocket 連接埠，1–65535，開頭不可為零 |
 | `GZ_WS_PUBLICATION_HZ` | `120` | WebSocket 發布頻率上限 |
 | `GZ_WS_MAX_CONNECTIONS` | `-1` | `-1` 表示無上限。Harmonic 會計入所有已建立的連線，包含閒置連線，並在收到訊息時檢查上限。超過上限時，會關閉傳送該訊息的連線，關閉代碼為 `1008`，原因為 `max_connections`。上限為 `1` 時，新客戶端可先連線並保持閒置，既有檢視器下次傳送訊息時可能遭斷線，之後新客戶端即可收發訊息。 |
@@ -120,10 +118,15 @@ GZ_WORLD=/opt/gazebo/example/worlds/pendulum.sdf
 
 ### ROS 橋接
 
-在 `.env.local` 加入 `GZ_BRIDGE_CONFIG=/opt/gazebo/example/ros_gz_bridge/clock.yaml`，可隨 Gazebo 啟動 `ros_gz_bridge parameter_bridge`，將模擬時間傳給 ROS。世界執行時，在已載入 ROS 環境的終端機確認。
+ROS I/O 由獨立的 `ros:jazzy` 容器執行，使用 `ros-jazzy-ros-gz-bridge`。在 `gazebo_ros_io` 發布前，本儲存庫的 `script/ci/ros` 提供橋接容器。模擬開始後，從同一份工作副本執行下列指令以橋接時鐘。容器共用主機網路，從 `.env.local` 讀取分區和網域，Fast DDS 僅使用 UDPv4。
+
+若在同一主機的另一個容器執行 Jazzy 用戶端，也請使用 `--network host --ipc host --env-file .env.local`。僅與可信任的容器共用主機 IPC。
 
 ```bash
-ros2 topic echo /clock --once
+docker build -t gazebo:bridge script/ci/ros
+docker run --rm --network host --ipc host --env-file .env.local \
+  -v "$PWD/example/ros_gz_bridge:/bridge:ro" gazebo:bridge \
+  ros2 run ros_gz_bridge parameter_bridge --ros-args -p config_file:=/bridge/clock.yaml
 ```
 
 <a name="driver"></a>
@@ -138,8 +141,8 @@ ros2 topic echo /clock --once
 場景可使用 SDF 或 YAML。YAML 支援 `robot`、`objects` 和
 `environment`。位置使用公尺、RPY 使用度，物件支援 `count`、
 `spacing` 與 `mobility`。透過 `MODEL_PATH` 尋找模型，感測器定義在 SDF。
-啟動容器前在 `.env.local` 設定 `GZ_IO_PLUGIN=gz_devkit.ros_bridge:setup`
-即可橋接相機、速度命令與關節狀態。[ROS 2 Jazzy 範例](../example/ros2/README.zh-TW.md)
+`GZ_IO_PLUGIN=gz_devkit.ros_bridge:setup` 會在外掛的 `io_dir` 寫入 `ros-bridge.yaml`。請將該目錄以唯讀方式掛載到橋接容器，並將檔案傳給 `parameter_bridge`。執行 `bash script/ci/ros_drive.sh` 可測試相機、關節狀態與速度命令。
+[ROS 2 Jazzy 範例](../example/ros2/README.zh-TW.md)
 
 預設的 `GZ_SCENE_STAGE` 是 `headless`。請從儲存庫目錄執行場景指令，
 儲存庫可位於工作區根目錄或 `<workspace>/src/gazebo`。
@@ -161,6 +164,20 @@ ros2 topic echo /clock --once
 外掛失敗時會停止執行。掛載與清理方式請見 [I/O 介面規格](io-plugin.md)。
 每次執行只呼叫一次外掛。請用發行說明中的摘要鎖定 headless 映像版本。
 可掛載 Python 目錄或將其複製到衍生映像中。請用 `write_io_file` 寫入 TF 等主題的設定檔，最後呼叫 `mark_ready()`。
+
+<a name="io-versioning"></a>
+
+#### 版本規則
+
+新增感測器 `kind` 或選用的 `config` 鍵時，`api_version` 仍為 1。
+外掛遇到未知的 `kind` 時，必須發出警告，跳過該項目並繼續執行。
+只有不相容的變更才會提高版本號，例如移除或重新命名 `config` 鍵或 `Sensor` 欄位、
+變更欄位的型別或含義、重新定義既有的 `kind`，或變更每次執行呼叫一次的規則、
+清理順序或 `ready` 標記的內容。
+
+v1 目前的種類為
+`rgb`、`depth`、`lidar_2d`、`lidar_3d`、`imu`、`joint_state`、`cmd_vel`、
+`camera_info`、`joint_command`、`clock`、`tf`。
 
 <a name="stopping-a-driver"></a>
 
@@ -249,8 +266,7 @@ CI 會掃描 `.base` 以外由 Git 追蹤的文字檔，檢查組織密鑰
 **Bot: Gazebo Upstream Versions** 工作流程於每週一 05:17 UTC 執行。
 它比對 Docker Hub 的 `osrf/ros:jazzy-desktop-full` 及其變體標籤摘要、
 OSRF Noble amd64 的 `gz-harmonic` 與 `libgz-sim8` 候選版本，以及
-ROS Noble amd64 的 `ros-jazzy-ros-gz` 候選版本。Dockerfile 使用 ROS vendor 函式庫，
-OSRF 套件提供上游比對資料。
+ROS Noble amd64 的 `ros-jazzy-ros-gz` 候選版本。模擬器使用 OSRF 套件，ROS vendor 版本僅供比對。
 
 機器人維護一筆追蹤議題，並在上游版本重新一致時關閉議題。
 審查變更後，請更新
