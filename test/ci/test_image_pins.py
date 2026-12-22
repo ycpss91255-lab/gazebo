@@ -141,3 +141,19 @@ def test_rejects_docker_hub_gazebo_image(tmp_path, path, line):
     target.write_text(line)
     result = check(tmp_path)
     assert result.returncode == 1 and "gazebo:" in result.stderr, result.stderr
+
+
+def test_jazzy_snapshot_install():
+    baseline = json.loads((ROOT / BASELINE).read_text())
+    assert "ros_apt_snapshot" in baseline
+    date = baseline["ros_apt_snapshot"]["jazzy"]
+    dockerfile = (ROOT / "script/ci/ros/Dockerfile").read_text()
+    assert f"ARG ROS_APT_SNAPSHOT={date}" in dockerfile
+    for text in (dockerfile, (ROOT / "script/ci/ros_example.sh").read_text()):
+        assert "packages.ros.org" not in text
+        assert "bash /install-jazzy.sh" in text
+        assert "apt-get update" not in text
+    install = (ROOT / "script/ci/ros/install-jazzy.sh").read_text()
+    assert "packages.ros.org" not in install
+    assert install.index("snapshots.ros.org/jazzy/$ROS_APT_SNAPSHOT/ubuntu") < install.index("apt-get update")
+    assert install.index("apt-get install") < install.index("apt-get check")

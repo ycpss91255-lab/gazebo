@@ -18,7 +18,7 @@ and owns the WebSocket protocol in the `stream` stage. The static
 
 The [Dockerfile](Dockerfile) installs pinned Harmonic packages from `packages.osrfoundation.org`. Neither the host nor the simulator needs ROS.
 
-Default external images use tag and digest pairs from `config/upstream-versions.json`. The weekly bot proposes digest updates by pull request. OSRF may remove older packages from its index. If apt reports a missing version, check the Noble index and review the Dockerfile pins and `config/gazebo/harmonic.lock` together before rebuilding. The build stops without substituting newer packages.
+Default external images use tag and digest pairs from `config/upstream-versions.json`. The weekly bot proposes digest updates by pull request. The bot pairs each `ros:jazzy` digest with a signed apt snapshot matching all installed Jazzy packages. The sidecar and ROS example check versions before and after installation. OSRF may remove older packages from its index. If apt reports a missing version, check the Noble index and review the Dockerfile pins and `config/gazebo/harmonic.lock` together before rebuilding. The build stops without substituting newer packages.
 
 | Area | Repository changes |
 |---|---|
