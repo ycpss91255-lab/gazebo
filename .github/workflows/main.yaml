@@ -16,6 +16,8 @@ jobs:
     permissions:
       contents: read
     outputs:
+      BASE_IMAGE: ${{ steps.pins.outputs.BASE_IMAGE }}
+      TEST_TOOLS_IMAGE: ${{ steps.pins.outputs.TEST_TOOLS_IMAGE }}
       bats: ${{ steps.scope.outputs.bats }}
       stream_smoke: ${{ steps.scope.outputs.stream_smoke }}
       unit: ${{ steps.scope.outputs.unit }}
@@ -29,6 +31,9 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      - name: Check image digests
+        id: pins
+        run: python3 script/ci/image_pins.py >> "$GITHUB_OUTPUT"
       - name: Select scope groups
         id: scope
         env:
@@ -61,6 +66,7 @@ jobs:
     uses: ycpss91255-lab/base/.github/workflows/build-worker.yaml@v0.43.0-rc9
     with:
       image_name: gazebo
+      build_args: TEST_TOOLS_IMAGE=${{ needs.changes.outputs.TEST_TOOLS_IMAGE }}
       extra_stages: gui,headless,stream
       merge_group_same_repo: 'true'
 
@@ -164,7 +170,7 @@ jobs:
           persist-credentials: false
       - name: Check upstream Ubuntu image accounts
         env:
-          BASE_IMAGE: ubuntu:24.04
+          BASE_IMAGE: ${{ needs.changes.outputs.BASE_IMAGE }}
         run: |
           docker run --rm --entrypoint /bin/sh "$BASE_IMAGE" -eux -c '
             test "$(id -u):$(id -g)" = 0:0

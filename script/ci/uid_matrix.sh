@@ -60,12 +60,12 @@ probe=$(cat <<'PROBE'
 PROBE
 )
 
-base_image=${BASE_IMAGE:-ubuntu:24.04}
+base_image=${BASE_IMAGE:-ubuntu:24.04@sha256:541f4bc68ba6724c7bbf055e3f8e9fd1be134f690a5521a22e7904249ed82f09}
 docker_cmd pull "$base_image"
 docker_cmd run --rm --label "owner=$label" --entrypoint /bin/bash "$base_image" -euc '
   if account=$(getent passwd 1000); then
     printf "Base UID 1000: %s\n" "${account%%:*}"
-  elif [[ "$1" == ubuntu:24.04 ]]; then
+  elif [[ "$1" == ubuntu:24.04@sha256:541f4bc68ba6724c7bbf055e3f8e9fd1be134f690a5521a22e7904249ed82f09 ]]; then
     echo "Expected the default base to ship an account at UID 1000" >&2
     exit 1
   else

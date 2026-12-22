@@ -7,7 +7,7 @@ sys.path.insert(0, str(ROOT / "framework"))
 
 def test_native_harmonic_image():
     dockerfile = (ROOT / 'Dockerfile').read_text()
-    assert 'ARG BASE_IMAGE="ubuntu:24.04"' in dockerfile
+    assert 'ARG BASE_IMAGE="ubuntu:24.04@sha256:' in dockerfile
     assert 'gz-harmonic=' in dockerfile
     assert 'libgz-sim8=' in dockerfile
     for script in ('run_scene', 'gz-up', 'ci/gui_runtime', 'ci/stream_smoke'):

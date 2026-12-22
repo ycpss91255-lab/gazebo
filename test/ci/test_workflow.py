@@ -168,7 +168,9 @@ def test_headless_ci_checks_default_base_image_accounts(workflow):
     )
     steps = workflow['jobs']['headless-smoke']['steps']
     probes = [step for step in steps if step.get('name') == 'Check upstream Ubuntu image accounts']
-    assert [step['env']['BASE_IMAGE'] for step in probes] == [default_image]
+    assert [step['env']['BASE_IMAGE'] for step in probes] == ['${{ needs.changes.outputs.BASE_IMAGE }}']
+    output = subprocess.check_output(['python3', 'script/ci/image_pins.py'], text=True)
+    assert f'BASE_IMAGE={default_image}' in output.splitlines()
 
 
 def test_sim_pr_smoke(workflow):

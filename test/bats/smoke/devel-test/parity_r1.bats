@@ -7,6 +7,9 @@ setup() {
   printf '%s\n' 'USER_NAME=tester' 'IMAGE_NAME=gazebo' 'DOCKER_HUB_USER=local' \
     'PROJECT_NAME=local-gazebo-demo' "WS_PATH=$FILE_PATH" > "$FILE_PATH/.env.generated"
   export POST_RUN_DRYRUN=1
+  viewer_ref=$(python3 -c 'import json, sys
+images = json.load(open(sys.argv[1]))["images"]
+print(next(f"{tag}@{digest}" for tag, digest in images.items() if "/gazebo_web_viewer:" in tag))' "$repo/config/upstream-versions.json")
 }
 
 teardown() {
@@ -19,7 +22,7 @@ teardown() {
 @test "detached stream runs the pinned viewer and stop removes the same name" {
   run bash "$repo/script/hooks/post/run.sh" -t stream -d
   [ "$status" -eq 0 ]
-  grep -Fx 'docker pull ghcr.io/ycpss91255-lab/gazebo_web_viewer:0.1.0-rc2' <<< "$output"
+  grep -Fx "docker pull $viewer_ref" <<< "$output"
   [[ "$output" == *'--name tester-gazebo-viewer-demo'* ]]
   [[ "$output" == *'--network=host'* ]]
   [[ "$output" == *'GZ_WS_HOST=127.0.0.1'* && "$output" == *'GZ_WS_PORT=9002'* ]]
@@ -182,7 +185,7 @@ DOCKER
 
   run bash "$repo/script/hooks/post/run.sh" -t stream -d
   [ "$status" -eq 0 ]
-  grep -Fx 'pull ghcr.io/ycpss91255-lab/gazebo_web_viewer:0.1.0-rc2' "$DOCKER_CALLS"
+  grep -Fx "pull $viewer_ref" "$DOCKER_CALLS"
   grep -Fx "cp $FILE_PATH/config/host.yaml stream-id:/etc/host.yaml" "$DOCKER_CALLS"
   grep -F -- "run --rm -d --network=host --name tester-gazebo-viewer-demo" "$DOCKER_CALLS"
   grep -F -- "-v $FILE_PATH/config/host.yaml:/etc/host.yaml:ro -e GZ_WS_HOST=192.0.2.10 -e GZ_WS_PORT=19003 -e GZ_WS_AUTH_KEY=live-test -e SERVE_PORT=15173" "$DOCKER_CALLS"
@@ -224,7 +227,7 @@ DOCKER
     bash "$repo/script/hooks/post/run.sh" -t stream -d
   [ "$status" -ne 0 ]
   [[ "$output" == *'registry unavailable'* ]]
-  [[ "$output" == *GZ_VIEWER_IMAGE* && "$output" == *'ghcr.io/ycpss91255-lab/gazebo_web_viewer:0.1.0-rc2'* ]]
+  [[ "$output" == *GZ_VIEWER_IMAGE* && "$output" == *"$viewer_ref"* ]]
   grep -Fx 'rm -f stream-id' "$DOCKER_CALLS"
   [[ "$output" != *'unexpected docker call'* ]]
 }
@@ -265,7 +268,7 @@ TOML
 
 @test "visual CI fails before recording when the pinned viewer tag is missing" {
   local ci="$BATS_TEST_TMPDIR/visual-repo/script/ci"
-  local missing='ghcr.io/ycpss91255-lab/gazebo_web_viewer:0.1.0-rc2'
+  local missing="$viewer_ref"
   mkdir -p "$ci" "$FILE_PATH/bin"
   cp "$repo/script/ci/stream_visual_e2e.sh" "$ci/stream_visual_e2e.sh"
   cat > "$FILE_PATH/bin/docker" <<'DOCKER'

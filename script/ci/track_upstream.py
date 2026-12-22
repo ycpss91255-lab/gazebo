@@ -9,6 +9,8 @@ from pathlib import Path
 from urllib.parse import urlencode, urlparse
 from urllib.request import urlopen
 
+import image_pins
+
 
 ROOT = Path(__file__).resolve().parents[2]
 BASELINE = ROOT / "config/upstream-versions.json"
@@ -21,7 +23,7 @@ APT_INDEXES = {
 ISSUE_TITLE = "Track ROS Jazzy and Gazebo Harmonic upstream updates"
 MARKER = "<!-- gazebo-upstream-versions -->"
 MATCH_MESSAGE = "Upstream versions match the Dockerfile pins and reviewed baseline."
-DIGEST = r"sha256:[0-9a-f]{64}"
+DIGEST = image_pins.DIGEST
 VERSION = r"[0-9][a-zA-Z0-9.+:~\-]*"
 
 
@@ -86,6 +88,32 @@ def apt_versions(index, packages):
             for name, versions in candidates.items()}
 
 
+def inspect_image(name):
+    output = command("docker", "buildx", "imagetools", "inspect", name)
+    match = re.search(rf"^Digest:\s+({DIGEST})$", output, re.M)
+    if not match:
+        raise ValueError(f"Missing registry digest for {name}")
+    return match[1]
+
+
+def update_images(root, images):
+    path = root / image_pins.BASELINE
+    baseline = json.loads(path.read_text())
+    old = baseline["images"]
+    if old.keys() != images.keys() or any(not re.fullmatch(DIGEST, d) for d in images.values()):
+        raise ValueError("Invalid registry update")
+    image_pins.check(root)
+    for source in image_pins.sources(root):
+        original = updated = source.read_text()
+        for tag, digest in images.items():
+            updated = updated.replace(f"{tag}@{old[tag]}", f"{tag}@{digest}")
+        if updated != original:
+            source.write_text(updated)
+    baseline["images"] = images
+    path.write_text(json.dumps(baseline, indent=2, sort_keys=True) + "\n")
+    image_pins.check(root)
+
+
 def observe():
     tags = image_tags()
     packages = {}
@@ -93,7 +121,8 @@ def observe():
         url = repository + "/dists/noble/main/binary-amd64/Packages.gz"
         index = gzip.decompress(download(url)).decode()
         packages.update(apt_versions(index, names))
-    return {"tags": tags, "packages": packages}
+    images = {name: inspect_image(name) for name in json.loads(BASELINE.read_text())["images"]}
+    return {"tags": tags, "packages": packages, "images": images}
 
 
 def read_current(dockerfile):
@@ -103,7 +132,7 @@ def read_current(dockerfile):
     [base] = re.findall(r"^\s*ARG\s+BASE_IMAGE\s*=\s*(\S+)\s*$", content, re.M)
     image = re.fullmatch(rf"(?:(?:docker\.io|index\.docker\.io)/)?osrf/ros:{TAG}"
                          rf"(?:@({DIGEST}))?", base.strip("\"'"))
-    if image is None and base.strip("\"'") != "ubuntu:24.04":
+    if image is None and base.strip("\"'") != f"ubuntu:24.04@{current['images']['ubuntu:24.04']}":
         raise ValueError(f"Dockerfile BASE_IMAGE must use ubuntu:24.04 or osrf/ros:{TAG}")
     if image and image[1]:
         current["tags"][TAG] = image[1]
@@ -120,8 +149,8 @@ def read_current(dockerfile):
 
 def render_changes(current, observed):
     rows = []
-    for group in ("tags", "packages"):
-        before, after = current[group], observed[group]
+    for group in ("tags", "packages", "images"):
+        before, after = current.get(group, {}), observed.get(group, {})
         for key in sorted(before.keys() | after.keys()):
             if before.get(key) != after.get(key):
                 name = f"osrf/ros:{key}" if group == "tags" else key
@@ -142,7 +171,7 @@ def render_changes(current, observed):
         "libraries are tracked for comparison. The ROS Noble amd64 index supplies",
         "`ros-jazzy-ros-gz`.",
         "",
-        "After review, update `config/upstream-versions.json` for moving references.",
+        "Review the image digest PR and update the package and ROS tag baseline separately.",
         "Review any Dockerfile pin separately.",
         "",
     ])
@@ -203,6 +232,8 @@ def main():
             print(ISSUE_TITLE)
             print(body, end="")
         if not args.dry_run:
+            if current.get("images") != observed.get("images"):
+                update_images(ROOT, observed["images"])
             publish(body)
     except (OSError, ValueError, LookupError, TypeError, subprocess.CalledProcessError) as error:
         parser.exit(1, f"Upstream version check failed: {error}\n")

@@ -14,6 +14,8 @@ Gazebo Harmonic の開発コンテナは `ubuntu:24.04` をベースとし、ROS
 
 [Dockerfile](../Dockerfile) は `packages.osrfoundation.org` からバージョンを固定した Harmonic パッケージをインストールします。ホストにもシミュレーターにも ROS は不要です。
 
+外部イメージは既定で `config/upstream-versions.json` のタグとダイジェストを使用します。ボットが毎週プルリクエストでダイジェストの更新を提案します。OSRF が古いパッケージをインデックスから削除することがあります。apt が指定バージョンを見つけられない場合は Noble のインデックスを確認し、Dockerfile の固定バージョンと `config/gazebo/harmonic.lock` を併せて見直してから再ビルドしてください。ビルドは停止し、新しいバージョンに自動で切り替わることはありません。
+
 | 項目 | このリポジトリでの変更 |
 |---|---|
 | 起動 | `gz-up` を追加します。`gui`、`headless`、`stream` ステージは起動後にコマンドを待ちます。Compose で X11 を有効にするのは `gui` のみです。 |
@@ -283,8 +285,7 @@ ROS Noble amd64 の `ros-jazzy-ros-gz` の候補バージョンを比較しま�
 シミュレーターは OSRF パッケージを使い、ROS vendor 版は比較用に追跡します。
 
 ボットは追跡用 Issue を 1 件管理し、アップストリームのバージョンが再び一致すると閉じます。
-変更を確認したら、可変の参照は
-`config/upstream-versions.json` で更新し、Dockerfile の固定バージョンも確認してください。
+イメージのダイジェスト更新のプルリクエストとパッケージの変更は別々に確認してください。パッケージの固定バージョンと基準値は一緒に更新します。ローカルでのプレビューには Docker Buildx が必要です。
 ワークフローの手動実行で dry-run を有効にするか、ローカルで
 `python3 script/ci/track_upstream.py run --dry-run` を実行すると結果をプレビューできます。
 
