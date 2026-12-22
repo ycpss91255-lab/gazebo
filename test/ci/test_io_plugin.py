@@ -241,3 +241,10 @@ def attach(world, model, config):
     assert sys.modules['mounted_layer'].calls == [('lab', 'arm')]
     assert published == (['bridge'] if fail else ['bridge', 'map', 'ready'])
     assert list(output.iterdir()) == [output / 'unrelated']
+
+
+def test_retired_bridge_config_fails_loudly(scene, monkeypatch, capsys):
+    monkeypatch.setenv('GZ_BRIDGE_CONFIG', '/config/bridge.yaml')
+    assert scene.run() != 0
+    error = capsys.readouterr().err
+    assert 'GZ_BRIDGE_CONFIG' in error and 'GZ_IO_PLUGIN' in error

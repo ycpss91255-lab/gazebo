@@ -204,6 +204,9 @@ class GzDriver:
     def run(self):
         """Run the driver and return a process exit code."""
         try:
+            if os.environ.get('GZ_BRIDGE_CONFIG'):
+                raise RuntimeError('GZ_BRIDGE_CONFIG is retired: attach ROS I/O through '
+                                   'GZ_IO_PLUGIN and the Jazzy sidecar')
             resolve_output_mode()
             plugin = load_io_plugin(os.environ.get('GZ_IO_PLUGIN'))
             with ExitStack() as stack:
