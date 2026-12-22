@@ -1,7 +1,15 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
+source script/checkout_identity.sh
 name="gazebo-r2-headless-$$-$RANDOM"
+ros_domain_id=${GZ_CI_ROS_DOMAIN_ID:-${GZ_CHECKOUT_ROS_DOMAIN_ID:-}}
+if [[ -z "$ros_domain_id" ]]; then
+  ros_domain_id=$((RANDOM % 102))
+  while _ros_domain_excluded "$ros_domain_id"; do
+    ros_domain_id=$((RANDOM % 102))
+  done
+fi
 image="${GZ_HEADLESS_IMAGE:-gazebo:$name}"
 log=$(mktemp)
 frames=$(mktemp)
@@ -17,7 +25,7 @@ if [[ ! -v GZ_HEADLESS_IMAGE ]]; then
 fi
 docker run -d --init --network host --label "owner=${GZ_CI_OWNER:-gazebo-ci}" --name "$name" \
   -e GZ_IP=127.0.0.1 -e "GZ_PARTITION=$name" -e "GZ_RUN=${GZ_RUN:-1}"  \
-  -e ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST -e "ROS_DOMAIN_ID=${GZ_CI_ROS_DOMAIN_ID:-$((RANDOM % 102))}" \
+  -e ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST -e "ROS_DOMAIN_ID=$ros_domain_id" \
   -v "$PWD:/repo:ro" -w /repo "$image"
 gz() {
   docker exec "$name" bash -ec 'source /opt/ros/jazzy/setup.bash; exec "$@"' bash "$@"

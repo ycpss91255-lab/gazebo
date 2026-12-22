@@ -43,7 +43,8 @@ Run `./script/checkout_identity.sh isolate` once per checkout before building
 or starting containers. Build and start the stage, then launch the workload
 with `exec`. Isolation fills in missing network settings in `.env.local`.
 Each checkout gets its own `GZ_PARTITION` and a reserved `ROS_DOMAIN_ID`
-from 1–101. ROS 2 discovery defaults to `LOCALHOST`, and Gazebo Transport
+from 1–101. Automatic allocation skips domain 73, the `mujoco_ros_io` default.
+ROS 2 discovery defaults to `LOCALHOST`, and Gazebo Transport
 uses the loopback interface (`GZ_IP=127.0.0.1`). Starting a container
 through `just docker run` also fills in missing settings for existing
 checkouts. Rebuild the stage image and recreate containers created before this change.

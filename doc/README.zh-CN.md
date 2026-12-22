@@ -32,7 +32,7 @@
 
 ## 快速开始
 
-先运行 `./script/checkout_identity.sh isolate`，为各工作副本设置独立的镜像与项目名称。命令也会将各工作副本专用的 `GZ_PARTITION`、`ROS_DOMAIN_ID`（1–101）、`ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST` 和 Gazebo Transport 的回环接口设置 `GZ_IP=127.0.0.1` 补入 `.env.local`。启动容器时，`just docker run` 也会补入缺少的设置。接着通过 `just docker exec -t stream gz-up stream` 启动仿真。
+先运行 `./script/checkout_identity.sh isolate`，为各工作副本设置独立的镜像与项目名称。命令也会将各工作副本专用的 `GZ_PARTITION`、`ROS_DOMAIN_ID`（1–101）、`ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST` 和 Gazebo Transport 的回环接口设置 `GZ_IP=127.0.0.1` 补入 `.env.local`。自动分配时会跳过 `mujoco_ros_io` 默认使用的域 73。启动容器时，`just docker run` 也会补入缺少的设置。接着通过 `just docker exec -t stream gz-up stream` 启动仿真。
 
 `gz-up stream` 会将 SIGINT 和 SIGTERM 转发给子进程。如果子进程在关闭时异常退出，启动程序会返回非零退出码。
 设置 `GZ_BRIDGE_CONFIG` 后，启动程序会直接将停止信号发送给 `parameter_bridge`，使其正常退出。

@@ -32,7 +32,7 @@
 
 ## クイックスタート
 
-チェックアウトごとに `./script/checkout_identity.sh isolate` を実行し、イメージ名とプロジェクト名を設定します。このコマンドは、チェックアウト固有の `GZ_PARTITION` と `ROS_DOMAIN_ID`（1～101）、`ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST`、および Gazebo Transport のループバック設定 `GZ_IP=127.0.0.1` を `.env.local` に補います。`just docker run` も起動時に不足する設定を補います。コンテナを起動した後で `just docker exec -t stream gz-up stream` を実行します。
+チェックアウトごとに `./script/checkout_identity.sh isolate` を実行し、イメージ名とプロジェクト名を設定します。このコマンドは、チェックアウト固有の `GZ_PARTITION` と `ROS_DOMAIN_ID`（1～101）、`ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST`、および Gazebo Transport のループバック設定 `GZ_IP=127.0.0.1` を `.env.local` に補います。自動割り当てでは `mujoco_ros_io` の既定のドメイン 73 を除外します。`just docker run` も起動時に不足する設定を補います。コンテナを起動した後で `just docker exec -t stream gz-up stream` を実行します。
 
 `gz-up stream` は SIGINT と SIGTERM を子プロセスに転送します。停止時に子プロセスが異常終了すると、ランチャーは非ゼロの終了コードを返します。
 `GZ_BRIDGE_CONFIG` を設定すると、ランチャーは停止シグナルを `parameter_bridge` に直接送り、正常に終了できるようにします。

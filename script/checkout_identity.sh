@@ -62,6 +62,16 @@ _network_env_entries() {
   grep -E "^(${bom})?[[:space:]]*(export[[:space:]]+)?${1}([[:space:]]*[:=]|[[:space:]]*(#.*)?$)" "$2"
 }
 
+GZ_EXCLUDED_ROS_DOMAINS=(73)
+
+_ros_domain_excluded() {
+  local excluded
+  for excluded in "${GZ_EXCLUDED_ROS_DOMAINS[@]}"; do
+    if [[ "$1" == "${excluded}" ]]; then return 0; fi
+  done
+  return 1
+}
+
 _ros_domain_available() {
   local reservation="$1" root="$2" target
   if [[ ! -L "${reservation}" ]]; then
@@ -79,7 +89,7 @@ _ros_domain_available() {
 }
 
 _reserve_ros_domain() (
-  local root="$1" preferred="$2" attempts="$3"
+  local root="$1" preferred="$2" attempts="$3" migrate_env="${4:-}"
   local state_dir="${GZ_ROS_DOMAIN_STATE_DIR:-/var/tmp}"
   local runtime_dir="${GZ_ROS_DOMAIN_RUNTIME_DIR:-/tmp}"
   local offset domain name saved runtime lock_fd runtime_created
@@ -91,6 +101,7 @@ _reserve_ros_domain() (
   flock -x "${lock_fd}" || return 1
   for ((offset=0; offset<attempts; offset++)); do
     domain=$((1 + (preferred - 1 + offset) % 101))
+    _ros_domain_excluded "${domain}" && continue
     name="gazebo-ros-domain-${domain}"
     saved="${state_dir}/${name}"
     runtime="${runtime_dir}/${name}"
@@ -104,6 +115,16 @@ _reserve_ros_domain() (
     if [[ ! -L "${saved}" ]] && ! ln -sT -- "${root}" "${saved}"; then
       if (( runtime_created )); then rm -- "${runtime}"; fi
       return 1
+    fi
+    if [[ -n "${migrate_env}" ]]; then
+      sed -i -E "s/^((GZ_CHECKOUT_)?ROS_DOMAIN_ID=)${preferred}$/\1${domain}/" "${migrate_env}" || return 1
+      local directory old
+      for directory in "${state_dir}" "${runtime_dir}"; do
+        old="${directory}/gazebo-ros-domain-${preferred}"
+        if [[ "$(readlink -- "${old}")" == "${root}" ]]; then
+          rm -- "${old}" || return 1
+        fi
+      done
     fi
     printf '%s\n' "${domain}"
     return 0
@@ -139,7 +160,11 @@ gazebo_network_defaults() (
     previous="$(sed -n 's/^GZ_CHECKOUT_ROS_DOMAIN_ID=\([1-9][0-9]\{0,2\}\)$/\1/p' "${env}" | tail -n1)"
     if [[ -n "${previous}" ]] && (( previous <= 101 )) &&
        [[ "$(_network_env_entries ROS_DOMAIN_ID "${env}" | tail -n1)" == "ROS_DOMAIN_ID=${previous}" ]]; then
-      _reserve_ros_domain "${root}" "${previous}" 1 >/dev/null || return 1
+      if _ros_domain_excluded "${previous}"; then
+        _reserve_ros_domain "${root}" "${previous}" 101 "${env}" >/dev/null || return 1
+      else
+        _reserve_ros_domain "${root}" "${previous}" 1 >/dev/null || return 1
+      fi
     fi
   fi
   if ! _network_env_entries GZ_PARTITION "${env}" >/dev/null; then
