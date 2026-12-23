@@ -24,7 +24,7 @@ its own Protobuf headers. Only `gz launch` preloads it, and it appends the
 official enum descriptor to the Image message schema. The binary protocol
 and Gazebo Transport subscriptions use the original message descriptors.
 
-## ROS example with [gazebo_ros_io v0.1.0-rc1](https://github.com/ycpss91255-lab/gazebo_ros_io/releases/tag/v0.1.0-rc1)
+## ROS example with [gazebo_ros_io v0.1.0-rc2](https://github.com/ycpss91255-lab/gazebo_ros_io/releases/tag/v0.1.0-rc2)
 
 From the repository root on Linux, load the pins, pull the layer and sidecar with Docker, then run the example.
 

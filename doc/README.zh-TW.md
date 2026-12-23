@@ -120,7 +120,7 @@ GZ_WORLD=/opt/gazebo/example/worlds/pendulum.sdf
 
 ### ROS 橋接
 
-[gazebo_ros_io v0.1.0-rc1](https://github.com/ycpss91255-lab/gazebo_ros_io/releases/tag/v0.1.0-rc1) · 請在裝有 Docker 的 Linux 主機上，從儲存庫根目錄載入已審核的映像設定，依摘要拉取兩個映像，再執行範例。
+[gazebo_ros_io v0.1.0-rc2](https://github.com/ycpss91255-lab/gazebo_ros_io/releases/tag/v0.1.0-rc2) · 請在裝有 Docker 的 Linux 主機上，從儲存庫根目錄載入已審核的映像設定，依摘要拉取兩個映像，再執行範例。
 
 ```bash
 source script/ci/ros_io.sh

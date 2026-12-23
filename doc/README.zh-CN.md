@@ -120,7 +120,7 @@ GZ_WORLD=/opt/gazebo/example/worlds/pendulum.sdf
 
 ### ROS 桥接
 
-[gazebo_ros_io v0.1.0-rc1](https://github.com/ycpss91255-lab/gazebo_ros_io/releases/tag/v0.1.0-rc1) · 请在装有 Docker 的 Linux 主机上，从仓库根目录加载已审核的镜像设置，按摘要拉取两个镜像，再运行示例。
+[gazebo_ros_io v0.1.0-rc2](https://github.com/ycpss91255-lab/gazebo_ros_io/releases/tag/v0.1.0-rc2) · 请在装有 Docker 的 Linux 主机上，从仓库根目录加载已审核的镜像设置，按摘要拉取两个镜像，再运行示例。
 
 ```bash
 source script/ci/ros_io.sh

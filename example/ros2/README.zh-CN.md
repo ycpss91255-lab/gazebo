@@ -19,7 +19,7 @@ Python 和 C++ 软件包均提供 `cmd_vel_publisher` 和 `camera_subscriber`。
 
 ## 构建与测试
 
-[gazebo_ros_io v0.1.0-rc1](https://github.com/ycpss91255-lab/gazebo_ros_io/releases/tag/v0.1.0-rc1) · 请在装有 Docker 的 Linux 主机上，从仓库根目录加载已审核的镜像设置，按摘要拉取两个镜像，再运行示例。
+[gazebo_ros_io v0.1.0-rc2](https://github.com/ycpss91255-lab/gazebo_ros_io/releases/tag/v0.1.0-rc2) · 请在装有 Docker 的 Linux 主机上，从仓库根目录加载已审核的镜像设置，按摘要拉取两个镜像，再运行示例。
 
 ```bash
 source script/ci/ros_io.sh
@@ -36,6 +36,6 @@ bash script/ci/ros_example.sh
 
 模型通过 Gazebo Transport 发布 `/camera_bot/camera/color/image_raw`，插件将它映射到 ROS 的 `/camera/image`。两个客户端保留原默认值。脚本会将 `--ros-args -p camera_topic:=/camera/image` 传给 Python 订阅程序，并运行 C++ 速度发布程序。
 
-两个容器共用主机网络和新会话。脚本将仓库以只读方式挂载到 `/repo`，边车容器的 `GZ_IO_DIR=/io` 也为只读。rc1 需要 `--ipc=none`。即使 UDP 传输正常，Fast DDS 仍可能显示共享内存错误。独立的 Jazzy 构建容器需要联网验证 XML 架构。
+两个容器共用主机网络和新会话。脚本将仓库以只读方式挂载到 `/repo`，边车容器的 `GZ_IO_DIR=/io` 也为只读。rc2 需要 `--ipc=none`。即使 UDP 传输正常，Fast DDS 仍可能显示共享内存错误。独立的 Jazzy 构建容器需要联网验证 XML 架构。
 
 [Apache-2.0](LICENSE)

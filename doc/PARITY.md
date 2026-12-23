@@ -59,7 +59,7 @@ The viewer sidecar renders Gazebo's scene geometry and poses in the browser.
 | 7.1 | Localized READMEs | Present | test/ci/test_readme_headings.py |
 | 7.2 | Test guide, changelog, architecture, ADRs | Present | doc/test/TEST.md, doc/changelog, [Architecture](ARCHITECTURE.md), doc/adr |
 
-## ROS example with [gazebo_ros_io v0.1.0-rc1](https://github.com/ycpss91255-lab/gazebo_ros_io/releases/tag/v0.1.0-rc1)
+## ROS example with [gazebo_ros_io v0.1.0-rc2](https://github.com/ycpss91255-lab/gazebo_ros_io/releases/tag/v0.1.0-rc2)
 
 From the repository root on Linux, load the pins, pull the layer and sidecar with Docker, then run the example.
 

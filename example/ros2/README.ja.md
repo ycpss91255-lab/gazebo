@@ -19,7 +19,7 @@ Python と C++ の両パッケージに `cmd_vel_publisher` と `camera_subscrib
 
 ## ビルドとテスト
 
-[gazebo_ros_io v0.1.0-rc1](https://github.com/ycpss91255-lab/gazebo_ros_io/releases/tag/v0.1.0-rc1) · Docker を導入した Linux ホストで、リポジトリのルートから確認済みの設定を読み込み、両イメージをダイジェストで取得してからサンプルを実行します。
+[gazebo_ros_io v0.1.0-rc2](https://github.com/ycpss91255-lab/gazebo_ros_io/releases/tag/v0.1.0-rc2) · Docker を導入した Linux ホストで、リポジトリのルートから確認済みの設定を読み込み、両イメージをダイジェストで取得してからサンプルを実行します。
 
 ```bash
 source script/ci/ros_io.sh
@@ -36,6 +36,6 @@ bash script/ci/ros_example.sh
 
 モデルが Gazebo Transport で配信する `/camera_bot/camera/color/image_raw` をプラグインが ROS の `/camera/image` に変換します。両クライアントの既定値は従来通りです。スクリプトは Python の購読ノードに `--ros-args -p camera_topic:=/camera/image` を渡し、C++ の速度配信ノードを実行します。
 
-両コンテナはホストネットワークと新しいセッションを共有します。リポジトリは `/repo` に読み取り専用でマウントし、サイドカーでは `GZ_IO_DIR=/io` も読み取り専用です。rc1 では `--ipc=none` が必要です。UDP で受信できても Fast DDS が共有メモリエラーを出す場合があります。別の Jazzy ビルドコンテナは XML スキーマの検証にネットワーク接続を使います。
+両コンテナはホストネットワークと新しいセッションを共有します。リポジトリは `/repo` に読み取り専用でマウントし、サイドカーでは `GZ_IO_DIR=/io` も読み取り専用です。rc2 では `--ipc=none` が必要です。UDP で受信できても Fast DDS が共有メモリエラーを出す場合があります。別の Jazzy ビルドコンテナは XML スキーマの検証にネットワーク接続を使います。
 
 [Apache-2.0](LICENSE)
