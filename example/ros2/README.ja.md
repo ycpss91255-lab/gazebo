@@ -12,7 +12,7 @@ Python と C++ の両パッケージに `cmd_vel_publisher` と `camera_subscrib
 
 | Topic | Type | Parameter |
 |---|---|---|
-| `/camera/image` | `sensor_msgs/msg/Image` | `camera_topic` |
+| `/camera/image` | `sensor_msgs/msg/Image` | `camera_topic`（既定値は `/camera_bot/camera/color/image_raw`。`--ros-args -p camera_topic:=/camera/image` を指定） |
 | `/cmd_vel` | `geometry_msgs/msg/Twist` | `cmd_vel_topic` |
 
 <a name="build-test"></a>

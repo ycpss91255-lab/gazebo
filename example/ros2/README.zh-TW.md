@@ -12,7 +12,7 @@ Python 與 C++ 套件皆提供 `cmd_vel_publisher` 和 `camera_subscriber`。
 
 | Topic | Type | Parameter |
 |---|---|---|
-| `/camera/image` | `sensor_msgs/msg/Image` | `camera_topic` |
+| `/camera/image` | `sensor_msgs/msg/Image` | `camera_topic`（預設值為 `/camera_bot/camera/color/image_raw`，需傳入 `--ros-args -p camera_topic:=/camera/image`） |
 | `/cmd_vel` | `geometry_msgs/msg/Twist` | `cmd_vel_topic` |
 
 <a name="build-test"></a>
