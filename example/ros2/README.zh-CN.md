@@ -12,43 +12,30 @@ Python 和 C++ 软件包均提供 `cmd_vel_publisher` 和 `camera_subscriber`。
 
 | Topic | Type | Parameter |
 |---|---|---|
-| `/camera_bot/camera/color/image_raw` | `sensor_msgs/msg/Image` | `camera_topic` |
+| `/camera/image` | `sensor_msgs/msg/Image` | `camera_topic`（默认值为 `/camera_bot/camera/color/image_raw`，需传入 `--ros-args -p camera_topic:=/camera/image`） |
 | `/cmd_vel` | `geometry_msgs/msg/Twist` | `cmd_vel_topic` |
 
 <a name="build-test"></a>
 
 ## 构建与测试
 
-从 Gazebo 仓库根目录运行。脚本会在 `ros:jazzy` 内构建两个软件包并运行 colcon 测试。
+[gazebo_ros_io v0.1.0-rc1](https://github.com/ycpss91255-lab/gazebo_ros_io/releases/tag/v0.1.0-rc1) · 请在装有 Docker 的 Linux 主机上，从仓库根目录加载已审核的镜像设置，按摘要拉取两个镜像，再运行示例。
 
 ```bash
+source script/ci/ros_io.sh
+docker pull "$ROS_LAYER_IMAGE"
+docker pull "$ROS_SIDECAR_IMAGE"
 bash script/ci/ros_example.sh
 ```
+
+脚本会检查域隔离，启动仿真层与 Jazzy 边车容器，再用 colcon 构建并测试两个包。它会读取 `/joint_states`、订阅 `/camera/image` 并发布 `/cmd_vel`。请确认 `[FRAME OK]` 显示 640×480 且位移超过 0.05 米。退出时脚本会移除容器。
 
 <a name="run"></a>
 
 ## 连接 Gazebo
 
-启动 headless 容器后运行 `just run scene example/camera_bot.yaml`。在另一个终端从仓库根目录启动以下桥接容器。在每个 Jazzy 客户端加载工作区的 `install/setup.bash`，并使用 `.env.local` 的域和发现范围。
+模型通过 Gazebo Transport 发布 `/camera_bot/camera/color/image_raw`，插件将它映射到 ROS 的 `/camera/image`。两个客户端保留原默认值。脚本会将 `--ros-args -p camera_topic:=/camera/image` 传给 Python 订阅程序，并运行 C++ 速度发布程序。
 
-若在同一主机的另一个容器中运行 Jazzy 客户端，也请使用 `--network host --ipc host --env-file .env.local`。仅与可信的容器共享主机 IPC。
-
-```bash
-docker build -t gazebo:bridge script/ci/ros
-docker run --rm --network host --ipc host --env-file .env.local \
-  -v "$PWD/example/ros_gz_bridge:/bridge:ro" gazebo:bridge \
-  ros2 run ros_gz_bridge parameter_bridge --ros-args -p config_file:=/bridge/camera_bot.yaml
-```
-
-```bash
-read -r -p 'ROS_DOMAIN_ID: ' ROS_DOMAIN_ID
-read -r -p 'ROS_AUTOMATIC_DISCOVERY_RANGE: ' ROS_AUTOMATIC_DISCOVERY_RANGE
-export ROS_DOMAIN_ID ROS_AUTOMATIC_DISCOVERY_RANGE
-
-ros2 run example_app_py camera_subscriber
-ros2 run example_app_py cmd_vel_publisher
-```
-
-订阅节点以 `[FRAME OK]` 显示宽度和高度。可通过 ROS 参数 `camera_topic` 和 `cmd_vel_topic` 更改话题。
+两个容器共用主机网络和新会话。脚本将仓库以只读方式挂载到 `/repo`，边车容器的 `GZ_IO_DIR=/io` 也为只读。rc1 需要 `--ipc=none`。即使 UDP 传输正常，Fast DDS 仍可能显示共享内存错误。独立的 Jazzy 构建容器需要联网验证 XML 架构。
 
 [Apache-2.0](LICENSE)

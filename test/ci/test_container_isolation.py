@@ -378,7 +378,7 @@ def test_integration_cleanup_releases_only_its_reservations(tmp_path, domain_res
         stub.chmod(0o755)
 
     env = dict(os.environ, PATH=f'{tmp_path}:{os.environ["PATH"]}',
-               TEST_SCRATCH=str(scratch), GZ_HEADLESS_IMAGE='stub-sim', GZ_BRIDGE_IMAGE='stub-ros')
+               TEST_SCRATCH=str(scratch), GZ_HEADLESS_IMAGE='stub-sim')
     run = subprocess.run(['bash', f'script/ci/{script}'], env=env,
                          capture_output=True, text=True, timeout=30)
     assert run.returncode == 97, run.stdout + run.stderr

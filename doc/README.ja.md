@@ -14,7 +14,7 @@ Gazebo Harmonic の開発コンテナは `ubuntu:24.04` をベースとし、ROS
 
 [Dockerfile](../Dockerfile) は `packages.osrfoundation.org` からバージョンを固定した Harmonic パッケージをインストールします。ホストにもシミュレーターにも ROS は不要です。
 
-外部イメージは既定で `config/upstream-versions.json` のタグとダイジェストを使用します。ボットが毎週プルリクエストでダイジェストの更新を提案します。ボットは `ros:jazzy` の各ダイジェストに、インストール済みのすべての Jazzy パッケージとバージョンが一致する署名付き apt スナップショットを対応付けます。サイドカーと ROS サンプルはインストールの前後にバージョンを確認します。OSRF が古いパッケージをインデックスから削除することがあります。apt が指定バージョンを見つけられない場合は Noble のインデックスを確認し、Dockerfile の固定バージョンと `config/gazebo/harmonic.lock` を併せて見直してから再ビルドしてください。ビルドは停止し、新しいバージョンに自動で切り替わることはありません。
+外部イメージは既定で `config/upstream-versions.json` のタグとダイジェストを使用します。ボットが毎週プルリクエストでダイジェストの更新を提案します。ボットは `ros:jazzy` の各ダイジェストに、インストール済みのすべての Jazzy パッケージとバージョンが一致する署名付き apt スナップショットを対応付けます。ROS サンプルのビルドはインストールの前後にバージョンを確認します。OSRF が古いパッケージをインデックスから削除することがあります。apt が指定バージョンを見つけられない場合は Noble のインデックスを確認し、Dockerfile の固定バージョンと `config/gazebo/harmonic.lock` を併せて見直してから再ビルドしてください。ビルドは停止し、新しいバージョンに自動で切り替わることはありません。
 
 | 項目 | このリポジトリでの変更 |
 |---|---|
@@ -120,16 +120,16 @@ stream ステージをバックグラウンド起動すると、ビューアー 
 
 ### ROS ブリッジ
 
-ROS I/O は `ros-jazzy-ros-gz-bridge` を備えた別の `ros:jazzy` コンテナで実行します。`gazebo_ros_io` のリリースまでは、このリポジトリの `script/ci/ros` がブリッジを提供します。シミュレーション開始後、同じチェックアウトで次のコマンドを実行して時刻を配信します。コンテナはホストネットワークを共有し、`.env.local` からパーティションとドメインを読み込みます。Fast DDS は UDPv4 のみを使います。
-
-同じホストの別コンテナで Jazzy クライアントを実行する場合も `--network host --ipc host --env-file .env.local` を指定します。ホスト IPC は信頼できるコンテナとのみ共有してください。
+[gazebo_ros_io v0.1.0-rc1](https://github.com/ycpss91255-lab/gazebo_ros_io/releases/tag/v0.1.0-rc1) · Docker を導入した Linux ホストで、リポジトリのルートから確認済みの設定を読み込み、両イメージをダイジェストで取得してからサンプルを実行します。
 
 ```bash
-docker build -t gazebo:bridge script/ci/ros
-docker run --rm --network host --ipc host --env-file .env.local \
-  -v "$PWD/example/ros_gz_bridge:/bridge:ro" gazebo:bridge \
-  ros2 run ros_gz_bridge parameter_bridge --ros-args -p config_file:=/bridge/clock.yaml
+source script/ci/ros_io.sh
+docker pull "$ROS_LAYER_IMAGE"
+docker pull "$ROS_SIDECAR_IMAGE"
+bash script/ci/ros_example.sh
 ```
+
+スクリプトはドメインの分離を確認し、シミュレーター層と Jazzy サイドカーを起動してから、colcon で両パッケージをビルドしてテストします。`/joint_states` を読み取り、`/camera/image` を購読し、`/cmd_vel` を送信します。`[FRAME OK]` の解像度が 640×480 で、移動距離が 0.05 m を超えることを確認してください。終了時にコンテナを削除します。
 
 <a name="driver"></a>
 
@@ -144,7 +144,6 @@ docker run --rm --network host --ipc host --env-file .env.local \
 シーンは SDF または YAML で指定します。YAML の `robot`、`objects`、
 `environment` を使い、位置はメートル、RPY は度で指定します。
 モデルは `MODEL_PATH` から検索し、センサーは SDF に定義します。
-`GZ_IO_PLUGIN=gz_devkit.ros_bridge:setup` はプラグインの `io_dir`に `ros-bridge.yaml` を書き出します。そのディレクトリをブリッジに読み取り専用でマウントし、ファイルを `parameter_bridge` に渡します。`bash script/ci/ros_drive.sh` でカメラ、関節状態、速度指令をテストできます。
 [ROS 2 Jazzy サンプル](../example/ros2/README.ja.md)
 
 `GZ_SCENE_STAGE` の既定値は `headless` です。リポジトリのディレクトリから

@@ -24,6 +24,7 @@ def test_scene_recipe_workspace_layout(tmp_path, nested):
     shutil.copy(ROOT / 'script/local/run/justfile.run', repo / 'script/local/run')
     if (ROOT / 'script/exec_scene.sh').exists():
         shutil.copy(ROOT / 'script/exec_scene.sh', repo / 'script')
+        shutil.copy(ROOT / 'script/network_identity.sh', repo / 'script')
     wrapper = repo / 'script/exec.sh'
     wrapper.write_text(
         '#!/bin/bash\nshift 2\n'
@@ -154,6 +155,10 @@ def test_sidecar_gate_supplies_joint_state_type():
     # A fresh ROS CLI node can start before its DDS graph discovers the bridge.
     script = (ROOT / 'script/ci/ros_drive.sh').read_text()
     assert 'ros2 topic echo /joint_states sensor_msgs/msg/JointState --once' in script
+    assert 'GZ_IO_PLUGIN=gz_ros_io:plugin' in script
+    assert 'GZ_IO_SESSION=' in script and '--ipc=none' in script
+    assert 'camera_topic:=/camera/image' in script
+    assert 'ros2 run example_app_cpp cmd_vel_publisher' in script
 
 
 

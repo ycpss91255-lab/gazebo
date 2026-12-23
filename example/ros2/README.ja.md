@@ -12,43 +12,30 @@ Python と C++ の両パッケージに `cmd_vel_publisher` と `camera_subscrib
 
 | Topic | Type | Parameter |
 |---|---|---|
-| `/camera_bot/camera/color/image_raw` | `sensor_msgs/msg/Image` | `camera_topic` |
+| `/camera/image` | `sensor_msgs/msg/Image` | `camera_topic`（既定値は `/camera_bot/camera/color/image_raw`。`--ros-args -p camera_topic:=/camera/image` を指定） |
 | `/cmd_vel` | `geometry_msgs/msg/Twist` | `cmd_vel_topic` |
 
 <a name="build-test"></a>
 
 ## ビルドとテスト
 
-Gazebo リポジトリのルートで実行します。スクリプトは `ros:jazzy` で両パッケージをビルドし、colcon のテストを実行します。
+[gazebo_ros_io v0.1.0-rc1](https://github.com/ycpss91255-lab/gazebo_ros_io/releases/tag/v0.1.0-rc1) · Docker を導入した Linux ホストで、リポジトリのルートから確認済みの設定を読み込み、両イメージをダイジェストで取得してからサンプルを実行します。
 
 ```bash
+source script/ci/ros_io.sh
+docker pull "$ROS_LAYER_IMAGE"
+docker pull "$ROS_SIDECAR_IMAGE"
 bash script/ci/ros_example.sh
 ```
+
+スクリプトはドメインの分離を確認し、シミュレーター層と Jazzy サイドカーを起動してから、colcon で両パッケージをビルドしてテストします。`/joint_states` を読み取り、`/camera/image` を購読し、`/cmd_vel` を送信します。`[FRAME OK]` の解像度が 640×480 で、移動距離が 0.05 m を超えることを確認してください。終了時にコンテナを削除します。
 
 <a name="run"></a>
 
 ## Gazebo への接続
 
-headless コンテナを起動し、`just run scene example/camera_bot.yaml` を実行します。別の端末でリポジトリのルートから次のブリッジを起動します。各 Jazzy クライアントでワークスペースの `install/setup.bash` を読み込み、`.env.local` のドメインと検出範囲を使用してください。
+モデルが Gazebo Transport で配信する `/camera_bot/camera/color/image_raw` をプラグインが ROS の `/camera/image` に変換します。両クライアントの既定値は従来通りです。スクリプトは Python の購読ノードに `--ros-args -p camera_topic:=/camera/image` を渡し、C++ の速度配信ノードを実行します。
 
-同じホストの別コンテナで Jazzy クライアントを実行する場合も `--network host --ipc host --env-file .env.local` を指定します。ホスト IPC は信頼できるコンテナとのみ共有してください。
-
-```bash
-docker build -t gazebo:bridge script/ci/ros
-docker run --rm --network host --ipc host --env-file .env.local \
-  -v "$PWD/example/ros_gz_bridge:/bridge:ro" gazebo:bridge \
-  ros2 run ros_gz_bridge parameter_bridge --ros-args -p config_file:=/bridge/camera_bot.yaml
-```
-
-```bash
-read -r -p 'ROS_DOMAIN_ID: ' ROS_DOMAIN_ID
-read -r -p 'ROS_AUTOMATIC_DISCOVERY_RANGE: ' ROS_AUTOMATIC_DISCOVERY_RANGE
-export ROS_DOMAIN_ID ROS_AUTOMATIC_DISCOVERY_RANGE
-
-ros2 run example_app_py camera_subscriber
-ros2 run example_app_py cmd_vel_publisher
-```
-
-購読ノードは `[FRAME OK]` と画像の幅、高さを表示します。`camera_topic` と `cmd_vel_topic` の ROS パラメーターでトピックを変更できます。
+両コンテナはホストネットワークと新しいセッションを共有します。リポジトリは `/repo` に読み取り専用でマウントし、サイドカーでは `GZ_IO_DIR=/io` も読み取り専用です。rc1 では `--ipc=none` が必要です。UDP で受信できても Fast DDS が共有メモリエラーを出す場合があります。別の Jazzy ビルドコンテナは XML スキーマの検証にネットワーク接続を使います。
 
 [Apache-2.0](LICENSE)

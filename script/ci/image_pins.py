@@ -12,7 +12,7 @@ COMPOSE_OUTPUT = re.compile(
     r"(?:devel|gui|headless|stream|test-tools-stage|test)")
 LOCAL_GAZEBO = re.compile(r"gazebo:(?:%s)" % "|".join(map(re.escape, (
     "", "headless-ci", "issue-60-headless", "devel", "gui", "headless", "stream", "test",
-    "$name", "$name-bridge", "${container}", "$project-ros-$$", "demo-stream-",
+    "$name", "${container}", "demo-stream-",
     "demo-stream-$suffix", "jazzy-", "jazzy-$$-$RANDOM"))))
 FLAGS = {"--rm", "--init", "--privileged", "--read-only", "--interactive", "--tty",
          "--detach", "--quiet", "--all-tags", "--disable-content-trust", "--sig-proxy"}
@@ -97,7 +97,7 @@ def references(path):
             if not ref or LOCAL_GAZEBO.fullmatch(ref) or ref in {
                 "scratch", "gazebo-uid-matrix:${uid}-${gid}-${run_id,,}",
                 "gazebo-web-viewer:gazebo-demo-$suffix", "${run_id}:gui", "${run_id}:test",
-                "$image:$GITHUB_REF_NAME", "$(<$state/bridge-image)",
+                "$image:$GITHUB_REF_NAME",
             }:
                 continue
             if not line.upper().startswith("FROM ") and re.fullmatch(r"\$\w+|\$\{\w+(?::?\?.*)?\}", ref):

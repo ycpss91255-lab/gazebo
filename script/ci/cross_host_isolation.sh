@@ -172,14 +172,10 @@ SH
     [[ -n "$container" && "$container" != *$'\n'* ]]
     nohup ./script/exec.sh -t headless gz-up headless >"$state/gz-up.log" 2>&1 </dev/null &
     stop_publisher
-    if [[ "$mode" == default ]]; then
-      GZ_BRIDGE_IMAGE="gazebo:$project-ros-$$"
-      export GZ_BRIDGE_IMAGE
-      bash script/ci/ros_image.sh
-      printf '%s\n' "$GZ_BRIDGE_IMAGE" > "$state/bridge-image"
-    fi
-    docker run -d --init --network host --label "owner=$owner" --env-file .env.local \
-      "$(<"$state/bridge-image")" bash -ec '
+    source script/ci/ros_io.sh
+    docker run -d --init --network host --ipc=none --label "owner=$owner" --env-file .env.local \
+      -e GZ_IP=127.0.0.1 -e GZ_RELAY= -e "PROBE_IP=$expected_ip" -e "PROBE_RELAY=$expected_relay" \
+      "$ROS_SIDECAR_IMAGE" bash -ec '
       exec ros2 topic pub -r 5 /cmd_vel geometry_msgs/msg/Twist "{linear: {x: $1}}" --node-name "cross_host_pub_$1"
     ' bash "$((index + 1))" > "$state/publisher"
     printf '%s %s owner=%s ' "$(hostname -s)" "$mode" "$owner"
@@ -198,6 +194,7 @@ SH
     mode=$1 index=$2
     docker exec -i "$(<"$state/publisher")" /ros_entrypoint.sh timeout 115 python3 - \
       "$(hostname -s)" "$mode" "$index" <<'PY'
+import os
 import subprocess
 import sys
 import time
@@ -219,6 +216,11 @@ echoes = [None, None]
 payload = [False, False]
 ready = None
 expected = mode == 'opt-in'
+transport = dict(os.environ, GZ_IP=os.environ["PROBE_IP"])
+if expected:
+    transport.update(GZ_RELAY=os.environ["PROBE_RELAY"])
+else:
+    transport.pop("GZ_RELAY", None)
 started = time.monotonic()
 deadline = started + (100 if expected else 55)
 try:
@@ -234,12 +236,12 @@ try:
             if not payload[i] and echoes[i] is None:
                 echoes[i] = subprocess.Popen(
                     ['timeout', '10', 'gz', 'topic', '-e', '-t', topic, '-n', '1'],
-                    stdout=subprocess.PIPE,
+                    stdout=subprocess.PIPE, env=transport,
                 )
         rclpy.spin_once(node, timeout_sec=0.2)
         ros_publishers.update(endpoint.node_name for endpoint in node.get_publishers_info_by_topic('/cmd_vel'))
         if not peer_gz:
-            topic_info = subprocess.check_output(['gz', 'topic', '-i', '-t', topics[peer]], text=True, timeout=5)
+            topic_info = subprocess.check_output(['gz', 'topic', '-i', '-t', topics[peer]], text=True, timeout=5, env=transport)
             peer_gz = any(line.startswith('Publishers [') for line in topic_info.splitlines())
         peer_ros = peer + 1 in ros_values
         peer_ros_discovery = f'cross_host_pub_{peer + 1}' in ros_publishers
@@ -270,7 +272,6 @@ PY
   cleanup)
     if [[ -d "$state" ]]; then
       stop_publisher
-      if [[ -f "$state/bridge-image" ]]; then docker image rm "$(<"$state/bridge-image")" >/dev/null; fi
       containers=$(owned)
       if [[ -n "$containers" ]]; then
         while read -r container; do docker rm -f "$container" >/dev/null; done <<< "$containers"

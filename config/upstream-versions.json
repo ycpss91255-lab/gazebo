@@ -1,5 +1,7 @@
 {
   "images": {
+    "ghcr.io/ycpss91255-lab/gazebo_ros_io-sidecar:v0.1.0-rc1": "sha256:8254f7d28dece31a955b9b51e5d6c866b2de1a4e285ff11900624a49c4557d85",
+    "ghcr.io/ycpss91255-lab/gazebo_ros_io:v0.1.0-rc1": "sha256:a0a5e36c074a128cd6145fa410973126f6805439763f45e3eac75a3c12a768ab",
     "ghcr.io/ycpss91255-lab/gazebo_web_viewer:0.1.0-rc3": "sha256:f73f48d9489003d593645c181a9ae632bdb3f67f4d3b7710b7da7e5a75aedba0",
     "ghcr.io/ycpss91255-lab/test-tools:v0.43.0-rc9": "sha256:86990a3e57acd9e085b358381ad377fa070eca7fea3fd804c4ec40b382c81b28",
     "jrottenberg/ffmpeg:7.1-ubuntu": "sha256:292a972c60356abd651d9a4f9c808c13e7473f65ad400b7eb99215f4e571931d",

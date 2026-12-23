@@ -33,7 +33,7 @@ The viewer sidecar renders Gazebo's scene geometry and poses in the browser.
 | 3.5 | Declarative scene assembly | Present | framework/gz_devkit/scene.py and test_scene_expands_and_resolves |
 | 3.6 | Asset-discovered sensors | Present | framework/gz_devkit/sensors.py and test/integration/camera_output_driver.py |
 | 3.7 | Python output hub | Present | framework/gz_devkit/output.py and test_output_registration_and_plugin |
-| 3.8 | ROS IO plugin | Present | framework/gz_devkit/ros_bridge.py and script/ci/ros_drive.sh |
+| 3.8 | ROS IO plugin | Present | gazebo_ros_io (gz_ros_io:plugin) and script/ci/ros_drive.sh |
 | 3.9 | Extra engine arguments | Present | script/gz-up.sh GZ_SIM_EXTRA_ARGS |
 | 3.10 | Livestream stage selection | Present | script/local/run/justfile.run GZ_SCENE_STAGE |
 | 3.11 | USD prim inspection and drives | N/A | Imported SDF assets and engine-native systems define drive gains |
@@ -58,3 +58,16 @@ The viewer sidecar renders Gazebo's scene geometry and poses in the browser.
 | 6.8 | Base version monitor | Present | .github/workflows/base-version-monitor.yaml |
 | 7.1 | Localized READMEs | Present | test/ci/test_readme_headings.py |
 | 7.2 | Test guide, changelog, architecture, ADRs | Present | doc/test/TEST.md, doc/changelog, [Architecture](ARCHITECTURE.md), doc/adr |
+
+## ROS example with [gazebo_ros_io v0.1.0-rc1](https://github.com/ycpss91255-lab/gazebo_ros_io/releases/tag/v0.1.0-rc1)
+
+From the repository root on Linux, load the pins, pull the layer and sidecar with Docker, then run the example.
+
+```bash
+source script/ci/ros_io.sh
+docker pull "$ROS_LAYER_IMAGE"
+docker pull "$ROS_SIDECAR_IMAGE"
+bash script/ci/ros_example.sh
+```
+
+The layer loads `gz_ros_io:plugin` before unpause. The sidecar reads the session manifest and generated mappings, including `/clock` and `/camera/image`. The runner tests both Jazzy packages with colcon, checks `/joint_states` and a 640×480 frame, and requires `/cmd_vel` to move the robot more than 0.05 m.
