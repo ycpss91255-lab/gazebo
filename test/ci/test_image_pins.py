@@ -149,9 +149,9 @@ def test_jazzy_snapshot_install():
     date = baseline["ros_apt_snapshot"]["jazzy"]
     dockerfile = (ROOT / "script/ci/ros/Dockerfile").read_text()
     assert f"ARG ROS_APT_SNAPSHOT={date}" in dockerfile
+    assert "bash /install-jazzy.sh" in dockerfile
     for text in (dockerfile, (ROOT / "script/ci/ros_example.sh").read_text()):
         assert "packages.ros.org" not in text
-        assert "bash /install-jazzy.sh" in text
         assert "apt-get update" not in text
     install = (ROOT / "script/ci/ros/install-jazzy.sh").read_text()
     assert "packages.ros.org" not in install

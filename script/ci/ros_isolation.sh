@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.."
+source script/ci/ros_io.sh
 source script/ci/isolation_pair.sh
 publishers=()
 for instance in 0 1; do
   publishers+=("isolation_publisher_$instance")
-  container=$(docker run -d --init --network host --ipc host --label "owner=${GZ_CI_OWNER:-gazebo-ci}" \
-    --env-file "$scratch/$instance/.env.local" "${GZ_BRIDGE_IMAGE:?}" \
+  container=$(docker run -d --init --network host --ipc=none --label "owner=${GZ_CI_OWNER:-gazebo-ci}" \
+    --env-file "$scratch/$instance/.env.local" "$ROS_SIDECAR_IMAGE" \
     ros2 topic pub -r 5 /cmd_vel geometry_msgs/msg/Twist "{}" --node-name "${publishers[instance]}")
   containers+=("$container")
 done

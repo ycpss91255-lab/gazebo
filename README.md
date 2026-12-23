@@ -18,7 +18,7 @@ and owns the WebSocket protocol in the `stream` stage. The static
 
 The [Dockerfile](Dockerfile) installs pinned Harmonic packages from `packages.osrfoundation.org`. Neither the host nor the simulator needs ROS.
 
-Default external images use tag and digest pairs from `config/upstream-versions.json`. The weekly bot proposes digest updates by pull request. The bot pairs each `ros:jazzy` digest with a signed apt snapshot matching all installed Jazzy packages. The sidecar and ROS example check versions before and after installation. OSRF may remove older packages from its index. If apt reports a missing version, check the Noble index and review the Dockerfile pins and `config/gazebo/harmonic.lock` together before rebuilding. The build stops without substituting newer packages.
+Default external images use tag and digest pairs from `config/upstream-versions.json`. The weekly bot proposes digest updates by pull request. The bot pairs each `ros:jazzy` digest with a signed apt snapshot matching all installed Jazzy packages. The ROS example build checks versions before and after installation. OSRF may remove older packages from its index. If apt reports a missing version, check the Noble index and review the Dockerfile pins and `config/gazebo/harmonic.lock` together before rebuilding. The build stops without substituting newer packages.
 
 | Area | Repository changes |
 |---|---|
@@ -189,16 +189,16 @@ host YAML for the WebSocket port, auth key, publication rate and physics engine.
 
 ### ROS bridge
 
-ROS I/O runs in a separate `ros:jazzy` container with `ros-jazzy-ros-gz-bridge`. Until `gazebo_ros_io` ships, this repository provides the sidecar in `script/ci/ros`. With the simulation running, use the same checkout and host network to bridge the clock. The sidecar reads the checkout’s partition and domain from `.env.local` and uses UDPv4 for Fast DDS.
-
-For a Jazzy client in another container on this host, use `--network host --ipc host --env-file .env.local` there too. Only share host IPC with trusted containers.
+[gazebo_ros_io v0.1.0-rc1](https://github.com/ycpss91255-lab/gazebo_ros_io/releases/tag/v0.1.0-rc1) · From the repository root on Linux with Docker, load the reviewed image references, pull both images by digest, then run the example.
 
 ```bash
-docker build -t gazebo:bridge script/ci/ros
-docker run --rm --network host --ipc host --env-file .env.local \
-  -v "$PWD/example/ros_gz_bridge:/bridge:ro" gazebo:bridge \
-  ros2 run ros_gz_bridge parameter_bridge --ros-args -p config_file:=/bridge/clock.yaml
+source script/ci/ros_io.sh
+docker pull "$ROS_LAYER_IMAGE"
+docker pull "$ROS_SIDECAR_IMAGE"
+bash script/ci/ros_example.sh
 ```
+
+The script checks domain isolation, starts the layer and Jazzy sidecar, then builds and tests both packages with colcon. It reads `/joint_states`, subscribes to `/camera/image` and publishes `/cmd_vel`. Look for `[FRAME OK]` at 640×480 and motion over 0.05 m. The script removes the containers on exit.
 
 <a name="driver"></a>
 
@@ -228,16 +228,7 @@ request a specific engine. Gazebo validates the library it loads at boot.
 Both `gz-up` and the scene driver exit with an error when verification fails.
 Explicit engine selection enables Gazebo debug logging during startup.
 
-The `GZ_IO_PLUGIN=gz_devkit.ros_bridge:setup` plugin writes `ros-bridge.yaml` in the plugin’s `io_dir`. Mount that directory read-only in the sidecar and pass the file to `parameter_bridge`. Run `bash script/ci/ros_drive.sh` for a complete camera, joint state and velocity example. Custom plugins receive `(world_name, model_name, config)` before unpause and may return a cleanup function.
 [ROS 2 examples](example/ros2/README.md)
-
-For `GZ_SCENE_STAGE=stream just run scene example/warehouse_pushback.yaml`, run the bridge command above with `camera_bot.yaml` in place of `clock.yaml`. Publish from a Jazzy terminal in the same domain.
-
-```sh
-ros2 topic pub --rate 20 --times 115 /cmd_vel geometry_msgs/msg/Twist '{linear: {x: 0.6}}'
-ros2 topic pub --once /cmd_vel geometry_msgs/msg/Twist '{}'
-```
-
 
 <a name="external-io"></a>
 

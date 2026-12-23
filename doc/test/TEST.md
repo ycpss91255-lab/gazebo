@@ -7,7 +7,7 @@ The repository has 25 Bats smoke tests and a Python unit suite.
 Run `just docker build -t test`. The `devel-test` stage runs Hadolint,
 ShellCheck and Bats. The 13 repository Bats specs in
 `test/bats/smoke/shared/gazebo_env.bats` cover the entrypoint and shell,
-Gazebo Harmonic, the gz-launch WebsocketServer plugin, the ROS bridge, and
+Gazebo Harmonic, the gz-launch WebsocketServer plugin, the absence of ROS, and
 the launcher’s configuration and validation. The image also runs base’s
 shared and stage-specific specs. The twelve parity specs cover the detached
 viewer hook, host configuration, environment precedence, checkout identity,
@@ -93,7 +93,7 @@ paragraph, and pass `--body-file .demo-artifacts/pr-body.md` with the attachment
 
 - `bash script/ci/headless_smoke.sh` starts an idle Gazebo container, runs
   a driver, verifies advancing time and clean SIGINT, and exercises
-  camera_bot Python RGB, ROS joint states, base displacement and camera logs.
+  camera_bot Python RGB. The separate `ros_drive.sh` checks joint states, displacement and camera logs.
   It also checks requested physics libraries and the native scene’s visibility and checks wall intersections from planar and tilted single-row GPU lidars.
 - `bash script/ci/scene_recipe_smoke.sh` runs the public recipe in a repository
   root and a workspace with a checkout at `src/gazebo`.
@@ -108,9 +108,7 @@ paragraph, and pass `--body-file .demo-artifacts/pr-body.md` with the attachment
   to fail. Each job is required by `ci-rollup`.
 
 To record camera_bot, run `just docker run -t stream -d` and
-`GZ_SCENE_STAGE=stream just run scene example/camera_bot.yaml`. Enable the
-ROS bridge before creating the container, then run the ROS example publisher
-and subscriber. With the active stack's viewer and WebSocket ports, set
+`GZ_SCENE_STAGE=stream just run scene example/camera_bot.yaml`. With the active stack's viewer and WebSocket ports, set
 `GZ_DEMO_TARGET=camera_bot`, `GZ_DEMO_SERVE_PORT`, and `GZ_DEMO_WS_PORT`
 when invoking `bash script/ci/record_demo.sh`.
 
@@ -141,3 +139,16 @@ Set `VIEWER_GPU=1` to request hardware WebGL through ANGLE EGL. The probe
 prints the detected renderer, animation callbacks per second and incoming
 WebSocket messages per second over the same ten-second window. Pass `-` as
 the final argument for a run without video capture.
+
+## ROS example with [gazebo_ros_io v0.1.0-rc1](https://github.com/ycpss91255-lab/gazebo_ros_io/releases/tag/v0.1.0-rc1)
+
+From the repository root on Linux, load the pins, pull the layer and sidecar with Docker, then run the example.
+
+```bash
+source script/ci/ros_io.sh
+docker pull "$ROS_LAYER_IMAGE"
+docker pull "$ROS_SIDECAR_IMAGE"
+bash script/ci/ros_example.sh
+```
+
+The layer loads `gz_ros_io:plugin` before unpause. The sidecar reads the session manifest and generated mappings, including `/clock` and `/camera/image`. The runner tests both Jazzy packages with colcon, checks `/joint_states` and a 640×480 frame, and requires `/cmd_vel` to move the robot more than 0.05 m.

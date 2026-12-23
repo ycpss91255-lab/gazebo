@@ -8,7 +8,9 @@ the latest packet and converts it to NumPy only when the driver requests
 that kind, avoiding runtime C++ build dependencies.
 
 `GZ_OUTPUT_MODE` supports `python`. Set `GZ_IO_PLUGIN` to wire external IO
-before unpause. The reference plugin publishes a `ros_gz_bridge`
+before unpause. Gazebo owns API v1, sensor discovery, atomic publication and cleanup.
+The gazebo_ros_io release owns ROS topic mappings and the Jazzy process.
+The external `gz_ros_io:plugin` publishes a `ros_gz_bridge`
 configuration for discovered sensor topics and command endpoints through
 the I/O directory, and a separate Jazzy sidecar runs the bridge. ROS stays
 out of the simulator image and the Python process. The retired
@@ -21,3 +23,16 @@ it decodes the scene. The image builds a small compatibility library against
 its own Protobuf headers. Only `gz launch` preloads it, and it appends the
 official enum descriptor to the Image message schema. The binary protocol
 and Gazebo Transport subscriptions use the original message descriptors.
+
+## ROS example with [gazebo_ros_io v0.1.0-rc1](https://github.com/ycpss91255-lab/gazebo_ros_io/releases/tag/v0.1.0-rc1)
+
+From the repository root on Linux, load the pins, pull the layer and sidecar with Docker, then run the example.
+
+```bash
+source script/ci/ros_io.sh
+docker pull "$ROS_LAYER_IMAGE"
+docker pull "$ROS_SIDECAR_IMAGE"
+bash script/ci/ros_example.sh
+```
+
+The layer loads `gz_ros_io:plugin` before unpause. The sidecar reads the session manifest and generated mappings, including `/clock` and `/camera/image`. The runner tests both Jazzy packages with colcon, checks `/joint_states` and a 640×480 frame, and requires `/cmd_vel` to move the robot more than 0.05 m.

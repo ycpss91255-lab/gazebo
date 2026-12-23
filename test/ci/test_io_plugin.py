@@ -6,7 +6,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'framework'))
 
-from gz_devkit import driver, ros_bridge
+from gz_devkit import driver
 from gz_devkit.sensors import Sensor, discover
 
 
@@ -124,18 +124,15 @@ def test_layer_failure(scene, tmp_path, monkeypatch, capsys, body, error):
     assert error in capsys.readouterr().err
 
 
-def test_existing_consumers(scene, monkeypatch, tmp_path):
-    sensors = discover(ET.fromstring(WORLD), [])
-    io_dir = tmp_path / 'io'
+def test_retired_plugin(scene, monkeypatch, capsys):
     monkeypatch.setenv('GZ_IO_PLUGIN', 'gz_devkit.ros_bridge:setup')
-    monkeypatch.setenv('GZ_IO_DIR', str(io_dir))
-    mappings = []
-    scene.main = lambda: mappings.append((io_dir / 'ros-bridge.yaml').read_text())
-    monkeypatch.setattr(driver, 'discover', lambda world, roots: sensors[:4])
-    assert scene.run() == 0
-    monkeypatch.setattr(driver, 'discover', lambda world, roots: sensors)
-    assert scene.run() == 0
-    assert mappings[0] == mappings[1]
+    assert scene.run() != 0
+    error = capsys.readouterr().err.splitlines()
+    assert len(error) == 1 and 'gazebo_ros_io' in error[0]
+
+
+def test_native_output_sensors(monkeypatch):
+    sensors = discover(ET.fromstring(WORLD), [])
     monkeypatch.setattr(driver, 'TopicReader', lambda *args: sys.stdin)
     instance = driver.GzDriver()
     instance.sensors = sensors
@@ -278,7 +275,7 @@ def test_retired_bridge_config_fails_loudly(scene, monkeypatch, capsys):
     monkeypatch.setenv('GZ_BRIDGE_CONFIG', '/config/bridge.yaml')
     assert scene.run() != 0
     error = capsys.readouterr().err
-    assert 'GZ_BRIDGE_CONFIG' in error and 'GZ_IO_PLUGIN' in error
+    assert 'gazebo_ros_io' in error and 'GZ_BRIDGE_CONFIG' in error and 'GZ_IO_PLUGIN' in error
 
 
 def test_v1_contract(scene, monkeypatch):
@@ -331,21 +328,3 @@ def test_documented_sensor_kinds():
     documented = {kind for row in table.splitlines() if row.startswith('|')
                   for kind in re.findall(r'`([^`]+)`', row.split('|')[1])}
     assert documented == emitted
-
-
-def test_bridge_skips_unknown_kind(tmp_path, capsys):
-    published = []
-    sensors = discover(ET.fromstring(WORLD), [])
-    config = dict(api_version=1, directory=tmp_path, sensors=sensors, env={},
-                  write_io_file=lambda name, text: published.append(text),
-                  mark_ready=lambda: None)
-    ros_bridge.setup('lab', 'arm', config)
-    original = published.pop()
-    assert capsys.readouterr().err == ''
-    sensors.insert(0, Sensor('extra', 'thermal', '/extra', 'Image'))
-    ros_bridge.setup('lab', 'arm', config)
-    result = published.pop()
-    warnings = capsys.readouterr().err.splitlines()
-    assert len(warnings) == 1
-    assert 'warning' in warnings[0].lower() and 'thermal' in warnings[0]
-    assert result == original

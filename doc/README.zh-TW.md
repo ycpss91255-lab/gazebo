@@ -14,7 +14,7 @@ Gazebo Harmonic 開發容器以 `ubuntu:24.04` 為基礎，不含 ROS。統一�
 
 [Dockerfile](../Dockerfile) 從 `packages.osrfoundation.org` 安裝固定版本的 Harmonic 套件。主機與模擬器都不需要安裝 ROS。
 
-外部映像預設使用 `config/upstream-versions.json` 中的標籤與摘要。機器人每週透過拉取請求提議更新摘要。機器人會為每個 `ros:jazzy` 摘要配對與所有已安裝 Jazzy 套件版本相符的已簽署 apt 快照。橋接容器與 ROS 範例會在安裝前後檢查版本。OSRF 可能從索引移除舊版套件。若 apt 找不到指定版本，請檢查 Noble 索引，一併審查 Dockerfile 的固定版本與 `config/gazebo/harmonic.lock` 後再建置。建置會停止，不會自動改用新版。
+外部映像預設使用 `config/upstream-versions.json` 中的標籤與摘要。機器人每週透過拉取請求提議更新摘要。機器人會為每個 `ros:jazzy` 摘要配對與所有已安裝 Jazzy 套件版本相符的已簽署 apt 快照。ROS 範例建置程式會在安裝前後檢查版本。OSRF 可能從索引移除舊版套件。若 apt 找不到指定版本，請檢查 Noble 索引，一併審查 Dockerfile 的固定版本與 `config/gazebo/harmonic.lock` 後再建置。建置會停止，不會自動改用新版。
 
 | 項目 | 本專案的變更 |
 |---|---|
@@ -120,16 +120,16 @@ GZ_WORLD=/opt/gazebo/example/worlds/pendulum.sdf
 
 ### ROS 橋接
 
-ROS I/O 由獨立的 `ros:jazzy` 容器執行，使用 `ros-jazzy-ros-gz-bridge`。在 `gazebo_ros_io` 發布前，本儲存庫的 `script/ci/ros` 提供橋接容器。模擬開始後，從同一份工作副本執行下列指令以橋接時鐘。容器共用主機網路，從 `.env.local` 讀取分區和網域，Fast DDS 僅使用 UDPv4。
-
-若在同一主機的另一個容器執行 Jazzy 用戶端，也請使用 `--network host --ipc host --env-file .env.local`。僅與可信任的容器共用主機 IPC。
+[gazebo_ros_io v0.1.0-rc1](https://github.com/ycpss91255-lab/gazebo_ros_io/releases/tag/v0.1.0-rc1) · 請在裝有 Docker 的 Linux 主機上，從儲存庫根目錄載入已審核的映像設定，依摘要拉取兩個映像，再執行範例。
 
 ```bash
-docker build -t gazebo:bridge script/ci/ros
-docker run --rm --network host --ipc host --env-file .env.local \
-  -v "$PWD/example/ros_gz_bridge:/bridge:ro" gazebo:bridge \
-  ros2 run ros_gz_bridge parameter_bridge --ros-args -p config_file:=/bridge/clock.yaml
+source script/ci/ros_io.sh
+docker pull "$ROS_LAYER_IMAGE"
+docker pull "$ROS_SIDECAR_IMAGE"
+bash script/ci/ros_example.sh
 ```
+
+腳本會檢查網域隔離，啟動模擬層與 Jazzy 側車容器，再用 colcon 建置並測試兩個套件。它會讀取 `/joint_states`、訂閱 `/camera/image` 並發布 `/cmd_vel`。請確認 `[FRAME OK]` 顯示 640×480 且位移超過 0.05 公尺。結束時腳本會移除容器。
 
 <a name="driver"></a>
 
@@ -143,7 +143,6 @@ docker run --rm --network host --ipc host --env-file .env.local \
 場景可使用 SDF 或 YAML。YAML 支援 `robot`、`objects` 和
 `environment`。位置使用公尺、RPY 使用度，物件支援 `count`、
 `spacing` 與 `mobility`。透過 `MODEL_PATH` 尋找模型，感測器定義在 SDF。
-`GZ_IO_PLUGIN=gz_devkit.ros_bridge:setup` 會在外掛的 `io_dir` 寫入 `ros-bridge.yaml`。請將該目錄以唯讀方式掛載到橋接容器，並將檔案傳給 `parameter_bridge`。執行 `bash script/ci/ros_drive.sh` 可測試相機、關節狀態與速度命令。
 [ROS 2 Jazzy 範例](../example/ros2/README.zh-TW.md)
 
 預設的 `GZ_SCENE_STAGE` 是 `headless`。請從儲存庫目錄執行場景指令，

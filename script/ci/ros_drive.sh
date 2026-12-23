@@ -1,18 +1,22 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
+source script/ci/ros_io.sh
 source script/checkout_identity.sh
 name="gazebo-ros-drive-$$-$RANDOM"
-image="${GZ_HEADLESS_IMAGE:-gazebo:$name}"
-export GZ_BRIDGE_IMAGE=${GZ_BRIDGE_IMAGE:-gazebo:$name-bridge}
+session=$(cat /proc/sys/kernel/random/uuid)
 domain=${GZ_CI_ROS_DOMAIN_ID:-}
-if [[ -z "$domain" ]]; then domain=$(gazebo_random_ros_domain); fi
+if [[ -z "$domain" ]]; then
+  domain=0
+  while [[ "$domain" == 0 ]]; do domain=$(gazebo_random_ros_domain); done
+fi
 scratch=$(mktemp -d)
 run_dir=$scratch/run
-mkdir "$run_dir"
+mkdir "$run_dir" "$scratch/ws"
 chmod 1777 "$run_dir"
-log=$(mktemp)
-frames=$(mktemp)
+log=$scratch/driver.log
+frames=$scratch/frames.log
+touch "$log" "$frames"
 cleanup() {
   if (( $? != 0 )); then tail -45 "$log" >&2; cat "$frames" >&2; fi
   if [[ -n ${bridge:-} ]]; then
@@ -20,26 +24,21 @@ cleanup() {
     docker rm -f "$bridge" >/dev/null || true
   fi
   if [[ -n ${sim:-} ]]; then
-    docker exec "$sim" rm -f /io/ready /io/ros-bridge.yaml || true
     docker rm -f "$sim" >/dev/null || true
   fi
-  rmdir "$run_dir" "$scratch" || true
-  rm -f "$log" "$frames"
+  rm -rf -- "$scratch"
 }
 trap cleanup EXIT
-if [[ ! -v GZ_HEADLESS_IMAGE ]]; then
-  docker build --label "owner=${GZ_CI_OWNER:-gazebo-ci}" --target headless --build-arg TEST_TOOLS_IMAGE=scratch \
-    --build-arg APT_MIRROR_UBUNTU=archive.ubuntu.com -t "$image" .
-fi
-bash script/ci/ros_image.sh
-sim=$(docker run -d --init --network host --label "owner=${GZ_CI_OWNER:-gazebo-ci}" --name "$name" \
-  -e GZ_IP=127.0.0.1 -e "GZ_PARTITION=$name" -v "$run_dir:/io" \
-  -e ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST -e "ROS_DOMAIN_ID=$domain" \
-  -v "$PWD:/repo:ro" -w /repo "$image")
+shared=(--init --network host --label "owner=${GZ_CI_OWNER:-gazebo-ci}"
+  -e GZ_IP=127.0.0.1 -e "GZ_PARTITION=$name" -e ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
+  -e "ROS_DOMAIN_ID=$domain" -e GZ_IO_DIR=/io -e "GZ_IO_SESSION=$session")
+sim=$(docker run -d "${shared[@]}" --name "$name" -v "$run_dir:/io" \
+  -e GZ_IO_PLUGIN=gz_ros_io:plugin -v "$PWD:/repo:ro" -w /repo "$ROS_LAYER_IMAGE")
 gz() {
   docker exec "$sim" "$@"
 }
-timeout 90 docker exec -e GZ_IO_DIR=/io -e GZ_IO_PLUGIN=gz_devkit.ros_bridge:setup "$sim" bash -ec \
+gz test ! -d /opt/ros
+timeout 300 docker exec "$sim" bash -ec \
   'echo $$ >/tmp/driver.pid; exec bash script/run_scene.sh "$@"' bash \
   example/camera_bot.yaml >"$log" 2>&1 &
 driver=$!
@@ -49,25 +48,45 @@ models=$(gz timeout 40 bash -ec '
 ')
 grep -q 'marker_0' <<<"$models"
 grep -q 'marker_1' <<<"$models"
-bridge=$(docker run -d --init --network host --label "owner=${GZ_CI_OWNER:-gazebo-ci}" \
-  -e GZ_IP=127.0.0.1 -e "GZ_PARTITION=$name" -e "ROS_DOMAIN_ID=$domain" \
-  -e ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST -v "$run_dir:/io:ro" -v "$PWD:/repo:ro" \
-  "$GZ_BRIDGE_IMAGE" bash -ec '
-    until [[ -f /io/ready ]]; do sleep 0.2; done
-    exec ros2 run ros_gz_bridge parameter_bridge --ros-args -p config_file:=/io/ros-bridge.yaml
-  ')
+bridge=$(docker run -d "${shared[@]}" --ipc=none --user "$(gz id -u):$(gz id -g)" \
+  -e HOME=/tmp -v "$run_dir:/io:ro" -v "$PWD:/repo:ro" -v "$scratch/ws:/ws:ro" "$ROS_SIDECAR_IMAGE")
 ros() {
   docker exec "$bridge" /ros_entrypoint.sh "$@"
 }
 ros timeout 45 ros2 topic echo /joint_states sensor_msgs/msg/JointState --once \
   --qos-reliability best_effort
-ros timeout 18 bash -ec '
-  export PYTHONPATH="/repo/example/ros2/src/example_app_py${PYTHONPATH:+:$PYTHONPATH}"
-  exec python3 -B -m example_app_py.camera_subscriber
-'  >"$frames" 2>&1 &
+if [[ -n ${1:-} ]]; then
+  docker run --rm --label "owner=${GZ_CI_OWNER:-gazebo-ci}" \
+    --user "$(gz stat -c %u:%g /io)" -e HOME=/tmp -v "$PWD/example/ros2/src:/src:ro" \
+    -v "$scratch/ws:/ws" -w /ws "$1" bash -ec '
+      colcon build --base-paths /src --packages-select example_app_cpp example_app_py
+      status=0
+      colcon test --base-paths /src --packages-select example_app_cpp example_app_py --return-code-on-test-failure || status=$?
+      colcon test-result --all --verbose
+      test "$status" = 0
+      test -s build/example_app_py/pytest.xml
+      test -n "$(find build/example_app_cpp/test_results -name "*.xml" -print -quit)"
+    '
+  subscriber_cmd=(ros2 run example_app_py camera_subscriber)
+  publisher_cmd=(ros2 run example_app_cpp cmd_vel_publisher)
+else
+  subscriber_cmd=(python3 -B -m example_app_py.camera_subscriber)
+  publisher_cmd=(python3 -B -m example_app_py.cmd_vel_publisher)
+fi
+client() {
+  ros timeout "$1" bash -ec '
+    if [[ -f /ws/install/setup.bash ]]; then
+      source /ws/install/setup.bash
+    else
+      export PYTHONPATH="/repo/example/ros2/src/example_app_py${PYTHONPATH:+:$PYTHONPATH}"
+    fi
+    exec "$@"
+  ' bash "${@:2}"
+}
+client 18 "${subscriber_cmd[@]}" --ros-args -p camera_topic:=/camera/image >"$frames" 2>&1 &
 subscriber=$!
 before=$(gz timeout 15 gz model -m camera_bot --pose)
-ros timeout 7 ros2 topic pub /cmd_vel geometry_msgs/msg/Twist '{linear: {x: 0.5}}' -r 10 --times 22
+client 5 "${publisher_cmd[@]}" --ros-args -p linear_x:=0.5 -p angular_z:=0.0 || [[ $? == 124 ]]
 after=$(gz timeout 15 gz model -m camera_bot --pose)
 python3 -c '
 import math, re, sys
@@ -78,6 +97,6 @@ assert distance > 0.05, distance
 print(f"camera_bot moved {distance:.3f} m")
 ' "$before" "$after"
 wait "$subscriber" || [[ $? == 124 ]]
-grep -m 1 -E '\[FRAME OK\].*640.*480' "$frames"
+grep -m 1 -E '\[FRAME OK\].*640x480 encoding=[^ ]+' "$frames"
 docker exec "$sim" bash -ec 'kill -INT "$(cat /tmp/driver.pid)"'
 wait "$driver"

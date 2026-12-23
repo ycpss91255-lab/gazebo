@@ -1,8 +1,12 @@
-import sys
+import ast
+import json
+import os
+import subprocess
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "framework"))
 
 
 def test_native_harmonic_image():
@@ -14,47 +18,59 @@ def test_native_harmonic_image():
         assert '/opt/ros' not in (ROOT / f'script/{script}.sh').read_text()
 
 
-def test_bridge_exports_without_ros(tmp_path):
-    from gz_devkit.ros_bridge import setup
-    from types import SimpleNamespace
-    import yaml
-
-    sensor = SimpleNamespace(kind='cmd_vel', topic='/cmd_vel', message='Twist')
-    io_dir = tmp_path / 'io'
-    io_dir.mkdir()
-    setup('world', 'robot', dict(
-        sensors=[sensor], io_dir=io_dir,
-        write_io_file=lambda name, data: (io_dir / name).write_text(data),
-        mark_ready=lambda: (io_dir / 'ready').touch()))
-    assert (io_dir / 'ready').exists()
-    data = yaml.safe_load((io_dir / 'ros-bridge.yaml').read_text())
-    assert data[0]['direction'] == 'ROS_TO_GZ'
+def test_no_bundled_bridge():
+    assert not (ROOT / 'framework/gz_devkit/ros_bridge.py').exists()
+    for path in (ROOT / 'framework').rglob('*.py'):
+        for node in ast.walk(ast.parse(path.read_text())):
+            if isinstance(node, (ast.Import, ast.ImportFrom)):
+                names = [getattr(node, 'module', '') or '', *(item.name for item in node.names)]
+                assert all('ros_bridge' not in name.split('.') for name in names), path
 
 
-def test_sidecar_waits_for_published_config():
-    script = (ROOT / 'script/ci/ros_drive.sh').read_text()
-    assert '/io/gz-scene-*/ros-bridge.yaml' not in script
-    assert script.index('/io/ready') < script.index('config_file:=/io/ros-bridge.yaml')
+def test_sim_has_no_ros_dependencies():
+    dockerfile = (ROOT / 'Dockerfile').read_text()
+    for token in ('/opt/ros', 'ros-jazzy-', 'ros:jazzy', 'ros_gz_bridge'):
+        assert all(token not in line for line in dockerfile.splitlines() if not line.startswith('#'))
+    assert 'ros-jazzy-ros-gz-bridge' not in (ROOT / 'script/ci/ros/Dockerfile').read_text()
 
 
-def test_jazzy_sidecar_disables_shared_memory():
-    from xml.etree import ElementTree
+@pytest.mark.parametrize('command', [
+    ['gz-up.sh', 'headless'], ['gz-up.sh', 'stream'], ['gz-up.sh', 'gui'],
+    ['run_scene.sh', 'example/camera_bot.yaml'], ['exec_scene.sh', 'example/camera_bot.yaml'],
+    ['ci/ros_drive.sh'], ['ci/ros_example.sh'],
+])
+def test_retired_selection(command):
+    env = dict(os.environ, GZ_IO_PLUGIN='gz_devkit.ros_bridge:setup',
+               DOCKER_HOST='unix:///nonexistent', ROS_DOMAIN_ID='invalid')
+    result = subprocess.run(['bash', ROOT / 'script' / command[0], *command[1:]],
+                            capture_output=True, text=True, env=env, timeout=5)
+    assert result.returncode != 0
+    lines = result.stderr.splitlines()
+    assert len(lines) == 1 and 'gazebo_ros_io' in lines[0]
 
-    context = ROOT / 'script/ci/ros'
-    image = (context / 'Dockerfile').read_text()
-    assert 'ros-jazzy-ros-gz-bridge' in image
-    assert 'FASTRTPS_DEFAULT_PROFILES_FILE=/fastdds.xml' in image
-    profile = ElementTree.parse(context / 'fastdds.xml')
-    assert profile.findtext('.//{*}useBuiltinTransports') == 'false'
-    assert profile.findtext('.//{*}transport_descriptor/{*}type') == 'UDPv4'
-    assert profile.findtext('.//{*}userTransports/{*}transport_id') == profile.findtext(
-        './/{*}transport_descriptor/{*}transport_id')
+
+@pytest.mark.parametrize('key', ['GZ_BRIDGE_IMAGE', 'GZ_ROS_EXAMPLE_IMAGE', 'GZ_BRIDGE_CONFIG'])
+def test_retired_override(key):
+    result = subprocess.run(['bash', ROOT / 'script/ci/ros_example.sh'],
+                            capture_output=True, text=True, timeout=5,
+                            env={key: 'old', 'DOCKER_HOST': 'unix:///nonexistent'})
+    assert result.returncode != 0
+    lines = result.stderr.splitlines()
+    assert len(lines) == 1 and 'gazebo_ros_io' in lines[0]
 
 
-def test_ros_isolation_publishers_share_host_ipc():
-    script = (ROOT / 'script/ci/ros_isolation.sh').read_text()
-    publisher = script.split('docker run ', 1)[1].split('ros2 topic pub', 1)[0]
-    assert '--ipc host' in publisher
+def test_ros_io_pins():
+    images = json.loads((ROOT / 'config/upstream-versions.json').read_text())['images']
+    for suffix in ('', '-sidecar'):
+        name = f'ghcr.io/ycpss91255-lab/gazebo_ros_io{suffix}:v0.1.0-rc1'
+        assert name in images
+        assert f'{name}@{images[name]}' in (ROOT / 'script/ci/ros_io.sh').read_text()
+
+
+def test_ros_isolation_uses_release():
+    for name in ('ros_isolation', 'cross_host_isolation'):
+        script = (ROOT / f'script/ci/{name}.sh').read_text()
+        assert '--ipc=none' in script and 'ROS_SIDECAR_IMAGE' in script
 
 
 def test_sidecar_instructions():
@@ -62,16 +78,12 @@ def test_sidecar_instructions():
               *(ROOT / 'example/ros2').glob('README*.md')]
     for guide in guides:
         text = guide.read_text()
-        assert 'GZ_BRIDGE_CONFIG' not in text, guide
-        assert 'docker run --rm --network host --ipc host' in text, guide
+        for token in ('gazebo_ros_io', '/camera/image', 'bash script/ci/ros_example.sh'):
+            assert token in text, guide
 
 
-def test_bridge_publishes_io_file_before_ready(tmp_path):
-    from gz_devkit.ros_bridge import setup
-
-    events = []
-    setup('world', 'robot', dict(
-        directory=tmp_path, sensors=[], io_dir=tmp_path / 'io',
-        write_io_file=lambda name, data: events.append((name, data)),
-        mark_ready=lambda: events.append('ready')))
-    assert events == [('ros-bridge.yaml', '[]\n'), 'ready']
+def test_cross_host_keeps_relay_on_native_probe():
+    script = (ROOT / 'script/ci/cross_host_isolation.sh').read_text()
+    assert '-e GZ_IP=127.0.0.1 -e GZ_RELAY=' in script
+    assert 'GZ_IP=os.environ["PROBE_IP"]' in script
+    assert 'GZ_RELAY=os.environ["PROBE_RELAY"]' in script

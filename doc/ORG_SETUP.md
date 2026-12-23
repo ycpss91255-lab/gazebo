@@ -49,6 +49,8 @@ allowed topics.
     [environment, docker, ros2, jazzy, simulator]
 ```
 
+The ROS 2 and Jazzy topics describe the client examples. The simulator image contains no ROS installation.
+
 ## Release tags
 
 Apply this repository ruleset after a successful main build has produced

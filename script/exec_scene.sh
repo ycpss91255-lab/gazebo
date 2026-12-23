@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/network_identity.sh"
+gazebo_check_io_selection
 stage=${GZ_SCENE_STAGE:-headless}
 tty=(-i)
 if [[ ! -t 0 ]]; then tty=(-T); fi

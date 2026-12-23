@@ -114,9 +114,6 @@ discard old output before starting a sidecar for another run.
 Adding a sensor `kind` or an optional `config` key leaves `api_version` at 1.
 Plugins must warn and skip each unknown kind, then continue processing the
 remaining entries. Even a familiar message type can have a new meaning.
-The reference ROS bridge writes the warning to stderr. It silently skips
-four known kinds it does not bridge (`camera_info`, `joint_command`, `clock`
-and `tf`).
 
 Only incompatible changes require an `api_version` bump. Examples include
 removing or renaming a `config` key or `Sensor` field, changing a field's
@@ -188,3 +185,30 @@ Under `/model/M/joint/J/`, JointPositionController uses `I/cmd_pos`
 `sub_topic`. Multiple joints share the first joint's topic. With
 `use_actuator_msg` enabled and `actuator_number` present, they use
 Actuators and default to `/actuators`. Read actuator indices from the SDF.
+
+## ROS example with [gazebo_ros_io v0.1.0-rc1](https://github.com/ycpss91255-lab/gazebo_ros_io/releases/tag/v0.1.0-rc1)
+
+From the repository root on Linux, load the pins, pull the layer and sidecar with Docker, then run the example.
+
+```bash
+source script/ci/ros_io.sh
+docker pull "$ROS_LAYER_IMAGE"
+docker pull "$ROS_SIDECAR_IMAGE"
+bash script/ci/ros_example.sh
+```
+
+The layer loads `gz_ros_io:plugin` before unpause. The sidecar reads the session manifest and generated mappings, including `/clock` and `/camera/image`. The runner tests both Jazzy packages with colcon, checks `/joint_states` and a 640×480 frame, and requires `/cmd_vel` to move the robot more than 0.05 m.
+
+For your own scene, mount the checkout at `/repo:ro` in the layer and run
+`bash /repo/script/run_scene.sh /repo/example/camera_bot.yaml`. The image
+sets `GZ_IO_PLUGIN_PATH=/opt/gz-io` and `GZ_IO_PLUGIN=gz_ros_io:plugin`.
+Use host networking, `GZ_IP=127.0.0.1`, a unique `GZ_PARTITION`,
+`ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST` and a free `ROS_DOMAIN_ID`
+from 1 through 232 for both containers.
+
+Share a fresh `GZ_IO_SESSION` UUID and `GZ_IO_DIR=/io`. Bind the same
+empty directory writable in the layer and read-only in the sidecar,
+with the same numeric user. Start the sidecar with `--ipc=none` and
+no command. It waits for `ready`, verifies the session and run ID in
+`run.json`, then reads `bridge.yaml` and `joints.json`. Do not set
+`GZ_BRIDGE_CONFIG` in the simulator.

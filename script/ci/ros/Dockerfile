@@ -6,6 +6,7 @@ ARG ROS_APT_SNAPSHOT=2026-11-16
 ENV ROS_APT_SNAPSHOT=${ROS_APT_SNAPSHOT}
 COPY snapshot.asc /etc/apt/keyrings/ros-snapshot.asc
 COPY install-jazzy.sh /install-jazzy.sh
-RUN bash /install-jazzy.sh ros-jazzy-ros-gz-bridge ros-jazzy-ros2topic
-COPY fastdds.xml /fastdds.xml
-ENV FASTRTPS_DEFAULT_PROFILES_FILE=/fastdds.xml
+RUN bash /install-jazzy.sh ros-jazzy-ament-lint-auto \
+      ros-jazzy-ament-lint-common ros-jazzy-ament-cmake ros-jazzy-rclcpp \
+      ros-jazzy-rclpy ros-jazzy-sensor-msgs ros-jazzy-geometry-msgs \
+      python3-colcon-common-extensions python3-pytest

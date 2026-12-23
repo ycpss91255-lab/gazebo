@@ -275,10 +275,6 @@ main() {
       ;;
   esac
 
-  if [[ -n "${GZ_BRIDGE_CONFIG:-}" ]]; then
-    _die "GZ_BRIDGE_CONFIG is retired: remove it from .env.local and attach ROS I/O through GZ_IO_PLUGIN and the Jazzy sidecar"
-  fi
-
   local script_dir
   script_dir="$(dirname "${BASH_SOURCE[0]}")"
   if [[ -r "$script_dir/network_identity.sh" ]]; then
