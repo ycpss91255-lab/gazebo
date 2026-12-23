@@ -140,7 +140,7 @@ prints the detected renderer, animation callbacks per second and incoming
 WebSocket messages per second over the same ten-second window. Pass `-` as
 the final argument for a run without video capture.
 
-## ROS example with [gazebo_ros_io v0.1.0-rc1](https://github.com/ycpss91255-lab/gazebo_ros_io/releases/tag/v0.1.0-rc1)
+## ROS example with [gazebo_ros_io v0.1.0-rc2](https://github.com/ycpss91255-lab/gazebo_ros_io/releases/tag/v0.1.0-rc2)
 
 From the repository root on Linux, load the pins, pull the layer and sidecar with Docker, then run the example.
 

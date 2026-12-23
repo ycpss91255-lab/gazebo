@@ -22,7 +22,7 @@ supplies SDF, URDF, and meshes, which Gazebo resolves through
 See the [operator guide](../README.md) for startup commands and the
 [viewer image decision](adr/0002-viewer-image.md) for deployment details.
 
-## ROS example with [gazebo_ros_io v0.1.0-rc1](https://github.com/ycpss91255-lab/gazebo_ros_io/releases/tag/v0.1.0-rc1)
+## ROS example with [gazebo_ros_io v0.1.0-rc2](https://github.com/ycpss91255-lab/gazebo_ros_io/releases/tag/v0.1.0-rc2)
 
 From the repository root on Linux, load the pins, pull the layer and sidecar with Docker, then run the example.
 

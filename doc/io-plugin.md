@@ -186,7 +186,7 @@ Under `/model/M/joint/J/`, JointPositionController uses `I/cmd_pos`
 `use_actuator_msg` enabled and `actuator_number` present, they use
 Actuators and default to `/actuators`. Read actuator indices from the SDF.
 
-## ROS example with [gazebo_ros_io v0.1.0-rc1](https://github.com/ycpss91255-lab/gazebo_ros_io/releases/tag/v0.1.0-rc1)
+## ROS example with [gazebo_ros_io v0.1.0-rc2](https://github.com/ycpss91255-lab/gazebo_ros_io/releases/tag/v0.1.0-rc2)
 
 From the repository root on Linux, load the pins, pull the layer and sidecar with Docker, then run the example.
 

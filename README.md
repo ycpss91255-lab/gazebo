@@ -189,7 +189,7 @@ host YAML for the WebSocket port, auth key, publication rate and physics engine.
 
 ### ROS bridge
 
-[gazebo_ros_io v0.1.0-rc1](https://github.com/ycpss91255-lab/gazebo_ros_io/releases/tag/v0.1.0-rc1) · From the repository root on Linux with Docker, load the reviewed image references, pull both images by digest, then run the example.
+[gazebo_ros_io v0.1.0-rc2](https://github.com/ycpss91255-lab/gazebo_ros_io/releases/tag/v0.1.0-rc2) · From the repository root on Linux with Docker, load the reviewed image references, pull both images by digest, then run the example.
 
 ```bash
 source script/ci/ros_io.sh

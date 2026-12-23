@@ -61,25 +61,30 @@ def test_retired_override(key):
 
 def test_ros_io_pins():
     images = json.loads((ROOT / 'config/upstream-versions.json').read_text())['images']
-    for suffix in ('', '-sidecar'):
-        name = f'ghcr.io/ycpss91255-lab/gazebo_ros_io{suffix}:v0.1.0-rc1'
+    version = 'v0.1.0-rc2'
+    repo = 'ycpss91255-lab/gazebo_ros_io'
+    assignments = (ROOT / 'script/ci/ros_io.sh').read_text().splitlines()
+    for role, suffix in (('LAYER', ''), ('SIDECAR', '-sidecar')):
+        name = f'ghcr.io/{repo}{suffix}:{version}'
         assert name in images
-        assert f'{name}@{images[name]}' in (ROOT / 'script/ci/ros_io.sh').read_text()
+        assert f'ROS_{role}_IMAGE={name}@{images[name]}' in assignments
+
+    link = f'[gazebo_ros_io {version}](https://github.com/{repo}/releases/tag/{version})'
+    guides = [ROOT / 'README.md', *(ROOT / 'doc').glob('README.*.md'),
+              *(ROOT / 'example/ros2').glob('README*.md')]
+    guides.extend(ROOT / 'doc' / path for path in (
+        'ARCHITECTURE.md', 'PARITY.md', 'adr/0003-python-output.md', 'io-plugin.md', 'test/TEST.md'))
+    for guide in guides:
+        text = guide.read_text()
+        for token in (link, '/camera/image', 'source script/ci/ros_io.sh', 'docker pull "$ROS_LAYER_IMAGE"',
+                      'docker pull "$ROS_SIDECAR_IMAGE"', 'bash script/ci/ros_example.sh'):
+            assert token in text, guide
 
 
 def test_ros_isolation_uses_release():
     for name in ('ros_isolation', 'cross_host_isolation'):
         script = (ROOT / f'script/ci/{name}.sh').read_text()
         assert '--ipc=none' in script and 'ROS_SIDECAR_IMAGE' in script
-
-
-def test_sidecar_instructions():
-    guides = [ROOT / 'README.md', *(ROOT / 'doc').glob('README.*.md'),
-              *(ROOT / 'example/ros2').glob('README*.md')]
-    for guide in guides:
-        text = guide.read_text()
-        for token in ('gazebo_ros_io', '/camera/image', 'bash script/ci/ros_example.sh'):
-            assert token in text, guide
 
 
 def test_cross_host_keeps_relay_on_native_probe():
