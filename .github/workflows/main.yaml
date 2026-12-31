@@ -27,7 +27,7 @@ jobs:
       gui_runtime: ${{ steps.scope.outputs.gui_runtime }}
       docs: ${{ steps.scope.outputs.docs }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
@@ -50,7 +50,7 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Install pytest
@@ -63,7 +63,7 @@ jobs:
     if: needs.changes.outputs.bats == 'true'
     permissions:
       contents: read
-    uses: ycpss91255-lab/base/.github/workflows/build-worker.yaml@v0.43.0-rc9
+    uses: ycpss91255-lab/base/.github/workflows/build-worker.yaml@bfd2a9b446a51cbd4f1715ce3c65b1a30ddaed91 # v0.43.0-rc9
     with:
       image_name: gazebo
       build_args: TEST_TOOLS_IMAGE=${{ needs.changes.outputs.TEST_TOOLS_IMAGE }}
@@ -99,7 +99,7 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Test the privacy guard
@@ -113,9 +113,11 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Check action pins
+        run: /usr/bin/python3 script/ci/check_action_pins.py
       - name: Forbidden names scan
         shell: bash
         env:
@@ -234,7 +236,7 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Check the Gazebo GUI under Xvfb
@@ -243,7 +245,7 @@ jobs:
         run: bash script/ci/gui_runtime.sh
       - name: Upload GUI screenshot and logs
         if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: gazebo-gui-runtime
           path: ${{ runner.temp }}/gazebo-gui-runtime
@@ -290,7 +292,7 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Check host UID and GID matrix without a GPU
@@ -347,7 +349,7 @@ jobs:
     if: github.event_name == 'push' && needs.release-tag.outputs.valid == 'true'
     permissions:
       contents: write
-    uses: ycpss91255-lab/base/.github/workflows/release-worker.yaml@v0.43.0-rc9
+    uses: ycpss91255-lab/base/.github/workflows/release-worker.yaml@bfd2a9b446a51cbd4f1715ce3c65b1a30ddaed91 # v0.43.0-rc9
     with:
       archive_name_prefix: gazebo
 
@@ -361,7 +363,7 @@ jobs:
     outputs:
       sim_image: ${{ steps.sim.outputs.sim_image }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
