@@ -45,7 +45,7 @@ phase. The SUBNET phase requires all three counters to be positive.
 The columns count marked Gazebo velocity, Gazebo clock and ROS clock
 messages in that order. The baseline used the launcher and network
 configuration from `fca3b83b` with the sidecar on the host network.
-The fixed run used the bridge changes on `2eed1c01`. The simulator
+The fixed run used the bridge changes on `9bb2fc2`. The simulator
 is the receiver.
 
 | Publisher → simulator | Mode | Baseline | With #111 |

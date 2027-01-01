@@ -159,8 +159,9 @@ projects are distinct. The host directories persist after `just docker stop`.
 the shell to use a locally built viewer image, or set
 `GZ_SKIP_STREAM_POST_RUN=1` to manage the viewer separately.
 
-Copy `config/host.yaml.example` to `config/host.yaml` to set the browser-facing
-`network.public_ip` and `stream.ports.ws` or `stream.ports.serve`.
+Copy `config/host.yaml.example` to `config/host.yaml` to set
+`stream.ports.ws` or `stream.ports.serve`, and in `SUBNET` mode the
+browser-facing `network.public_ip`.
 Use a local browser or an SSH tunnel in `LOCALHOST` mode. Recreate the container after changing ports.
 The viewer renders the scene, poses and meshes locally with gzweb and WebGL.
 For a 60 fps target, use a browser with hardware-accelerated WebGL and a GPU.

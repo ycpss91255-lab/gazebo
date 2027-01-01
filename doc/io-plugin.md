@@ -56,7 +56,7 @@ inside the container. The default headless command waits for a scene.
 
 Set all four required network identity variables in the sim container, even
 for a plugin that uses no ROS. Use a unique partition and a domain ID from
-0 through 232. For example, for a shared host network use
+0 through 232. For example, for an isolated `LOCALHOST` run use
 
 ```dotenv
 GZ_PARTITION=pendulum_run
