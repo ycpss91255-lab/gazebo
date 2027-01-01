@@ -11,7 +11,7 @@ COMPOSE_OUTPUT = re.compile(
     r"\$\{DOCKER_HUB_USER:-local\}/[a-z0-9][a-z0-9._-]*:"
     r"(?:devel|gui|headless|stream|test-tools-stage|test)")
 LOCAL_GAZEBO = re.compile(r"gazebo:(?:%s)" % "|".join(map(re.escape, (
-    "", "headless-ci", "issue-60-headless", "devel", "gui", "headless", "stream", "test",
+    "", "headless-ci", "devel", "gui", "headless", "stream", "test",
     "$name", "${container}", "demo-stream-",
     "demo-stream-$suffix", "jazzy-", "jazzy-$$-$RANDOM"))))
 FLAGS = {"--rm", "--init", "--privileged", "--read-only", "--interactive", "--tty",
@@ -95,7 +95,7 @@ def references(path):
         for ref in refs:
             ref = resolve(ref, variables)
             if not ref or LOCAL_GAZEBO.fullmatch(ref) or ref in {
-                "scratch", "gazebo-uid-matrix:${uid}-${gid}-${run_id,,}",
+                "scratch", "gzws/gazebo-cross-host:headless", "gazebo-uid-matrix:${uid}-${gid}-${run_id,,}",
                 "gazebo-web-viewer:gazebo-demo-$suffix", "${run_id}:gui", "${run_id}:test",
                 "$image:$GITHUB_REF_NAME",
             }:

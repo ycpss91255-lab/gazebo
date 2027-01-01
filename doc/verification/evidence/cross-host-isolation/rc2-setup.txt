@@ -1,0 +1,35 @@
+2027-01-01 — cyc-nuc-001 and cyc-nuc-003, controller setup failures
+No traffic verdict was reached in any of these attempts.
+Paths shortened. The two hosts reported the same setup diagnostic.
+
+Controller attempt 1
+Both hosts resolved the same physical checkout path
+Run 1 default
+cyc-nuc-001 default: isolate, run headless, exec gz-up headless, publish /cmd_vel
+cyc-nuc-003 default: isolate, run headless, exec gz-up headless, publish /cmd_vel
+cyc-nuc-001 remaining owned project containers: 0
+cyc-nuc-003 remaining owned project containers: 0
+Exit status 1
+config_gen_tables failed with status 125. Rootless Docker reported “unable to setup user: chown /dev/stdin: invalid argument”.
+
+Controller attempt 2
+Both hosts resolved the same physical checkout path
+Run 1 default
+cyc-nuc-001 default: isolate, run headless, exec gz-up headless, publish /cmd_vel
+cyc-nuc-003 default: isolate, run headless, exec gz-up headless, publish /cmd_vel
+.env.generated: line 6: Users: command not found
+.env.generated: line 6: Users: command not found
+cyc-nuc-001 remaining owned project containers: 0
+cyc-nuc-003 remaining owned project containers: 0
+Exit status 1
+The generated USER_GROUP contained whitespace and the run wrapper sourced it as shell input.
+
+Controller attempt 3
+Both hosts resolved the same physical checkout path
+Run 1 default
+cyc-nuc-001 default: isolate, run headless, exec gz-up headless, publish /cmd_vel
+cyc-nuc-003 default: isolate, run headless, exec gz-up headless, publish /cmd_vel
+cyc-nuc-001 remaining owned project containers: 0
+cyc-nuc-003 remaining owned project containers: 0
+Exit status 1
+Setup read the old .env.generated before it could regenerate it. Both hosts logged “line 6: Users: command not found”.

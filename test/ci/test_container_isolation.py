@@ -387,6 +387,40 @@ def test_integration_cleanup_releases_only_its_reservations(tmp_path, domain_res
         assert sorted(directory.iterdir()) == [directory / 'gazebo-ros-domain-100']
         assert (directory / 'gazebo-ros-domain-100').readlink() == live
 
+def test_cross_host_lab_defaults(tmp_path):
+    ssh = tmp_path / 'ssh'
+    ssh.write_text('#!/bin/sh\necho "$@" >&2\nexit 97\n')
+    ssh.chmod(0o755)
+    env = dict(os.environ, GZ_ISOLATION_SSH=str(ssh), GZ_CI_OWNER='', GZ_HEADLESS_IMAGE='')
+    run = subprocess.run(
+        ['script/ci/cross_host_isolation.sh', 'host-a', 'host-b'],
+        env=env, capture_output=True, text=True, timeout=30,
+    )
+    assert run.returncode == 97
+    assert "cd -- 'gazebo_ws_jobs/gazebo-cross-host'" in run.stderr
+    assert "GZ_CI_OWNER='gazebo-cross-host'" in run.stderr
+    assert "GZ_HEADLESS_IMAGE='gzws/gazebo-cross-host:headless'" in run.stderr
+    script = Path('script/ci/cross_host_isolation.sh').read_text()
+    assert 'ws: gazebo_ws' in script
+    assert 'namespace=gzws' in script
+    assert 'USER_GROUP=user' in script
+    assert 'run --label ws=gazebo_ws' in script
+    assert script.index('docker inspect') < script.index('nohup ./script/exec.sh')
+
+
+def test_cross_host_config_gen_uses_mapped_uid():
+    script = Path('script/ci/cross_host_isolation.sh').read_text()
+    wrapper = script.split("<<'SH'\n", 1)[1].split('\nSH\n', 1)[0]
+    env = dict(os.environ, GZ_PROBE_DOCKER='/bin/echo', GZ_PROBE_OWNER='test', CONFIG_GEN_IMAGE='fixture')
+    args = ['run', '--rm', '-i', '--user', '1000000:1000000', 'fixture', 'tables', '--name', 'setup.toml', '-']
+    for image, uid in [('fixture', '1000:1000'), ('other', '1000000:1000000')]:
+        args[5] = image
+        run = subprocess.run(['bash', '-c', wrapper, 'docker', *args], env=env, capture_output=True,
+                             text=True, check=True, timeout=10)
+        assert run.stdout.split() == ['run', '--label', 'ws=gazebo_ws', '--label', 'owner=test',
+                                      '--rm', '-i', '--user', uid, *args[5:]]
+
+
 def test_cross_host_probe_forwards_image_and_owner_over_ssh(tmp_path):
     remote_script = tmp_path / 'script/ci/cross_host_isolation.sh'
     remote_script.parent.mkdir(parents=True)
@@ -394,7 +428,8 @@ def test_cross_host_probe_forwards_image_and_owner_over_ssh(tmp_path):
         '#!/usr/bin/env bash\n'
         'case "$2" in\n'
         '  path) pwd -P ;;\n'
-        '  preflight) printf "%s %s\\n" "${GZ_CI_OWNER:-unset}" "${GZ_HEADLESS_IMAGE:-unset}" ;;\n'
+        '  preflight) printf "%s %s %s %s\\n" "${GZ_CI_OWNER:-unset}" "${GZ_HEADLESS_IMAGE:-unset}" '
+        '"${CONFIG_GEN_IMAGE:-unset}" "${TOML_BRIDGE_IMAGE:-unset}" ;;\n'
         '  lan-ip) exit 97 ;;\n'
         'esac\n'
     )
@@ -402,7 +437,7 @@ def test_cross_host_probe_forwards_image_and_owner_over_ssh(tmp_path):
     ssh = tmp_path / 'ssh'
     ssh.write_text(
         '#!/usr/bin/env bash\n'
-        'unset GZ_CI_OWNER GZ_HEADLESS_IMAGE\n'
+        'unset GZ_CI_OWNER GZ_HEADLESS_IMAGE CONFIG_GEN_IMAGE TOML_BRIDGE_IMAGE\n'
         'shift 3\n'
         'exec bash -c "$*"\n'
     )
@@ -410,15 +445,21 @@ def test_cross_host_probe_forwards_image_and_owner_over_ssh(tmp_path):
     env = dict(
         os.environ, GZ_ISOLATION_SSH=str(ssh),
         GZ_CI_OWNER='integration-team', GZ_HEADLESS_IMAGE='fixture-headless:test',
+        CONFIG_GEN_IMAGE='fixture:config-gen', TOML_BRIDGE_IMAGE='fixture:toml-bridge',
     )
     run = subprocess.run(
         ['script/ci/cross_host_isolation.sh', 'host-a', 'host-b', str(tmp_path)],
         env=env, capture_output=True, text=True, timeout=30,
     )
     assert run.stdout.splitlines()[1:] == [
-        'integration-team fixture-headless:test',
+        'integration-team fixture-headless:test fixture:config-gen fixture:toml-bridge',
     ] * 2
     assert run.returncode == 97
+    for key in ('CONFIG_GEN_IMAGE', 'TOML_BRIDGE_IMAGE'):
+        invalid = subprocess.run(
+            run.args, env={**env, key: "bad'image"}, capture_output=True, text=True, timeout=10,
+        )
+        assert invalid.returncode == 2
 
 
 def test_cross_host_cleanup_releases_reservations_in_both_directories(tmp_path, domain_reservations):

@@ -70,6 +70,7 @@ class PrivacyCheckTests(unittest.TestCase):
     def test_accepts_public_images_and_fake_identities(self):
         self.track("fixture.log", b"""/home/user/x /home/alice/x /home/bob /home/runner
 osrf/ros:jazzy ghcr.io/ycpss91255-lab/gazebo:latest local/gazebo-1234abcd
+gzws/gazebo-cross-host:headless
 USER=user user : user (uid=1000) --chown=user:1000
 chown "user":"root" /x
 chown -R 1000:1000 /x

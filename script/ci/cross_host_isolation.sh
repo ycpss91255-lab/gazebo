@@ -3,13 +3,13 @@ set -euo pipefail
 
 usage() {
   printf 'Usage: %s HOST_A HOST_B [REMOTE_CHECKOUT]\n' "${0##*/}"
-  printf 'Run three default/opt-in pairs. REMOTE_CHECKOUT defaults to work-60/gazebo relative to each SSH login directory.\n'
+  printf 'Run three default/opt-in pairs. REMOTE_CHECKOUT defaults to gazebo_ws_jobs/gazebo-cross-host relative to each SSH login directory.\n'
   printf 'Set GZ_ISOLATION_SSH to use a site-specific SSH wrapper.\n'
-  printf 'Set GZ_CI_OWNER and GZ_HEADLESS_IMAGE to override gazebo-60 and gazebo:issue-60-headless.\n'
+  printf 'Set GZ_CI_OWNER and GZ_HEADLESS_IMAGE to override gazebo-cross-host and gzws/gazebo-cross-host:headless respectively.\n'
 }
 
-owner=${GZ_CI_OWNER:-gazebo-60}
-image=${GZ_HEADLESS_IMAGE:-gazebo:issue-60-headless}
+owner=${GZ_CI_OWNER:-gazebo-cross-host}
+image=${GZ_HEADLESS_IMAGE:-gzws/gazebo-cross-host:headless}
 if [[ ! "$owner" =~ ^[[:alnum:]_.-]+$ || ! "$image" =~ ^[[:alnum:]_./:@-]+$ ]]; then
   printf 'Use a simple Docker owner label and image reference without shell metacharacters.\n' >&2
   exit 2
@@ -25,14 +25,23 @@ if [[ ${1:-} != --remote ]]; then
     exit 2
   fi
   hosts=("$1" "$2")
-  checkout=${3:-work-60/gazebo}
+  checkout=${3:-gazebo_ws_jobs/gazebo-cross-host}
   if [[ ! "$checkout" =~ ^[[:alnum:]_./-]+$ ]]; then
     printf 'Use a home-relative or absolute checkout path with no shell metacharacters.\n' >&2
     exit 2
   fi
+  helpers=
+  for key in CONFIG_GEN_IMAGE TOML_BRIDGE_IMAGE; do
+    [[ -n ${!key:-} ]] || continue
+    if [[ ! ${!key} =~ ^[[:alnum:]_./:@-]+$ ]]; then
+      printf 'Invalid image reference for %s\n' "$key" >&2
+      exit 2
+    fi
+    helpers+=" $key='${!key}'"
+  done
   remote() {
     "${GZ_ISOLATION_SSH:-ssh}" -o BatchMode=yes "${hosts[$1]}" \
-      "cd -- '$checkout' && GZ_CI_OWNER='$owner' GZ_HEADLESS_IMAGE='$image' ./script/ci/cross_host_isolation.sh --remote" "${@:2}"
+      "cd -- '$checkout' && GZ_CI_OWNER='$owner' GZ_HEADLESS_IMAGE='$image'$helpers ./script/ci/cross_host_isolation.sh --remote" "${@:2}"
   }
   path_a=$(remote 0 path)
   path_b=$(remote 1 path)
@@ -121,12 +130,15 @@ case "$action" in
       cp .env.local "$state/default.env"
       sed "s/<world name=\"pendulum\">/<world name=\"cross_host_$index\">/" \
         example/worlds/pendulum.sdf > example/worlds/cross_host_probe.sdf
-      printf 'services:\n  headless:\n    labels:\n      owner: "%s"\n' "$owner" > "$state/compose.yaml"
+      printf 'services:\n  headless:\n    labels:\n      ws: gazebo_ws\n      owner: "%s"\n' "$owner" > "$state/compose.yaml"
       cat > "$state/docker" <<'SH'
 #!/usr/bin/env bash
 set -euo pipefail
 if [[ ${1:-} == run ]]; then
-  exec "$GZ_PROBE_DOCKER" run --label "owner=$GZ_PROBE_OWNER" "${@:2}"
+  if [[ ${4:-} == --user && ${6:-} == "${CONFIG_GEN_IMAGE:-}" && ${7:-} == tables ]]; then
+    set -- "${@:1:4}" 1000:1000 "${@:6}"
+  fi
+  exec "$GZ_PROBE_DOCKER" run --label ws=gazebo_ws --label "owner=$GZ_PROBE_OWNER" "${@:2}"
 fi
 if [[ ${1:-} == compose && ${2:-} == -p && ${4:-} == -f ]]; then
   exec "$GZ_PROBE_DOCKER" "${@:1:5}" -f "$GZ_PROBE_OVERRIDE" "${@:6}"
@@ -136,7 +148,10 @@ SH
       chmod +x "$state/docker"
       GZ_PROBE_DOCKER=$(command -v docker) GZ_PROBE_OVERRIDE="$PWD/$state/compose.yaml" \
         PATH="$PWD/$state:$PATH" ./script/setup.sh apply >"$state/setup.log" 2>&1
-      image_tag=$(sed -n 's/^DOCKER_HUB_USER=//p' .env.generated)/"$project":headless
+      namespace=gzws
+      sed -i -e "s/^DOCKER_HUB_USER=.*/DOCKER_HUB_USER=$namespace/" \
+        -e '/^USER_GROUP=.*[[:space:]]/s/.*/USER_GROUP=user/' .env.generated
+      image_tag="$namespace/$project:headless"
       if docker image inspect "$image_tag" >/dev/null 2>&1; then
         printf 'Probe image tag already exists: %s\n' "$image_tag" >&2
         exit 1
@@ -170,6 +185,11 @@ SH
     fi
     container=$(owned)
     [[ -n "$container" && "$container" != *$'\n'* ]]
+    environment=$(docker inspect --format '{{range .Config.Env}}{{println .}}{{end}}' "$container")
+    if grep -Eq '^(DISPLAY|WAYLAND_DISPLAY|XDG_RUNTIME_DIR|PULSE_SERVER)=' <<< "$environment"; then
+      echo 'Unexpected desktop environment in headless container' >&2
+      exit 1
+    fi
     nohup ./script/exec.sh -t headless gz-up headless >"$state/gz-up.log" 2>&1 </dev/null &
     stop_publisher
     source script/ci/ros_io.sh
