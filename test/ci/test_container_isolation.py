@@ -47,12 +47,18 @@ def test_stream_smoke_rejects_autostart_before_launch(tmp_path):
     ('script/ci/record_pendulum.sh', '/unused-capture'),
     ('script/ci/headless_smoke.sh',),
 ])
-def test_simulation_runs_are_isolated_on_the_host_network(tmp_path, command):
+def test_simulation_runs_are_isolated(tmp_path, command):
     run, output = run_with_stub_image(tmp_path, command, '["sleep","infinity"]')
     assert run.returncode == 97, run.stdout + run.stderr
     args = json.loads(output.read_text())
     assert 'owner=gazebo-ci' in args
     assert '--init' in args
+    if command[0].endswith('headless_smoke.sh'):
+        assert args[args.index('--network') + 1] == 'none'
+    else:
+        assert 'host' not in args
+        ports = [args[i + 1] for i, arg in enumerate(args) if arg == '-p']
+        assert ports and all(port.startswith('127.0.0.1:') for port in ports)
     name = args[args.index('--name') + 1]
     assert f'GZ_PARTITION={name}' in args
     assert 'GZ_IP=127.0.0.1' in args
@@ -514,3 +520,92 @@ def test_gz_up_rejects_retired_bridge_config(tmp_path):
                          capture_output=True, text=True, timeout=30)
     assert run.returncode not in (0, 97)
     assert 'GZ_BRIDGE_CONFIG' in run.stderr and 'GZ_IO_PLUGIN' in run.stderr
+
+
+def test_localhost_network_defaults():
+    import tomllib
+    setup = tomllib.loads(Path('setup.toml').read_text())
+    network = setup['network']
+    assert network['mode'] == 'bridge'
+    assert network['ipc'] == 'private'
+    assert setup['stage:gui']['network.ipc'] == 'host'
+
+
+def test_localhost_sidecar_shares_only_sim_network(tmp_path):
+    run, output = run_with_stub_image(tmp_path, ('script/ci/ros_drive.sh',), '')
+    assert run.returncode == 97, run.stderr
+    args = json.loads(output.read_text())
+    assert args[args.index('--network') + 1] == 'none'
+    assert '--network "container:$sim"' in Path('script/ci/ros_drive.sh').read_text()
+
+
+def test_network_switch_restores_localhost():
+    def configure(mode):
+        env = dict(ROS_AUTOMATIC_DISCOVERY_RANGE=mode, GZ_IP='127.0.0.1', GZ_WS_PORT='19002')
+        services = {key: {'environment': env} for key in ('devel', 'gui', 'headless', 'test', 'stream')}
+        result = subprocess.run(['python3', 'script/compose_network.py', '9002', '15173'],
+                                input=json.dumps({'services': services}), text=True,
+                                capture_output=True, check=True)
+        return json.loads(result.stdout)['services']
+
+    local = configure('LOCALHOST')
+    for service in ('devel', 'gui', 'headless', 'test'):
+        assert local[service] == {'network_mode': 'bridge'}
+    assert local['stream'] == {'network_mode': 'bridge',
+                               'ports': ['127.0.0.1:19002:19002', '127.0.0.1:15173:15173']}
+    assert configure('SUBNET') == {name: {'network_mode': 'host'} for name in local}
+    assert configure('LOCALHOST') == local
+
+
+@pytest.mark.parametrize('service', ['devel', 'gui', 'headless', 'test', 'stream'])
+@pytest.mark.parametrize('override', [{'GZ_IP': 'lan'}, {'GZ_RELAY': 'peer'}])
+def test_localhost_rejects_lan_settings(service, override):
+    env = {'ROS_AUTOMATIC_DISCOVERY_RANGE': 'LOCALHOST', 'GZ_IP': '127.0.0.1', **override}
+    result = subprocess.run(['python3', 'script/compose_network.py', '9002', '5173'],
+                            input=json.dumps({'services': {service: {'environment': env}}}),
+                            text=True, capture_output=True)
+    assert result.returncode != 0
+    assert 'require SUBNET' in result.stderr
+
+
+@pytest.mark.parametrize('target, mode, expected', [
+    ('headless', 'LOCALHOST', {'network_mode': 'bridge'}),
+    ('stream', 'LOCALHOST', {'network_mode': 'bridge',
+                             'ports': ['127.0.0.1:19002:19002', '127.0.0.1:15173:15173']}),
+    ('headless', 'SUBNET', {'network_mode': 'host'}),
+    ('stream', 'SUBNET', {'network_mode': 'host'}),
+])
+def test_launcher_passes_network_overlay(tmp_path, target, mode, expected):
+    (tmp_path / 'lib').symlink_to(Path('.base/dist/script/docker/lib').resolve())
+    (tmp_path / 'run.sh').symlink_to(Path('script/run.sh').resolve())
+    (tmp_path / 'script').mkdir()
+    for name in ('host_yaml.sh', 'compose_network.py'):
+        (tmp_path / 'script' / name).symlink_to(Path('script', name).resolve())
+    (tmp_path / 'compose.yaml').touch()
+    (tmp_path / '.env.generated').write_text('IMAGE_NAME=demo\nPROJECT_NAME=demo\nDOCKER_HUB_USER=local\n')
+    docker = tmp_path / 'docker'
+    docker.write_text("""#!/bin/bash
+case " $* " in
+  *" config "*) echo "$MODEL" ;;
+  *" up "*)
+    files=()
+    while (( $# )); do
+      if [[ $1 == -f ]]; then files+=("$2"); fi
+      shift
+    done
+    [[ ${#files[@]} == 2 && ${files[0]} == "$PWD/compose.yaml" ]] || exit 1
+    cat "${files[1]}" > "$CAPTURE" ;;
+esac
+""")
+    docker.chmod(0o755)
+    env = dict(GZ_IP='127.0.0.1', ROS_AUTOMATIC_DISCOVERY_RANGE=mode,
+               GZ_WS_PORT='19002', SERVE_PORT='15173')
+    capture = tmp_path / 'overlay.json'
+    result = subprocess.run(['bash', 'run.sh', '-d', '-t', target], cwd=tmp_path,
+                            env=dict(os.environ, PATH=f'{tmp_path}:{os.environ["PATH"]}',
+                                     QUIET='1', CAPTURE=str(capture),
+                                     MODEL=json.dumps({'services': {target: {'environment': env}}})),
+                            text=True, capture_output=True)
+    assert result.returncode == 0, result.stderr
+    assert capture.is_file() and capture.read_text(), result.stderr
+    assert json.loads(capture.read_text())['services'][target] == expected

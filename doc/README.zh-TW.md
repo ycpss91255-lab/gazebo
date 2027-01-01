@@ -27,7 +27,7 @@ Gazebo Harmonic 開發容器以 `ubuntu:24.04` 為基礎，不含 ROS。統一�
 ## 系統需求
 
 - Linux、Docker Engine、Compose 外掛與 `just`。
-- 下載與啟動指令需要 Git 與 Bash。WebSocket 整合測試也需要在主機安裝 Python 3、Node.js 與 npm。
+- 下載與啟動指令需要 Git、Bash 與 Python 3。WebSocket 整合測試也需要在主機安裝 Node.js 與 npm。
 - `gui` 需要 X11 顯示環境。無頭物理模擬和 WebSocket 伺服器可在 CPU 上執行。
 
 <a name="quick-start"></a>
@@ -39,6 +39,8 @@ Gazebo Harmonic 開發容器以 `ubuntu:24.04` 為基礎，不含 ROS。統一�
 `gz-up stream` 會將 SIGINT 和 SIGTERM 轉送至子行程。若子行程在關閉時異常結束，啟動程式會回傳非零結束碼。
 
 在 WSL 上，請設定 `GALLIUM_DRIVER=d3d12`，並將 WSL 函式庫目錄加入 `LD_LIBRARY_PATH`。映像檔中的 `gz sim` 會自動預先載入 `libd3d12core.so`，讓相機在關閉期間仍能使用該函式庫。透過 `gz-up`、`docker exec` 或 `--entrypoint bash` 啟動時也適用。
+
+預設 `LOCALHOST` 模式下，所有目標都能透過 Docker 橋接網路對外連線，`GZ_WORLD` 可使用 Fuel 網址，開發環境也能下載套件。`devel`、`gui`、`headless` 和 `test` 不對外開放連接埠。只有 `stream` 在主機回送介面開放 WebSocket 和檢視器連接埠。檢視器與模擬容器共用網路。請使用 `docker exec` 或以 `--network container:<sim>` 讓附屬容器共用網路。除了 `gui` 為了 X11 共用主機 IPC，其餘目標都使用獨立 IPC。所有目標都必須設定 `SUBNET` 才能使用主機網路、區域網路的 `GZ_IP` 或非空的 `GZ_RELAY`。
 
 多實例使用 `multi_run -p`，每個實例使用自己的工作副本與不同的 WebSocket 和檢視器連接埠。若要啟用跨主機 ROS 2，在模擬端的 `.env.local` 及用戶端設定 `ROS_AUTOMATIC_DISCOVERY_RANGE=SUBNET`，並使用相同的 `ROS_DOMAIN_ID`。若也要跨主機共享 Gazebo Transport 主題，請使用相同的 `GZ_PARTITION`，並將各端的 `GZ_IP` 設為自己的區域網路 IPv4 位址。兩台主機互相探索時，請將各端的 `GZ_RELAY` 設為對方的區域網路 IPv4 位址，並在兩端設定 `GZ_DISCOVERY_MSG_PORT=11317` 和 `GZ_DISCOVERY_SRV_PORT=11318`。中繼可因應區域網路多播探索不穩定的情況，專用 UDP 連接埠則將此工作階段的探索流量與使用預設連接埠的程序隔開。修改 `.env.local` 後請重建容器。
 
@@ -90,7 +92,7 @@ GZ_WORLD=/opt/gazebo/example/worlds/pendulum.sdf
 
 背景啟動 stream 階段也會啟動檢視器 `ghcr.io/ycpss91255-lab/gazebo_web_viewer:0.1.0-rc3`，預設網址為 `http://127.0.0.1:5173/`。使用 `GZ_VIEWER_IMAGE` 指定本機映像，或設定 `GZ_SKIP_STREAM_POST_RUN=1` 自行管理檢視器。
 
-啟動 `stream`，將 [gazebo_web_viewer](https://github.com/ycpss91255-lab/gazebo_web_viewer) 連到 `ws://<模擬主機>:9002`。使用瀏覽器可存取的位址，並讓模擬容器使用 host 網路以利 Gazebo Transport 探索服務。檢視器透過 gzweb 與 WebGL 在瀏覽器繪製場景、姿態與網格。
+啟動 `stream`，將 [gazebo_web_viewer](https://github.com/ycpss91255-lab/gazebo_web_viewer) 連到 `ws://<模擬主機>:9002`。在 `LOCALHOST` 模式下請使用本機瀏覽器或 SSH 通道。檢視器透過 gzweb 與 WebGL 在瀏覽器繪製場景、姿態與網格。
 若要達到 60 fps，請使用具備 GPU 硬體加速 WebGL 的瀏覽器。軟體 WebGL 的畫面更新率可能較低。
 
 瀏覽器檢視器以 WebSocket 資料繪製場景，無法顯示 Gazebo 桌面選單或面板，也不支援 `livestream.ui: ui` 模式。若要使用桌面介面，請啟動 `gui` 階段。

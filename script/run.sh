@@ -31,4 +31,21 @@ while (( $# )); do
     *) break ;; # Preserve the workload command and its arguments.
   esac
 done
+docker() (
+  if [[ ${1:-} == compose && ${2:-} == -p && ${4:-} == -f && ${5:-} == "$FILE_PATH/compose.yaml" ]]; then
+    set -eo pipefail
+    source "$FILE_PATH/script/host_yaml.sh"
+    host_yaml="$FILE_PATH/config/host.yaml"
+    ws=$(resolve_port "$host_yaml" ws)
+    serve=$(resolve_port "$host_yaml" serve)
+    overlay=$(mktemp)
+    trap 'rm -f "$overlay"' EXIT
+    command docker "${@:1:5}" --env-file "$FILE_PATH/.env.generated" --profile '*' config --format json |
+      python3 "$FILE_PATH/script/compose_network.py" "${ws:-9002}" "${serve:-5173}" > "$overlay"
+    command docker "${@:1:5}" -f "$overlay" "${@:6}"
+  else
+    command docker "$@"
+  fi
+)
+export -f docker
 exec "$base_wrapper" -C "$repo_root" "${args[@]}" "$@"

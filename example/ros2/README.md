@@ -36,6 +36,6 @@ The script checks domain isolation, starts the layer and Jazzy sidecar, then bui
 
 The model publishes `/camera_bot/camera/color/image_raw` on Gazebo Transport. The layer maps it to `/camera/image` on ROS. Both clients retain their original defaults. The runner passes `--ros-args -p camera_topic:=/camera/image` to the Python subscriber and runs the C++ velocity publisher.
 
-The two containers share host networking and a fresh session. The runner mounts the checkout read-only at `/repo` and shares `GZ_IO_DIR=/io` read-only on the sidecar. Keep `--ipc=none` for rc2. Fast DDS may log shared memory errors while UDP delivery works. The separate Jazzy build container needs network access for the XML schema test.
+The layer uses `--network none`. The sidecar joins it with `--network container:<sim>` for each fresh session. The runner mounts the checkout read-only at `/repo` and shares `GZ_IO_DIR=/io` read-only on the sidecar. Keep `--ipc=none` for rc2. Fast DDS may log shared memory errors while UDP delivery works. The separate Jazzy build container needs network access for the XML schema test.
 
 [Apache-2.0](LICENSE)

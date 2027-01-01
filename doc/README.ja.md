@@ -27,7 +27,7 @@ Gazebo Harmonic の開発コンテナは `ubuntu:24.04` をベースとし、ROS
 ## 前提条件
 
 - Linux、Docker Engine、Compose プラグイン、`just`。
-- チェックアウトと起動スクリプトには Git と Bash が必要です。WebSocket の統合テストにはホストに Python 3、Node.js、npm も必要です。
+- チェックアウトと起動スクリプトには Git、Bash、Python 3 が必要です。WebSocket の統合テストにはホストに Node.js、npm も必要です。
 - `gui` には X11 ディスプレイが必要です。ヘッドレスの物理シミュレーションと WebSocket サーバーは CPU で動作します。
 
 <a name="quick-start"></a>
@@ -39,6 +39,8 @@ Gazebo Harmonic の開発コンテナは `ubuntu:24.04` をベースとし、ROS
 `gz-up stream` は SIGINT と SIGTERM を子プロセスに転送します。停止時に子プロセスが異常終了すると、ランチャーは非ゼロの終了コードを返します。
 
 WSL では `GALLIUM_DRIVER=d3d12` を設定し、WSL のライブラリディレクトリを `LD_LIBRARY_PATH` に追加してください。イメージ内の `gz sim` は `libd3d12core.so` を自動的にプリロードし、カメラの終了処理が完了するまで保持します。`gz-up`、`docker exec`、`--entrypoint bash` で起動する場合も同様です。
+
+既定の `LOCALHOST` では、全ターゲットが Docker ブリッジ経由で外部に接続できます。`GZ_WORLD` に Fuel URL を指定でき、開発シェルでパッケージをダウンロードできます。`devel`、`gui`、`headless`、`test` はポートを公開しません。`stream` だけが WebSocket とビューアーのポートをホストのループバックに公開します。ビューアーはシミュレーターとネットワークを共有します。`docker exec` を使うか、サイドカーを `--network container:<sim>` で接続します。X11 用にホスト IPC を共有する `gui` 以外は独立した IPC を使います。どのターゲットでも、ホストネットワーク、LAN 用の `GZ_IP`、空でない `GZ_RELAY` を使うには `SUBNET` が必要です。
 
 複数のインスタンスには `multi_run -p` を使い、インスタンスごとに別のチェックアウトと WebSocket・ビューアーポートを使用します。ホスト間で ROS 2 を使う場合は、シミュレーターの `.env.local` とクライアントに `ROS_AUTOMATIC_DISCOVERY_RANGE=SUBNET` と同じ `ROS_DOMAIN_ID` を設定します。ホスト間で Gazebo Transport のトピックも共有する場合は、同じ `GZ_PARTITION` を使い、各参加側の `GZ_IP` に自身の LAN の IPv4 アドレスを設定します。2 台のホスト間で探索するには、各ホストの `GZ_RELAY` に相手ホストの LAN の IPv4 アドレスを指定し、両方に `GZ_DISCOVERY_MSG_PORT=11317` と `GZ_DISCOVERY_SRV_PORT=11318` を設定します。リレーは LAN のマルチキャスト探索が不安定な場合に備え、専用の UDP ポートはこのセッションの探索トラフィックを既定のポートを使うプロセスから分離します。`.env.local` を変更した後はコンテナを作り直してください。
 
@@ -90,7 +92,7 @@ URDF が `package://my_robot/meshes/body.dae` を参照する場合は、ファ�
 
 stream ステージをバックグラウンド起動すると、ビューアー `ghcr.io/ycpss91255-lab/gazebo_web_viewer:0.1.0-rc3` も `http://127.0.0.1:5173/` で起動します。ローカルイメージは `GZ_VIEWER_IMAGE` で指定できます。ビューアーを個別に管理する場合は `GZ_SKIP_STREAM_POST_RUN=1` を設定します。
 
-`stream` を起動し、[gazebo_web_viewer](https://github.com/ycpss91255-lab/gazebo_web_viewer) を `ws://<シミュレーションホスト>:9002` に接続します。ブラウザーから到達できるアドレスを使い、Gazebo Transport のサービス検出のためにコンテナをホストネットワークで実行します。ビューアーは gzweb と WebGL を使い、シーン、姿勢、メッシュをブラウザー内で描画します。
+`stream` を起動し、[gazebo_web_viewer](https://github.com/ycpss91255-lab/gazebo_web_viewer) を `ws://<シミュレーションホスト>:9002` に接続します。`LOCALHOST` ではローカルブラウザーまたは SSH トンネルを使います。ビューアーは gzweb と WebGL を使い、シーン、姿勢、メッシュをブラウザー内で描画します。
 60 fps を目指す場合は、GPU による WebGL のハードウェアアクセラレーションを有効にしたブラウザーを使用してください。ソフトウェア WebGL ではフレームレートが下がることがあります。
 
 ブラウザービューアーは WebSocket のデータからシーンを描画します。Gazebo デスクトップのメニューやパネルは表示できず、`livestream.ui: ui` モードにも対応していません。デスクトップの操作画面を使うには `gui` ステージを起動してください。

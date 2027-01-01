@@ -62,12 +62,12 @@ trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 
-docker run -d --label "owner=${GZ_CI_OWNER:-gazebo-ci}" --init --network host --name "$sim" \
+docker run -d --label "owner=${GZ_CI_OWNER:-gazebo-ci}" --init -p "127.0.0.1:$ws_port:$ws_port" -p "127.0.0.1:$serve_port:$serve_port" --name "$sim" \
   -e GZ_IP=127.0.0.1 -e ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST -e "ROS_DOMAIN_ID=$ros_domain_id" -e "GZ_PARTITION=$sim" -e "GZ_WS_PORT=$ws_port" \
   -e GZ_WORLD=example/worlds/pendulum.sdf -e "GZ_RUN=${GZ_RUN:-1}" \
   --mount "type=bind,source=$PWD/example,target=/demo/example,readonly" \
   --workdir /demo "$sim_image" gz-up stream
-docker run -d --label "owner=${GZ_CI_OWNER:-gazebo-ci}" --init --network host --name "$viewer" \
+docker run -d --label "owner=${GZ_CI_OWNER:-gazebo-ci}" --init --network "container:$sim" --name "$viewer" \
   -e "SERVE_PORT=$serve_port" -e "GZ_WS_PORT=$ws_port" "$viewer_image"
 
 capture_viewer "$serve_port" "$ws_port"

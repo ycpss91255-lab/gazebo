@@ -29,10 +29,10 @@ cleanup() {
   rm -rf -- "$scratch"
 }
 trap cleanup EXIT
-shared=(--init --network host --label "owner=${GZ_CI_OWNER:-gazebo-ci}"
+shared=(--init --label ws=gazebo_ws --label "owner=${GZ_CI_OWNER:-gazebo-ci}"
   -e GZ_IP=127.0.0.1 -e "GZ_PARTITION=$name" -e ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
   -e "ROS_DOMAIN_ID=$domain" -e GZ_IO_DIR=/io -e "GZ_IO_SESSION=$session")
-sim=$(docker run -d "${shared[@]}" --name "$name" -v "$run_dir:/io" \
+sim=$(docker run -d "${shared[@]}" --network none --name "$name" -v "$run_dir:/io" \
   -e GZ_IO_PLUGIN=gz_ros_io:plugin -v "$PWD:/repo:ro" -w /repo "$ROS_LAYER_IMAGE")
 gz() {
   docker exec "$sim" "$@"
@@ -48,7 +48,7 @@ models=$(gz timeout 40 bash -ec '
 ')
 grep -q 'marker_0' <<<"$models"
 grep -q 'marker_1' <<<"$models"
-bridge=$(docker run -d "${shared[@]}" --ipc=none --user "$(gz id -u):$(gz id -g)" \
+bridge=$(docker run -d "${shared[@]}" --network "container:$sim" --ipc=none --user "$(gz id -u):$(gz id -g)" \
   -e HOME=/tmp -v "$run_dir:/io:ro" -v "$PWD:/repo:ro" -v "$scratch/ws:/ws:ro" "$ROS_SIDECAR_IMAGE")
 ros() {
   docker exec "$bridge" /ros_entrypoint.sh "$@"

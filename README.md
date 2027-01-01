@@ -31,8 +31,8 @@ Default external images use tag and digest pairs from `config/upstream-versions.
 ## Prerequisites
 
 - Linux with Docker Engine, the Compose plugin, and `just`.
-- Git and Bash for checkout and launch scripts. The WebSocket smoke test also
-  uses Python 3 and Node.js with npm on the host.
+- Git, Bash and Python 3 for checkout and launch scripts. The WebSocket smoke test also
+  uses Node.js with npm on the host.
 - An X11 display for the `gui` stage. Headless physics and the stream server run on CPU.
 
 <a name="quick-start"></a>
@@ -74,7 +74,14 @@ Use `multi_run -p` for multiple instances, with one checkout per instance.
 The checkout defaults supply distinct ROS domains and Gazebo partitions.
 Assign separate WebSocket and viewer ports. If you override the domains or
 partitions in `.env.local`, keep them distinct for independent instances.
-To opt in to cross-host ROS 2, set `ROS_AUTOMATIC_DISCOVERY_RANGE=SUBNET`
+With `LOCALHOST`, all targets retain outbound access through Docker's bridge.
+Fuel URLs still work for `GZ_WORLD`, and the development shell can download packages.
+`devel`, `gui`, `headless` and `test` publish no ports. Only `stream` publishes
+its WebSocket and viewer ports on host loopback. The viewer shares the simulator's
+network namespace. Use `docker exec` or join a sidecar with `--network container:<sim>`.
+IPC is private except for `gui`, which shares host IPC for X11.
+All targets require `SUBNET` for a LAN `GZ_IP` or a nonempty `GZ_RELAY`.
+To opt in to host networking and cross-host ROS 2, set `ROS_AUTOMATIC_DISCOVERY_RANGE=SUBNET`
 and the same explicitly chosen `ROS_DOMAIN_ID` on the participating simulator
 and clients. To share Gazebo Transport topics across hosts, set the same
 `GZ_PARTITION` and set `GZ_IP` on each participant to its own LAN IPv4 address.
@@ -152,9 +159,10 @@ projects are distinct. The host directories persist after `just docker stop`.
 the shell to use a locally built viewer image, or set
 `GZ_SKIP_STREAM_POST_RUN=1` to manage the viewer separately.
 
-Copy `config/host.yaml.example` to `config/host.yaml` to set the browser-facing
-`network.public_ip` and `stream.ports.ws` or `stream.ports.serve`.
-Keep the simulation container on the host network for Gazebo Transport discovery.
+Copy `config/host.yaml.example` to `config/host.yaml` to set
+`stream.ports.ws` or `stream.ports.serve`, and in `SUBNET` mode the
+browser-facing `network.public_ip`.
+Use a local browser or an SSH tunnel in `LOCALHOST` mode. Recreate the container after changing ports.
 The viewer renders the scene, poses and meshes locally with gzweb and WebGL.
 For a 60 fps target, use a browser with hardware-accelerated WebGL and a GPU.
 Software WebGL can render the scene at a lower frame rate.

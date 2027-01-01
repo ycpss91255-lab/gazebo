@@ -46,7 +46,7 @@ The viewer sidecar renders Gazebo's scene geometry and poses in the browser.
 | 4.6 | Per-checkout identity | Present | script/checkout_identity.sh |
 | 4.7 | EULA, privacy and hardware encoding | N/A | Gazebo has no vendor EULA or encoded video in its WebGL architecture |
 | 4.8 | Single-client WebRTC | N/A | Gazebo uses multi-client WebSocket delivery |
-| 4.9 | Kit media shared memory | N/A | Isaac sets a 16 GiB limit for the Kit media pipeline. Gazebo leaves `shm_size` empty in setup.toml. With the default `ipc=host`, .base/dist/script/docker/lib/compose_emit.sh omits even a configured size. |
+| 4.9 | Kit media shared memory | N/A | Isaac sets a 16 GiB limit for the Kit media pipeline. Gazebo leaves `shm_size` empty in setup.toml. With an explicit `ipc=host` override, .base/dist/script/docker/lib/compose_emit.sh omits even a configured size. |
 | 5.1 | ROS example packages | Present | example/ros2, script/ci/ros_drive.sh and the ros-example job |
 | 5.2 | Standalone smoke | Present | script/ci/headless_smoke.sh and script/ci/stream_smoke.sh |
 | 6.1 | Layer smoke Bats | Present | test/bats/smoke |
