@@ -1,7 +1,7 @@
 {
   "images": {
-    "ghcr.io/ycpss91255-lab/gazebo_ros_io-sidecar:v0.1.0-rc2": "sha256:862ef93eab1828bdb4c2986dc7725366b1477e5924071ed429e9aa0ce0e1e0a4",
-    "ghcr.io/ycpss91255-lab/gazebo_ros_io:v0.1.0-rc2": "sha256:8b0216da55c3bd8966ba2e3c76660303b4ec7928a30004a5c12c4c79564dffb2",
+    "ghcr.io/ycpss91255-lab/gazebo_ros_io-sidecar:v0.1.0-rc3": "sha256:8c18e77fa467f5ed3f830093012e983a498dde2358421dfdc0114e4660b58d35",
+    "ghcr.io/ycpss91255-lab/gazebo_ros_io:v0.1.0-rc3": "sha256:b339868f6cb2c46bd73acd16f133d98efbd31e1ddfbf29b6221c507d0b34403c",
     "ghcr.io/ycpss91255-lab/gazebo_web_viewer:0.1.0-rc3": "sha256:f73f48d9489003d593645c181a9ae632bdb3f67f4d3b7710b7da7e5a75aedba0",
     "ghcr.io/ycpss91255-lab/test-tools:v0.43.0-rc9": "sha256:86990a3e57acd9e085b358381ad377fa070eca7fea3fd804c4ec40b382c81b28",
     "jrottenberg/ffmpeg:7.1-ubuntu": "sha256:292a972c60356abd651d9a4f9c808c13e7473f65ad400b7eb99215f4e571931d",

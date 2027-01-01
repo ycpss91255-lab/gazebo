@@ -197,7 +197,7 @@ host YAML for the WebSocket port, auth key, publication rate and physics engine.
 
 ### ROS bridge
 
-[gazebo_ros_io v0.1.0-rc2](https://github.com/ycpss91255-lab/gazebo_ros_io/releases/tag/v0.1.0-rc2) · From the repository root on Linux with Docker, load the reviewed image references, pull both images by digest, then run the example.
+[gazebo_ros_io v0.1.0-rc3](https://github.com/ycpss91255-lab/gazebo_ros_io/releases/tag/v0.1.0-rc3) · From the repository root on Linux with Docker, load the reviewed image references, pull both images by digest, then run the example.
 
 ```bash
 source script/ci/ros_io.sh
@@ -205,6 +205,8 @@ docker pull "$ROS_LAYER_IMAGE"
 docker pull "$ROS_SIDECAR_IMAGE"
 bash script/ci/ros_example.sh
 ```
+
+By default (`LOCALHOST`), the simulator uses `--network bridge` with no published ports, so it can still download Fuel assets. The sidecar and ROS clients share its network with `--network container:<sim>` or `docker exec`. The sidecar restricts Fast DDS to loopback. Set `ROS_AUTOMATIC_DISCOVERY_RANGE=SUBNET` to use host networking for all three.
 
 The script checks domain isolation, starts the layer and Jazzy sidecar, then builds and tests both packages with colcon. It reads `/joint_states`, subscribes to `/camera/image` and publishes `/cmd_vel`. Look for `[FRAME OK]` at 640×480 and motion over 0.05 m. The script removes the containers on exit.
 

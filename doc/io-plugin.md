@@ -186,7 +186,7 @@ Under `/model/M/joint/J/`, JointPositionController uses `I/cmd_pos`
 `use_actuator_msg` enabled and `actuator_number` present, they use
 Actuators and default to `/actuators`. Read actuator indices from the SDF.
 
-## ROS example with [gazebo_ros_io v0.1.0-rc2](https://github.com/ycpss91255-lab/gazebo_ros_io/releases/tag/v0.1.0-rc2)
+## ROS example with [gazebo_ros_io v0.1.0-rc3](https://github.com/ycpss91255-lab/gazebo_ros_io/releases/tag/v0.1.0-rc3)
 
 From the repository root on Linux, load the pins, pull the layer and sidecar with Docker, then run the example.
 
@@ -202,9 +202,9 @@ The layer loads `gz_ros_io:plugin` before unpause. The sidecar reads the session
 For your own scene, mount the checkout at `/repo:ro` in the layer and run
 `bash /repo/script/run_scene.sh /repo/example/camera_bot.yaml`. The image
 sets `GZ_IO_PLUGIN_PATH=/opt/gz-io` and `GZ_IO_PLUGIN=gz_ros_io:plugin`.
-Use `--network none` on the layer and `--network container:<sim>` on the sidecar.
+By default (`LOCALHOST`), the simulator uses `--network bridge` with no published ports, so it can still download Fuel assets. The sidecar and ROS clients share its network with `--network container:<sim>` or `docker exec`. The sidecar restricts Fast DDS to loopback. Set `ROS_AUTOMATIC_DISCOVERY_RANGE=SUBNET` to use host networking for all three.
 Use the loopback default for `GZ_IP`, a unique `GZ_PARTITION`,
-`ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST` and a free `ROS_DOMAIN_ID`
+the same discovery range and a free `ROS_DOMAIN_ID`
 from 1 through 232 for both containers.
 
 Share a fresh `GZ_IO_SESSION` UUID and `GZ_IO_DIR=/io`. Bind the same
