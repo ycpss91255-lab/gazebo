@@ -40,7 +40,7 @@ Gazebo Harmonic 开发容器基于 `ubuntu:24.04`，不含 ROS。统一的资产
 
 在 WSL 上，请设置 `GALLIUM_DRIVER=d3d12`，并将 WSL 库目录加入 `LD_LIBRARY_PATH`。镜像中的 `gz sim` 会自动预加载 `libd3d12core.so`，让相机在关闭期间仍能使用该库。通过 `gz-up`、`docker exec` 或 `--entrypoint bash` 启动时也适用。
 
-默认 `LOCALHOST` 模式下，无界面仿真容器只有内部回环接口，并使用独立 IPC。请使用 `docker exec` 或用 `--network container:<sim>` 让附属容器共享网络。串流查看器共享仿真容器的网络，仅在主机回环接口开放 WebSocket 和查看器端口。设置 `SUBNET` 才会使用主机网络。
+默认 `LOCALHOST` 模式下，所有目标都能通过 Docker 桥接网络访问外网，`GZ_WORLD` 可使用 Fuel 网址，开发环境也能下载软件包。`devel`、`gui`、`headless` 和 `test` 不发布端口。只有 `stream` 在主机回环接口开放 WebSocket 和查看器端口。查看器与仿真容器共享网络。请使用 `docker exec` 或用 `--network container:<sim>` 让附属容器共享网络。除了 `gui` 为了 X11 共享主机 IPC，其余目标都使用独立 IPC。所有目标都必须设置 `SUBNET` 才能使用主机网络、局域网的 `GZ_IP` 或非空的 `GZ_RELAY`。
 
 多实例使用 `multi_run -p`，每个实例使用自己的工作副本与不同的 WebSocket 和查看器端口。若要启用跨主机 ROS 2，在仿真端的 `.env.local` 及客户端设置 `ROS_AUTOMATIC_DISCOVERY_RANGE=SUBNET`，并使用相同的 `ROS_DOMAIN_ID`。若也要跨主机共享 Gazebo Transport 话题，请使用相同的 `GZ_PARTITION`，并将各端的 `GZ_IP` 设为自己的局域网 IPv4 地址。两台主机相互发现时，请将各端的 `GZ_RELAY` 设置为对端的局域网 IPv4 地址，并在两端设置 `GZ_DISCOVERY_MSG_PORT=11317` 和 `GZ_DISCOVERY_SRV_PORT=11318`。中继用于应对局域网组播发现不稳定的情况，专用 UDP 端口可将此会话的发现流量与使用默认端口的进程隔开。修改 `.env.local` 后请重新创建容器。
 

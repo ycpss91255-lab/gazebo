@@ -74,11 +74,13 @@ Use `multi_run -p` for multiple instances, with one checkout per instance.
 The checkout defaults supply distinct ROS domains and Gazebo partitions.
 Assign separate WebSocket and viewer ports. If you override the domains or
 partitions in `.env.local`, keep them distinct for independent instances.
-With `LOCALHOST`, the headless simulator has only container loopback.
-Use `docker exec` or join a sidecar with `--network container:<sim>`.
-Host processes cannot participate directly. The stream container publishes
-only its WebSocket and viewer ports on host loopback. The viewer shares the
-simulator's network namespace. The simulator uses private IPC.
+With `LOCALHOST`, all targets retain outbound access through Docker's bridge.
+Fuel URLs still work for `GZ_WORLD`, and the development shell can download packages.
+`devel`, `gui`, `headless` and `test` publish no ports. Only `stream` publishes
+its WebSocket and viewer ports on host loopback. The viewer shares the simulator's
+network namespace. Use `docker exec` or join a sidecar with `--network container:<sim>`.
+IPC is private except for `gui`, which shares host IPC for X11.
+All targets require `SUBNET` for a LAN `GZ_IP` or a nonempty `GZ_RELAY`.
 To opt in to host networking and cross-host ROS 2, set `ROS_AUTOMATIC_DISCOVERY_RANGE=SUBNET`
 and the same explicitly chosen `ROS_DOMAIN_ID` on the participating simulator
 and clients. To share Gazebo Transport topics across hosts, set the same

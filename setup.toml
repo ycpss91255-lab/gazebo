@@ -122,7 +122,7 @@ mode = "off"
 # pid: "private" (docker's own default, emitted as no key at all),
 # "host", or "container:<name>". ipc takes those three plus "shareable".
 [network]
-mode = "none"
+mode = "bridge"
 ipc = "private"
 pid = "private"
 network_name = ""
@@ -314,3 +314,4 @@ target = "/home/${USER_NAME}/.ros/log"
 ["stage:gui"]
 # [gazebo] "auto" would inherit the top-level [gui] mode of "off".
 "gui.mode" = "force"
+"network.ipc" = "host"

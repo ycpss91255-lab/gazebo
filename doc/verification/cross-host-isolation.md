@@ -6,9 +6,14 @@ reserved ROS domain and a Gazebo partition derived from the checkout path
 and machine ID. Starting a container fills in any missing settings in
 `.env.local`.
 
-The simulator uses a private IPC namespace. The launcher gives headless
-containers only loopback and publishes the stream WebSocket and viewer
-ports on host loopback. Attach clients with `docker exec` or
+In `LOCALHOST`, all launcher targets use Docker bridge networking so Fuel
+downloads and development tools retain outbound access. No discovery or
+Transport data ports are published. Only `stream` publishes its WebSocket
+and viewer ports on host loopback. IPC is private except for `gui`, which
+shares host IPC for X11. LAN interfaces and relays require `SUBNET`.
+This assumes normal Docker bridge filtering and no direct LAN route into
+the container network. It does not isolate other containers on the same bridge.
+Attach clients with `docker exec` or
 `--network container:<sim>`. A matching partition does not authenticate
 a peer. In Transport 13.7.1 the [UDP discovery listener](https://github.com/gazebosim/gz-transport/blob/gz-transport13_13.7.1/include/gz/transport/Discovery.hh#L217-L225)
 binds all interfaces. A [relay announcement](https://github.com/gazebosim/gz-transport/blob/gz-transport13_13.7.1/include/gz/transport/Discovery.hh#L1002-L1012)
@@ -38,26 +43,31 @@ check that the listeners work. Any marked delivery fails the default
 phase. The SUBNET phase requires all three counters to be positive.
 
 The columns count marked Gazebo velocity, Gazebo clock and ROS clock
-messages in that order. The baseline is `a5b487fc`. The fix was tested in
-the #111 worktree on that revision. The simulator is the receiver.
+messages in that order. The baseline used the launcher and network
+configuration from `fca3b83b` with the sidecar on the host network.
+The fixed run used the bridge changes on `2eed1c01`. The simulator
+is the receiver.
 
 | Publisher → simulator | Mode | Baseline | With #111 |
 | --- | --- | --- | --- |
 | cyc-nuc-003 → cyc-nuc-001 | LOCALHOST | 149 / 149 / 149 | 0 / 0 / 0 |
 | cyc-nuc-001 → cyc-nuc-003 | LOCALHOST | 149 / 149 / 149 | 0 / 0 / 0 |
-| cyc-nuc-003 → cyc-nuc-001 | SUBNET | 149 / 149 / 149 | 149 / 149 / 147 |
+| cyc-nuc-003 → cyc-nuc-001 | SUBNET | 149 / 149 / 149 | 149 / 149 / 149 |
 | cyc-nuc-001 → cyc-nuc-003 | SUBNET | 149 / 149 / 149 | 149 / 149 / 149 |
 
-Both hosts held the lab performance lock for each run. One-minute load
-before and after the baseline was 1.13 → 1.17 on cyc-nuc-001 and
-0.27 → 0.58 on cyc-nuc-003. With the fix it was 2.22 → 0.95 and
-0.22 → 0.35 respectively.
-
 The original probe also passed three consecutive default/SUBNET pairs
-with #111. All six default observations saw local traffic and no peer
-discovery or payload. All six SUBNET observations saw local and peer
-traffic on ROS and Gazebo. One-minute load was 0.87 → 0.87 on cyc-nuc-001
-and 0.48 → 0.56 on cyc-nuc-003 during this locked run.
+on the bridge configuration. All six default observations saw local traffic
+and no peer discovery or payload. All six SUBNET observations saw local and
+peer traffic on ROS and Gazebo. A fresh Fuel download succeeded in the
+headless image on cyc-nuc-001 with bridge networking.
+
+Both hosts held the lab performance lock for each run. The table shows
+one-minute load before and after each run.
+
+| Host | Baseline injection | Bridge injection and three passive pairs |
+| --- | --- | --- |
+| cyc-nuc-001 | 0.57 → 0.29 | 0.52 → 0.45 |
+| cyc-nuc-003 | 0.71 → 0.64 | 0.57 → 0.59 |
 
 ## 2027-01-01 — Docker-only helper rerun (#109)
 

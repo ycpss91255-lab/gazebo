@@ -40,7 +40,7 @@ Gazebo Harmonic の開発コンテナは `ubuntu:24.04` をベースとし、ROS
 
 WSL では `GALLIUM_DRIVER=d3d12` を設定し、WSL のライブラリディレクトリを `LD_LIBRARY_PATH` に追加してください。イメージ内の `gz sim` は `libd3d12core.so` を自動的にプリロードし、カメラの終了処理が完了するまで保持します。`gz-up`、`docker exec`、`--entrypoint bash` で起動する場合も同様です。
 
-既定の `LOCALHOST` では、ヘッドレスコンテナは内部ループバックのみと独立した IPC を使います。`docker exec` を使うか、サイドカーを `--network container:<sim>` で接続します。ビューアーはシミュレーターとネットワークを共有し、WebSocket とビューアーのポートだけをホストのループバックに公開します。`SUBNET` を指定するとホストネットワークを使います。
+既定の `LOCALHOST` では、全ターゲットが Docker ブリッジ経由で外部に接続できます。`GZ_WORLD` に Fuel URL を指定でき、開発シェルでパッケージをダウンロードできます。`devel`、`gui`、`headless`、`test` はポートを公開しません。`stream` だけが WebSocket とビューアーのポートをホストのループバックに公開します。ビューアーはシミュレーターとネットワークを共有します。`docker exec` を使うか、サイドカーを `--network container:<sim>` で接続します。X11 用にホスト IPC を共有する `gui` 以外は独立した IPC を使います。どのターゲットでも、ホストネットワーク、LAN 用の `GZ_IP`、空でない `GZ_RELAY` を使うには `SUBNET` が必要です。
 
 複数のインスタンスには `multi_run -p` を使い、インスタンスごとに別のチェックアウトと WebSocket・ビューアーポートを使用します。ホスト間で ROS 2 を使う場合は、シミュレーターの `.env.local` とクライアントに `ROS_AUTOMATIC_DISCOVERY_RANGE=SUBNET` と同じ `ROS_DOMAIN_ID` を設定します。ホスト間で Gazebo Transport のトピックも共有する場合は、同じ `GZ_PARTITION` を使い、各参加側の `GZ_IP` に自身の LAN の IPv4 アドレスを設定します。2 台のホスト間で探索するには、各ホストの `GZ_RELAY` に相手ホストの LAN の IPv4 アドレスを指定し、両方に `GZ_DISCOVERY_MSG_PORT=11317` と `GZ_DISCOVERY_SRV_PORT=11318` を設定します。リレーは LAN のマルチキャスト探索が不安定な場合に備え、専用の UDP ポートはこのセッションの探索トラフィックを既定のポートを使うプロセスから分離します。`.env.local` を変更した後はコンテナを作り直してください。
 

@@ -524,9 +524,11 @@ def test_gz_up_rejects_retired_bridge_config(tmp_path):
 
 def test_localhost_network_defaults():
     import tomllib
-    network = tomllib.loads(Path('setup.toml').read_text())['network']
-    assert network['mode'] == 'none'
+    setup = tomllib.loads(Path('setup.toml').read_text())
+    network = setup['network']
+    assert network['mode'] == 'bridge'
     assert network['ipc'] == 'private'
+    assert setup['stage:gui']['network.ipc'] == 'host'
 
 
 def test_localhost_sidecar_shares_only_sim_network(tmp_path):
@@ -540,15 +542,70 @@ def test_localhost_sidecar_shares_only_sim_network(tmp_path):
 def test_network_switch_restores_localhost():
     def configure(mode):
         env = dict(ROS_AUTOMATIC_DISCOVERY_RANGE=mode, GZ_IP='127.0.0.1', GZ_WS_PORT='19002')
-        services = {key: {'environment': env} for key in ('headless', 'stream')}
+        services = {key: {'environment': env} for key in ('devel', 'gui', 'headless', 'test', 'stream')}
         result = subprocess.run(['python3', 'script/compose_network.py', '9002', '15173'],
                                 input=json.dumps({'services': services}), text=True,
                                 capture_output=True, check=True)
         return json.loads(result.stdout)['services']
 
     local = configure('LOCALHOST')
-    assert local['headless'] == {'network_mode': 'none'}
+    for service in ('devel', 'gui', 'headless', 'test'):
+        assert local[service] == {'network_mode': 'bridge'}
     assert local['stream'] == {'network_mode': 'bridge',
                                'ports': ['127.0.0.1:19002:19002', '127.0.0.1:15173:15173']}
     assert configure('SUBNET') == {name: {'network_mode': 'host'} for name in local}
     assert configure('LOCALHOST') == local
+
+
+@pytest.mark.parametrize('service', ['devel', 'gui', 'headless', 'test', 'stream'])
+@pytest.mark.parametrize('override', [{'GZ_IP': 'lan'}, {'GZ_RELAY': 'peer'}])
+def test_localhost_rejects_lan_settings(service, override):
+    env = {'ROS_AUTOMATIC_DISCOVERY_RANGE': 'LOCALHOST', 'GZ_IP': '127.0.0.1', **override}
+    result = subprocess.run(['python3', 'script/compose_network.py', '9002', '5173'],
+                            input=json.dumps({'services': {service: {'environment': env}}}),
+                            text=True, capture_output=True)
+    assert result.returncode != 0
+    assert 'require SUBNET' in result.stderr
+
+
+@pytest.mark.parametrize('target, mode, expected', [
+    ('headless', 'LOCALHOST', {'network_mode': 'bridge'}),
+    ('stream', 'LOCALHOST', {'network_mode': 'bridge',
+                             'ports': ['127.0.0.1:19002:19002', '127.0.0.1:15173:15173']}),
+    ('headless', 'SUBNET', {'network_mode': 'host'}),
+    ('stream', 'SUBNET', {'network_mode': 'host'}),
+])
+def test_launcher_passes_network_overlay(tmp_path, target, mode, expected):
+    (tmp_path / 'lib').symlink_to(Path('.base/dist/script/docker/lib').resolve())
+    (tmp_path / 'run.sh').symlink_to(Path('script/run.sh').resolve())
+    (tmp_path / 'script').mkdir()
+    for name in ('host_yaml.sh', 'compose_network.py'):
+        (tmp_path / 'script' / name).symlink_to(Path('script', name).resolve())
+    (tmp_path / 'compose.yaml').touch()
+    (tmp_path / '.env.generated').write_text('IMAGE_NAME=demo\nPROJECT_NAME=demo\nDOCKER_HUB_USER=local\n')
+    docker = tmp_path / 'docker'
+    docker.write_text("""#!/bin/bash
+case " $* " in
+  *" config "*) echo "$MODEL" ;;
+  *" up "*)
+    files=()
+    while (( $# )); do
+      if [[ $1 == -f ]]; then files+=("$2"); fi
+      shift
+    done
+    [[ ${#files[@]} == 2 && ${files[0]} == "$PWD/compose.yaml" ]] || exit 1
+    cat "${files[1]}" > "$CAPTURE" ;;
+esac
+""")
+    docker.chmod(0o755)
+    env = dict(GZ_IP='127.0.0.1', ROS_AUTOMATIC_DISCOVERY_RANGE=mode,
+               GZ_WS_PORT='19002', SERVE_PORT='15173')
+    capture = tmp_path / 'overlay.json'
+    result = subprocess.run(['bash', 'run.sh', '-d', '-t', target], cwd=tmp_path,
+                            env=dict(os.environ, PATH=f'{tmp_path}:{os.environ["PATH"]}',
+                                     QUIET='1', CAPTURE=str(capture),
+                                     MODEL=json.dumps({'services': {target: {'environment': env}}})),
+                            text=True, capture_output=True)
+    assert result.returncode == 0, result.stderr
+    assert capture.is_file() and capture.read_text(), result.stderr
+    assert json.loads(capture.read_text())['services'][target] == expected
