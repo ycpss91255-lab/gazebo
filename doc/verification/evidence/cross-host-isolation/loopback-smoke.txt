@@ -1,7 +1,7 @@
-Sanitized excerpts from smoke tests with GZ_IP=127.0.0.1.
+Sanitized excerpts from smoke tests with GZ_IP=<loopback>.
 All test containers were launched with owner=gazebo-60.
 
-core.cyc-nuc-001
+cyc-nuc-001
 $ GZ_CI_OWNER=gazebo-60 GZ_SMOKE_IMAGE=gazebo:issue-60-stream bash script/ci/stream_smoke.sh
 /world/pendulum/create
 data: true
@@ -18,7 +18,7 @@ $ GZ_CI_OWNER=gazebo-60 GZ_DEMO_IMAGE=gazebo:issue-60-stream bash script/ci/expe
 script/ci/stream_visual_e2e.sh rejected the frozen simulation
 Exit status: 0
 
-core.cyc-nuc-003
+cyc-nuc-003
 $ GZ_CI_OWNER=gazebo-60 GZ_HEADLESS_IMAGE=gazebo:issue-60-headless bash script/ci/headless_smoke.sh
 Simulation clock advanced
 Driver exited 0 after SIGINT
