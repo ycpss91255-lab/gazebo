@@ -78,9 +78,7 @@ def private_namespace(prefix):
 def private_images(line):
     for match in IMAGE.finditer(NON_IMAGE.sub(b" ", line)):
         prefix, name, tag = match.groups()
-        if not private_namespace(prefix) or match[0] in {
-            b"gzws/gazebo-109:headless", b"gzws/gazebo-109:config-gen",
-        }:
+        if not private_namespace(prefix) or match[0] == b"gzws/gazebo-cross-host:headless":
             continue
         if tag and re.fullmatch(rb"\d+(?:-\d+)?", tag) and name.endswith(
             (b".example", b".js", b".md", b".mjs", b".py", b".rs", b".run", b".sh", b".ts", b".yaml", b".yml")

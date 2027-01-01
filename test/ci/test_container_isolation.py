@@ -397,9 +397,9 @@ def test_cross_host_lab_defaults(tmp_path):
         env=env, capture_output=True, text=True, timeout=30,
     )
     assert run.returncode == 97
-    assert "cd -- 'gazebo_ws_jobs/gazebo-109'" in run.stderr
-    assert "GZ_CI_OWNER='gazebo-109'" in run.stderr
-    assert "GZ_HEADLESS_IMAGE='gzws/gazebo-109:headless'" in run.stderr
+    assert "cd -- 'gazebo_ws_jobs/gazebo-cross-host'" in run.stderr
+    assert "GZ_CI_OWNER='gazebo-cross-host'" in run.stderr
+    assert "GZ_HEADLESS_IMAGE='gzws/gazebo-cross-host:headless'" in run.stderr
     script = Path('script/ci/cross_host_isolation.sh').read_text()
     assert 'ws: gazebo_ws' in script
     assert 'namespace=gzws' in script
@@ -428,7 +428,8 @@ def test_cross_host_probe_forwards_image_and_owner_over_ssh(tmp_path):
         '#!/usr/bin/env bash\n'
         'case "$2" in\n'
         '  path) pwd -P ;;\n'
-        '  preflight) printf "%s %s\\n" "${GZ_CI_OWNER:-unset}" "${GZ_HEADLESS_IMAGE:-unset}" ;;\n'
+        '  preflight) printf "%s %s %s %s\\n" "${GZ_CI_OWNER:-unset}" "${GZ_HEADLESS_IMAGE:-unset}" '
+        '"${CONFIG_GEN_IMAGE:-unset}" "${TOML_BRIDGE_IMAGE:-unset}" ;;\n'
         '  lan-ip) exit 97 ;;\n'
         'esac\n'
     )
@@ -436,7 +437,7 @@ def test_cross_host_probe_forwards_image_and_owner_over_ssh(tmp_path):
     ssh = tmp_path / 'ssh'
     ssh.write_text(
         '#!/usr/bin/env bash\n'
-        'unset GZ_CI_OWNER GZ_HEADLESS_IMAGE\n'
+        'unset GZ_CI_OWNER GZ_HEADLESS_IMAGE CONFIG_GEN_IMAGE TOML_BRIDGE_IMAGE\n'
         'shift 3\n'
         'exec bash -c "$*"\n'
     )
@@ -444,15 +445,21 @@ def test_cross_host_probe_forwards_image_and_owner_over_ssh(tmp_path):
     env = dict(
         os.environ, GZ_ISOLATION_SSH=str(ssh),
         GZ_CI_OWNER='integration-team', GZ_HEADLESS_IMAGE='fixture-headless:test',
+        CONFIG_GEN_IMAGE='fixture:config-gen', TOML_BRIDGE_IMAGE='fixture:toml-bridge',
     )
     run = subprocess.run(
         ['script/ci/cross_host_isolation.sh', 'host-a', 'host-b', str(tmp_path)],
         env=env, capture_output=True, text=True, timeout=30,
     )
     assert run.stdout.splitlines()[1:] == [
-        'integration-team fixture-headless:test',
+        'integration-team fixture-headless:test fixture:config-gen fixture:toml-bridge',
     ] * 2
     assert run.returncode == 97
+    for key in ('CONFIG_GEN_IMAGE', 'TOML_BRIDGE_IMAGE'):
+        invalid = subprocess.run(
+            run.args, env={**env, key: "bad'image"}, capture_output=True, text=True, timeout=10,
+        )
+        assert invalid.returncode == 2
 
 
 def test_cross_host_cleanup_releases_reservations_in_both_directories(tmp_path, domain_reservations):

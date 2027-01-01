@@ -1,0 +1,71 @@
+2027-01-01 — Docker-only helper rerun, attempt 1. Addresses replaced and terminal colors removed.
+Gazebo f3ad3714384c7618338f353d0492b687c22ac22f plus helper forwarding changes
+gazebo_ros_io-sidecar:v0.1.0-rc2@sha256:862ef93eab1828bdb4c2986dc7725366b1477e5924071ed429e9aa0ce0e1e0a4
+$ ./script/ci/cross_host_isolation.sh cyc-nuc-001 cyc-nuc-003 gazebo_ws_jobs/gazebo-109
+Both hosts resolved the same physical checkout path
+Run 1 default
+cyc-nuc-001 default: isolate, run headless, exec gz-up headless, publish /cmd_vel
+cyc-nuc-003 default: isolate, run headless, exec gz-up headless, publish /cmd_vel
+cyc-nuc-001 default owner=gazebo-109 ROS_DOMAIN_ID=197 GZ_PARTITION=gazebo-cross-host-1-default-3349079 ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST GZ_IP=<loopback> GZ_RELAY=<unset> GZ_DISCOVERY_MSG_PORT=<unset> GZ_DISCOVERY_SRV_PORT=<unset>
+cyc-nuc-003 default owner=gazebo-109 ROS_DOMAIN_ID=197 GZ_PARTITION=gazebo-cross-host-1-default-3349079 ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST GZ_IP=<loopback> GZ_RELAY=<unset> GZ_DISCOVERY_MSG_PORT=<unset> GZ_DISCOVERY_SRV_PORT=<unset>
+2027-01-01 01:42:22.189 [RTPS_TRANSPORT_SHM Error] Failed to create segment 0e7775f5abc95dbe: No such file or directory -> Function compute_per_allocation_extra_size
+2027-01-01 01:42:22.189 [RTPS_TRANSPORT_SHM Error] Failed to create Shared Memory Manager for domain fastrtps: No such file or directory -> Function create
+2027-01-01 01:42:22.189 [RTPS_PARTICIPANT Error] Unable to Register SHM Transport. SHM Transport is not supported in the current platform. -> Function RTPSParticipantImpl
+2027-01-01 01:42:22.203 [RTPS_TRANSPORT_SHM Error] Failed to create segment 0848847be4b6ff3e: No such file or directory -> Function compute_per_allocation_extra_size
+2027-01-01 01:42:22.204 [RTPS_TRANSPORT_SHM Error] Failed to create Shared Memory Manager for domain fastrtps: No such file or directory -> Function create
+2027-01-01 01:42:22.204 [RTPS_PARTICIPANT Error] Unable to Register SHM Transport. SHM Transport is not supported in the current platform. -> Function RTPSParticipantImpl
+cyc-nuc-003 default observed_seconds=21.32 local_ros=True local_gz_payload=True peer_ros_discovery=False peer_ros_payload=False peer_gz_discovery=False peer_gz_payload=False
+cyc-nuc-001 default observed_seconds=21.39 local_ros=True local_gz_payload=True peer_ros_discovery=False peer_ros_payload=False peer_gz_discovery=False peer_gz_payload=False
+Run 1 opt-in
+cyc-nuc-001 opt-in: isolate, run headless, exec gz-up headless, publish /cmd_vel
+cyc-nuc-003 opt-in: isolate, run headless, exec gz-up headless, publish /cmd_vel
+cyc-nuc-003 opt-in owner=gazebo-109 ROS_DOMAIN_ID=197 GZ_PARTITION=gazebo-cross-host-1-opt-in-3349079 ROS_AUTOMATIC_DISCOVERY_RANGE=SUBNET GZ_IP=<LAN-IPv4-B> GZ_RELAY=<LAN-IPv4-A> GZ_DISCOVERY_MSG_PORT=11317 GZ_DISCOVERY_SRV_PORT=11318
+cyc-nuc-001 opt-in owner=gazebo-109 ROS_DOMAIN_ID=197 GZ_PARTITION=gazebo-cross-host-1-opt-in-3349079 ROS_AUTOMATIC_DISCOVERY_RANGE=SUBNET GZ_IP=<LAN-IPv4-A> GZ_RELAY=<LAN-IPv4-B> GZ_DISCOVERY_MSG_PORT=11317 GZ_DISCOVERY_SRV_PORT=11318
+cyc-nuc-001 opt-in observed_seconds=20.01 local_ros=True local_gz_payload=True peer_ros_discovery=True peer_ros_payload=True peer_gz_discovery=True peer_gz_payload=True
+cyc-nuc-003 opt-in observed_seconds=20.02 local_ros=True local_gz_payload=True peer_ros_discovery=True peer_ros_payload=True peer_gz_discovery=True peer_gz_payload=True
+cyc-nuc-001 remaining owned project containers: 0
+cyc-nuc-003 remaining owned project containers: 0
+Run 2 default
+cyc-nuc-001 default: isolate, run headless, exec gz-up headless, publish /cmd_vel
+cyc-nuc-003 default: isolate, run headless, exec gz-up headless, publish /cmd_vel
+cyc-nuc-003 default owner=gazebo-109 ROS_DOMAIN_ID=197 GZ_PARTITION=gazebo-cross-host-2-default-3349079 ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST GZ_IP=<loopback> GZ_RELAY=<unset> GZ_DISCOVERY_MSG_PORT=<unset> GZ_DISCOVERY_SRV_PORT=<unset>
+cyc-nuc-001 default owner=gazebo-109 ROS_DOMAIN_ID=197 GZ_PARTITION=gazebo-cross-host-2-default-3349079 ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST GZ_IP=<loopback> GZ_RELAY=<unset> GZ_DISCOVERY_MSG_PORT=<unset> GZ_DISCOVERY_SRV_PORT=<unset>
+2027-01-01 01:43:38.078 [RTPS_TRANSPORT_SHM Error] Failed to create segment ce219bfb6397375f: No such file or directory -> Function compute_per_allocation_extra_size
+2027-01-01 01:43:38.078 [RTPS_TRANSPORT_SHM Error] Failed to create Shared Memory Manager for domain fastrtps: No such file or directory -> Function create
+2027-01-01 01:43:38.078 [RTPS_PARTICIPANT Error] Unable to Register SHM Transport. SHM Transport is not supported in the current platform. -> Function RTPSParticipantImpl
+2027-01-01 01:43:38.104 [RTPS_TRANSPORT_SHM Error] Failed to create segment 4aee9ffac4f98706: No such file or directory -> Function compute_per_allocation_extra_size
+2027-01-01 01:43:38.104 [RTPS_TRANSPORT_SHM Error] Failed to create Shared Memory Manager for domain fastrtps: No such file or directory -> Function create
+2027-01-01 01:43:38.104 [RTPS_PARTICIPANT Error] Unable to Register SHM Transport. SHM Transport is not supported in the current platform. -> Function RTPSParticipantImpl
+cyc-nuc-003 default observed_seconds=21.32 local_ros=True local_gz_payload=True peer_ros_discovery=False peer_ros_payload=False peer_gz_discovery=False peer_gz_payload=False
+cyc-nuc-001 default observed_seconds=21.37 local_ros=True local_gz_payload=True peer_ros_discovery=False peer_ros_payload=False peer_gz_discovery=False peer_gz_payload=False
+Run 2 opt-in
+cyc-nuc-001 opt-in: isolate, run headless, exec gz-up headless, publish /cmd_vel
+cyc-nuc-003 opt-in: isolate, run headless, exec gz-up headless, publish /cmd_vel
+cyc-nuc-003 opt-in owner=gazebo-109 ROS_DOMAIN_ID=197 GZ_PARTITION=gazebo-cross-host-2-opt-in-3349079 ROS_AUTOMATIC_DISCOVERY_RANGE=SUBNET GZ_IP=<LAN-IPv4-B> GZ_RELAY=<LAN-IPv4-A> GZ_DISCOVERY_MSG_PORT=11317 GZ_DISCOVERY_SRV_PORT=11318
+cyc-nuc-001 opt-in owner=gazebo-109 ROS_DOMAIN_ID=197 GZ_PARTITION=gazebo-cross-host-2-opt-in-3349079 ROS_AUTOMATIC_DISCOVERY_RANGE=SUBNET GZ_IP=<LAN-IPv4-A> GZ_RELAY=<LAN-IPv4-B> GZ_DISCOVERY_MSG_PORT=11317 GZ_DISCOVERY_SRV_PORT=11318
+cyc-nuc-003 opt-in observed_seconds=20.11 local_ros=True local_gz_payload=True peer_ros_discovery=True peer_ros_payload=True peer_gz_discovery=True peer_gz_payload=True
+cyc-nuc-001 opt-in observed_seconds=20.10 local_ros=True local_gz_payload=True peer_ros_discovery=True peer_ros_payload=True peer_gz_discovery=True peer_gz_payload=True
+cyc-nuc-001 remaining owned project containers: 0
+cyc-nuc-003 remaining owned project containers: 0
+Run 3 default
+cyc-nuc-001 default: isolate, run headless, exec gz-up headless, publish /cmd_vel
+cyc-nuc-003 default: isolate, run headless, exec gz-up headless, publish /cmd_vel
+cyc-nuc-001 default owner=gazebo-109 ROS_DOMAIN_ID=197 GZ_PARTITION=gazebo-cross-host-3-default-3349079 ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST GZ_IP=<loopback> GZ_RELAY=<unset> GZ_DISCOVERY_MSG_PORT=<unset> GZ_DISCOVERY_SRV_PORT=<unset>
+cyc-nuc-003 default owner=gazebo-109 ROS_DOMAIN_ID=197 GZ_PARTITION=gazebo-cross-host-3-default-3349079 ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST GZ_IP=<loopback> GZ_RELAY=<unset> GZ_DISCOVERY_MSG_PORT=<unset> GZ_DISCOVERY_SRV_PORT=<unset>
+2027-01-01 01:44:53.230 [RTPS_TRANSPORT_SHM Error] Failed to create segment 8c8791fdf519766e: No such file or directory -> Function compute_per_allocation_extra_size
+2027-01-01 01:44:53.230 [RTPS_TRANSPORT_SHM Error] Failed to create Shared Memory Manager for domain fastrtps: No such file or directory -> Function create
+2027-01-01 01:44:53.230 [RTPS_PARTICIPANT Error] Unable to Register SHM Transport. SHM Transport is not supported in the current platform. -> Function RTPSParticipantImpl
+2027-01-01 01:44:53.376 [RTPS_TRANSPORT_SHM Error] Failed to create segment 30d29b2a35c3fd97: No such file or directory -> Function compute_per_allocation_extra_size
+2027-01-01 01:44:53.377 [RTPS_TRANSPORT_SHM Error] Failed to create Shared Memory Manager for domain fastrtps: No such file or directory -> Function create
+2027-01-01 01:44:53.377 [RTPS_PARTICIPANT Error] Unable to Register SHM Transport. SHM Transport is not supported in the current platform. -> Function RTPSParticipantImpl
+cyc-nuc-001 default observed_seconds=21.28 local_ros=True local_gz_payload=True peer_ros_discovery=False peer_ros_payload=False peer_gz_discovery=False peer_gz_payload=False
+cyc-nuc-003 default observed_seconds=21.30 local_ros=True local_gz_payload=True peer_ros_discovery=False peer_ros_payload=False peer_gz_discovery=False peer_gz_payload=False
+Run 3 opt-in
+cyc-nuc-001 opt-in: isolate, run headless, exec gz-up headless, publish /cmd_vel
+cyc-nuc-003 opt-in: isolate, run headless, exec gz-up headless, publish /cmd_vel
+cyc-nuc-003 opt-in owner=gazebo-109 ROS_DOMAIN_ID=197 GZ_PARTITION=gazebo-cross-host-3-opt-in-3349079 ROS_AUTOMATIC_DISCOVERY_RANGE=SUBNET GZ_IP=<LAN-IPv4-B> GZ_RELAY=<LAN-IPv4-A> GZ_DISCOVERY_MSG_PORT=11317 GZ_DISCOVERY_SRV_PORT=11318
+cyc-nuc-001 opt-in owner=gazebo-109 ROS_DOMAIN_ID=197 GZ_PARTITION=gazebo-cross-host-3-opt-in-3349079 ROS_AUTOMATIC_DISCOVERY_RANGE=SUBNET GZ_IP=<LAN-IPv4-A> GZ_RELAY=<LAN-IPv4-B> GZ_DISCOVERY_MSG_PORT=11317 GZ_DISCOVERY_SRV_PORT=11318
+cyc-nuc-001 opt-in observed_seconds=20.06 local_ros=True local_gz_payload=True peer_ros_discovery=True peer_ros_payload=True peer_gz_discovery=True peer_gz_payload=True
+cyc-nuc-003 opt-in observed_seconds=20.08 local_ros=True local_gz_payload=True peer_ros_discovery=True peer_ros_payload=True peer_gz_discovery=True peer_gz_payload=True
+cyc-nuc-001 remaining owned project containers: 0
+cyc-nuc-003 remaining owned project containers: 0

@@ -1,6 +1,6 @@
 # Cross-host isolation
 
-Gazebo Transport defaults to loopback (`GZ_IP=<loopback>`), and
+Gazebo Transport defaults to loopback (`GZ_IP=127.0.0.1`), and
 ROS 2 discovery defaults to `LOCALHOST`. The checkout also supplies a
 reserved ROS domain and a Gazebo partition derived from the checkout path
 and machine ID. Starting a container fills in any missing settings in
@@ -15,6 +15,32 @@ the other host's LAN IPv4 address. On both hosts, set
 addresses intermittent LAN multicast discovery, and the dedicated UDP
 ports separate the session's discovery from processes using the default
 ports. Recreate the containers after editing `.env.local`.
+
+## 2027-01-01 — Docker-only helper rerun (#109)
+
+**Three consecutive pairs passed** on cyc-nuc-001 (A) and cyc-nuc-003 (B).
+Both built headless from Gazebo `f3ad3714384c7618338f353d0492b687c22ac22f`
+with the helper forwarding changes. Both pulled `gazebo_ros_io-sidecar:v0.1.0-rc2`
+at `sha256:862ef93eab1828bdb4c2986dc7725366b1477e5924071ed429e9aa0ce0e1e0a4`.
+
+The controller supplied both helper images over SSH. Both hosts used ROS
+domain 197 and the same partition in each phase. All 12 probes received
+both local payloads. Peer results apply to each direction.
+
+| Pair | Phase | cyc-nuc-001 listen (s) | cyc-nuc-003 listen (s) | Peer ROS discovery / payload | Peer Gazebo discovery / payload |
+| ---: | --- | ---: | ---: | --- | --- |
+| 1 | default | 21.39 | 21.32 | No / No | No / No |
+| 1 | opt-in | 20.01 | 20.02 | Yes / Yes | Yes / Yes |
+| 2 | default | 21.37 | 21.32 | No / No | No / No |
+| 2 | opt-in | 20.10 | 20.11 | Yes / Yes | Yes / Yes |
+| 3 | default | 21.28 | 21.30 | No / No | No / No |
+| 3 | opt-in | 20.06 | 20.08 | Yes / Yes | Yes / Yes |
+
+[Controller output](evidence/cross-host-isolation/rc2-docker-helpers.txt)
+includes all 12 configuration lines and observations from a single run.
+Fast DDS reported missing shared memory with `--ipc=none` during the
+default phases. All network checks passed, and both hosts reported zero
+owned project containers after each pair.
 
 ## 2027-01-01 — After the ROS I/O split (#109)
 
@@ -40,7 +66,10 @@ peer publishers and received the peer payloads.
 | 3 | opt-in | 20.08 | 20.17 | Yes / Yes | Yes / Yes |
 
 [Controller attempt 4](evidence/cross-host-isolation/rc2-two-host.txt)
-ran all six phases without interruption. Fast DDS reported missing
+ran all six phases without interruption. Concurrent output interleaved the
+two pair 2 opt-in configuration lines. The evidence reconstructs those
+lines from the settings checked by the probe. Both hosts’ observation
+lines were captured directly. Fast DDS reported missing
 shared memory during the default phases with `--ipc=none`. ROS delivery
 still passed. Each pair ended with zero owned project containers on
 both hosts.
@@ -104,51 +133,49 @@ in both directions without delivering peer payloads.
 Use two dedicated Linux Docker checkouts at the same physical path on the
 same LAN. Run the following from a clean checkout on the controller. Set
 `GZ_ISOLATION_SSH` to a BatchMode SSH wrapper if the short names need
-site-specific routing. On the rootless NUCs the wrapper also prepends
-`$HOME/gazebo_ws_jobs/gazebo-109/.job-bin` to the remote probe's `PATH`.
-It also exports `CONFIG_GEN_IMAGE=gzws/gazebo-109:config-gen` on the remote
-side. Setup uses this labeled helper for its stdin-only table check. The
-probe runs that check as UID and GID 1000 because the lab login IDs fall
-outside the rootless mapping. The simulator uses the Dockerfile's default
-UID and group. Set `APT_MIRROR_UBUNTU` on each remote host to use the main
-Ubuntu archive as in this run, or leave it unset for the Dockerfile default.
-Grant that mapped UID access only to the scratch data mounts.
+site-specific routing. The wrapper only needs to route SSH. The controller
+forwards both helper image references to each host. The probe runs the
+stdin-only config-gen table check as UID and GID 1000 because the login
+IDs fall outside the rootless mapping. The simulator uses the Dockerfile's
+default UID and group. The example grants the mapped UID access only to
+the scratch data mounts. Use a dedicated owner label and unused image tags.
 
 ```bash
 set -eo pipefail
 export GZ_ISOLATION_SSH=${GZ_ISOLATION_SSH:-ssh}
+export GZ_CI_OWNER=gazebo-109
+export GZ_HEADLESS_IMAGE="gzws/$GZ_CI_OWNER:headless"
+export CONFIG_GEN_IMAGE="gzws/$GZ_CI_OWNER:config-gen"
+export TOML_BRIDGE_IMAGE="gzws/$GZ_CI_OWNER:toml-bridge"
 for host in cyc-nuc-001 cyc-nuc-003; do
-  "$GZ_ISOLATION_SSH" -o BatchMode=yes "$host" 'mkdir ~/gazebo_ws_jobs/gazebo-109'
+  "$GZ_ISOLATION_SSH" -o BatchMode=yes "$host" 'mkdir -p ~/gazebo_ws_jobs && mkdir ~/gazebo_ws_jobs/gazebo-109'
   git ls-files -z | rsync -a --from0 --files-from=- -e "$GZ_ISOLATION_SSH -o BatchMode=yes" \
     ./ "$host:gazebo_ws_jobs/gazebo-109/"
-  "$GZ_ISOLATION_SSH" -o BatchMode=yes "$host" 'bash -e -o pipefail' <<'REMOTE'
+  "$GZ_ISOLATION_SSH" -o BatchMode=yes "$host" "bash -e -o pipefail -s -- '$GZ_HEADLESS_IMAGE' '$CONFIG_GEN_IMAGE' '$TOML_BRIDGE_IMAGE'" <<'REMOTE'
 cd ~/gazebo_ws_jobs/gazebo-109
 source script/ci/ros_io.sh
 docker pull "$ROS_SIDECAR_IMAGE"
 labels=(--label ws=gazebo_ws --label owner=gazebo-109)
 docker build --target headless --build-arg TEST_TOOLS_IMAGE=scratch \
-  --build-arg APT_MIRROR_UBUNTU --build-arg USER_NAME="$(id -un)" \
-  "${labels[@]}" -t gzws/gazebo-109:headless .
-docker build "${labels[@]}" -t gzws/gazebo-109:config-gen \
+  --build-arg APT_MIRROR_UBUNTU=archive.ubuntu.com --build-arg USER_NAME="$(id -un)" \
+  "${labels[@]}" -t "$1" .
+docker build "${labels[@]}" -t "$2" \
   -f .base/dockerfile/Dockerfile.config-gen .base/dockerfile/config-gen
-mkdir -p .job-bin gz-sim/{fuel,gui,log,io} ros/log
-install -m 755 .base/dockerfile/toml_bridge.py .job-bin/toml-bridge
-tools=$(sed -n 's/^ARG TEST_TOOLS_IMAGE=//p' Dockerfile)
-id=$(docker create "${labels[@]}" "$tools" true)
-docker cp "$id:/usr/local/bin/config-gen" .job-bin/config-gen
-docker rm "$id"
+docker build "${labels[@]}" -t "$3" \
+  -f .base/dockerfile/Dockerfile.toml-bridge .base/dockerfile
+mkdir -p gz-sim/{fuel,gui,log,io} ros/log
 mapped=$(docker run --rm --ipc=none "${labels[@]}" "$ROS_SIDECAR_IMAGE" cat /proc/self/uid_map |
   awk '$1 <= 1000 && 1000 < $1 + $3 {print $2 + 1000 - $1}')
 setfacl -m "u:${mapped:?}:rwx" gz-sim/{fuel,gui,log,io} ros/log
 REMOTE
 done
-./script/ci/cross_host_isolation.sh cyc-nuc-001 cyc-nuc-003
+./script/ci/cross_host_isolation.sh cyc-nuc-001 cyc-nuc-003 gazebo_ws_jobs/gazebo-109
 ```
 
-The optional third argument defaults to `gazebo_ws_jobs/gazebo-109` relative
+The optional third argument defaults to `gazebo_ws_jobs/gazebo-cross-host` relative
 to the SSH login directory. The opt-in phase uses the source address of
 each host's default IPv4 route. Set `GZ_CI_OWNER` and `GZ_HEADLESS_IMAGE`
-on the controller to override `gazebo-109` and `gzws/gazebo-109:headless`.
+on the controller to override `gazebo-cross-host` and `gzws/gazebo-cross-host:headless`.
 The selected image must exist on both hosts.
 
 The probe runs three default/opt-in pairs using the normal setup, run and
@@ -164,6 +191,11 @@ simulator publishes `/world/cross_host_0/stats` or
 for at least 20 seconds. The opt-in phase allows up to 100 seconds per host
 for discovery and retries Gazebo subscriptions in 10-second windows.
 The probe removes its labeled containers, temporary image tags, and ROS
-domain reservations. On each host, run
-`~/gazebo_ws_jobs/tools/docker-sweep.sh --owner gazebo-109` and remove the
-dedicated scratch checkout when finished.
+domain reservations. After checking the output, run this on each host
+from outside the dedicated checkout. The pinned upstream images stay cached.
+
+```bash
+docker ps -aq --filter label=owner=gazebo-109 | xargs -r docker rm -f
+docker images -q --filter label=owner=gazebo-109 | sort -u | xargs -r docker rmi
+rm -rf -- ~/gazebo_ws_jobs/gazebo-109
+```

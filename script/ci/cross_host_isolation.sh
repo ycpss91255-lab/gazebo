@@ -3,13 +3,13 @@ set -euo pipefail
 
 usage() {
   printf 'Usage: %s HOST_A HOST_B [REMOTE_CHECKOUT]\n' "${0##*/}"
-  printf 'Run three default/opt-in pairs. REMOTE_CHECKOUT defaults to gazebo_ws_jobs/gazebo-109 relative to each SSH login directory.\n'
+  printf 'Run three default/opt-in pairs. REMOTE_CHECKOUT defaults to gazebo_ws_jobs/gazebo-cross-host relative to each SSH login directory.\n'
   printf 'Set GZ_ISOLATION_SSH to use a site-specific SSH wrapper.\n'
-  printf 'Set GZ_CI_OWNER and GZ_HEADLESS_IMAGE to override gazebo-109 and gzws/gazebo-109:headless respectively.\n'
+  printf 'Set GZ_CI_OWNER and GZ_HEADLESS_IMAGE to override gazebo-cross-host and gzws/gazebo-cross-host:headless respectively.\n'
 }
 
-owner=${GZ_CI_OWNER:-gazebo-109}
-image=${GZ_HEADLESS_IMAGE:-gzws/gazebo-109:headless}
+owner=${GZ_CI_OWNER:-gazebo-cross-host}
+image=${GZ_HEADLESS_IMAGE:-gzws/gazebo-cross-host:headless}
 if [[ ! "$owner" =~ ^[[:alnum:]_.-]+$ || ! "$image" =~ ^[[:alnum:]_./:@-]+$ ]]; then
   printf 'Use a simple Docker owner label and image reference without shell metacharacters.\n' >&2
   exit 2
@@ -25,14 +25,23 @@ if [[ ${1:-} != --remote ]]; then
     exit 2
   fi
   hosts=("$1" "$2")
-  checkout=${3:-gazebo_ws_jobs/gazebo-109}
+  checkout=${3:-gazebo_ws_jobs/gazebo-cross-host}
   if [[ ! "$checkout" =~ ^[[:alnum:]_./-]+$ ]]; then
     printf 'Use a home-relative or absolute checkout path with no shell metacharacters.\n' >&2
     exit 2
   fi
+  helpers=
+  for key in CONFIG_GEN_IMAGE TOML_BRIDGE_IMAGE; do
+    [[ -n ${!key:-} ]] || continue
+    if [[ ! ${!key} =~ ^[[:alnum:]_./:@-]+$ ]]; then
+      printf 'Invalid image reference for %s\n' "$key" >&2
+      exit 2
+    fi
+    helpers+=" $key='${!key}'"
+  done
   remote() {
     "${GZ_ISOLATION_SSH:-ssh}" -o BatchMode=yes "${hosts[$1]}" \
-      "cd -- '$checkout' && GZ_CI_OWNER='$owner' GZ_HEADLESS_IMAGE='$image' ./script/ci/cross_host_isolation.sh --remote" "${@:2}"
+      "cd -- '$checkout' && GZ_CI_OWNER='$owner' GZ_HEADLESS_IMAGE='$image'$helpers ./script/ci/cross_host_isolation.sh --remote" "${@:2}"
   }
   path_a=$(remote 0 path)
   path_b=$(remote 1 path)
