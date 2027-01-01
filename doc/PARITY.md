@@ -30,7 +30,7 @@ The viewer sidecar renders Gazebo's scene geometry and poses in the browser.
 | 3.2 | Driver lifecycle | Present | framework/gz_devkit/driver.py and test_lifecycle_exception_and_signal |
 | 3.3 | Default driver | Present | DefaultWorldDriver |
 | 3.4 | Scene entry point | Present | framework/gz_devkit/run_scene.py and test_load_single_driver_and_prefer_world |
-| 3.5 | Declarative scene assembly | Present | framework/gz_devkit/scene.py and test_scene_expands_and_resolves. SDF lacks USD variant sets, so Gazebo rejects truthy `variant` values. Select the desired asset through `model`. |
+| 3.5 | Declarative scene assembly | Present | framework/gz_devkit/scene.py, test_scene_expands_and_resolves and test/ci/test_scene_environment.py. Robot/object visibility, sun intensity, diffuse color and direction, ground size or local SDF model (`usd_path`), light and ground visibility. N/A for `labels`, `taxonomy`, USD `scales`, `angle`/`angles` (sun angular diameter) because SDF has no equivalent. SDF lacks USD variant sets, so Gazebo rejects truthy `variant` values. Select the desired asset through `model`. |
 | 3.6 | Asset-discovered sensors | Present | framework/gz_devkit/sensors.py and test/integration/camera_output_driver.py |
 | 3.7 | Python output hub | Present | framework/gz_devkit/output.py and test_output_registration_and_plugin |
 | 3.8 | ROS IO plugin | Present | gazebo_ros_io (gz_ros_io:plugin) and script/ci/ros_drive.sh |

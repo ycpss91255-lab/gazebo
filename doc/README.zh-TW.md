@@ -150,6 +150,30 @@ bash script/ci/ros_example.sh
 
 機器人和物件可用 `spawn_overrides: {visible: false}` 隱藏外觀，同時保留
 碰撞、關節和感測器。`visible` 為布林值，預設為 `true`。未知的覆寫鍵會報錯。
+
+```yaml
+environment:
+  ground_plane: true
+  ground_overrides:
+    size: [20, 15]
+  light:
+    direction: [-0.4, 0.2, -1]
+    spawn_overrides:
+      intensities: 1.2
+      colors: [1, 0.9, 0.8]
+```
+
+日光與地面預設開啟，可將 `light` 或 `ground_plane` 設為 `false` 關閉。
+`light` 接受 `intensity`（非負）、`color`（漫反射 RGB，各值 0 到 1）及
+`direction`（非零 XYZ 光線向量）。內層 `spawn_overrides` 的 `intensities`、
+`colors`、`direction` 優先。此處的 `visible: false` 會移除光源，
+在 `ground_overrides` 中則只隱藏地面外觀。
+
+地面 `size` 以公尺指定平面長寬（碰撞面仍無限延伸），加上第三個值可建立
+頂面位於 Z = 0 的長方體。將 `size` 換成 `usd_path: models/floor` 可從與
+機器人相同的搜尋根目錄載入本機 SDF 模型，不接受遠端 URI。SDF 沒有對應的
+`angle`/`angles`（角直徑）、`labels`、`taxonomy` 或 USD `scales`，使用時會報錯。
+
 設定 `physics_engine` 或 `GZ_PHYSICS_ENGINE` 時，啟動流程會驗證 Gazebo
 載入的引擎。驗證失敗時，`gz-up` 和場景驅動程式都會回傳非零結束碼。
 

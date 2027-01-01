@@ -150,6 +150,30 @@ bash script/ci/ros_example.sh
 
 机器人和物体可用 `spawn_overrides: {visible: false}` 隐藏外观，同时保留
 碰撞、关节和传感器。`visible` 为布尔值，默认为 `true`。未知的覆盖键会报错。
+
+```yaml
+environment:
+  ground_plane: true
+  ground_overrides:
+    size: [20, 15]
+  light:
+    direction: [-0.4, 0.2, -1]
+    spawn_overrides:
+      intensities: 1.2
+      colors: [1, 0.9, 0.8]
+```
+
+日光和地面默认开启，可将 `light` 或 `ground_plane` 设为 `false` 关闭。
+`light` 接受 `intensity`（非负）、`color`（漫反射 RGB，各值 0 到 1）和
+`direction`（非零 XYZ 光线向量）。内层 `spawn_overrides` 的 `intensities`、
+`colors`、`direction` 优先。此处的 `visible: false` 会移除光源，
+在 `ground_overrides` 中则只隐藏地面外观。
+
+地面 `size` 以米指定平面长宽（碰撞面仍无限延伸），加上第三个值可创建
+顶面位于 Z = 0 的长方体。将 `size` 换成 `usd_path: models/floor` 可从与
+机器人相同的搜索根目录加载本地 SDF 模型，不接受远程 URI。SDF 没有对应的
+`angle`/`angles`（角直径）、`labels`、`taxonomy` 或 USD `scales`，使用时会报错。
+
 设置 `physics_engine` 或 `GZ_PHYSICS_ENGINE` 时，启动流程会验证 Gazebo
 加载的引擎。验证失败时，`gz-up` 和场景驱动程序均以非零状态退出。
 

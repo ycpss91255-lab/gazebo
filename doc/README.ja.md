@@ -153,6 +153,31 @@ bash script/ci/ros_example.sh
 ロボットやオブジェクトに `spawn_overrides: {visible: false}` を指定すると、
 衝突形状、関節、センサーを維持したまま外観を非表示にできます。
 `visible` は真偽値で、既定値は `true` です。未対応のキーはエラーになります。
+
+```yaml
+environment:
+  ground_plane: true
+  ground_overrides:
+    size: [20, 15]
+  light:
+    direction: [-0.4, 0.2, -1]
+    spawn_overrides:
+      intensities: 1.2
+      colors: [1, 0.9, 0.8]
+```
+
+日光と地面は既定で有効です。`light` または `ground_plane` を `false` にすると無効になります。
+`light` には `intensity`（非負）、`color`（拡散色 RGB、各値 0〜1）、
+`direction`（ゼロ以外の XYZ 光線ベクトル）を指定できます。
+内側の `spawn_overrides` にある `intensities`、`colors`、`direction` が優先されます。
+ここで `visible: false` を指定すると光源を除外し、`ground_overrides` では地面の外観だけを隠します。
+
+地面の `size` は平面の縦横をメートルで指定します。衝突面は無限に広がります。
+3 番目の値を加えると上面が Z = 0 の直方体になります。`size` を `usd_path: models/floor`
+に置き換えるとロボットと同じ検索先からローカル SDF モデルを読み込みます。リモート URI は使えません。
+`angle`/`angles`（視直径）、`labels`、`taxonomy`、USD の `scales` は SDF に
+対応する設定がないためエラーになります。
+
 `physics_engine` または `GZ_PHYSICS_ENGINE` を指定すると、起動時に
 Gazebo が読み込んだエンジンを検証します。検証に失敗した場合、
 `gz-up` とシーンドライバーは非ゼロの終了コードを返します。
