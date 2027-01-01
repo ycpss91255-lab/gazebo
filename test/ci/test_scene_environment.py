@@ -138,3 +138,14 @@ def test_override_mapping_types(environment):
 def test_custom_ground_size_conflict():
     with pytest.raises(ValueError, match='size.*usd_path'):
         world(ground_overrides={'size': [2, 4], 'usd_path': 'floor.sdf'})
+
+
+@pytest.mark.parametrize('light', [None, False, 0, {}])
+def test_falsy_light_disables_sun(light):
+    assert world(light=light).find('light') is None
+
+
+def test_disabled_ground_ignores_custom_model():
+    scene = world(ground_plane=False, ground_overrides={'usd_path': 'package://missing.sdf'})
+    assert scene.find('model') is None
+    assert scene.find('include') is None

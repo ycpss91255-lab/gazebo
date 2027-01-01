@@ -156,8 +156,10 @@ def sun():
 
 
 def _light(config):
-    if type(config) is bool:
-        return sun() if config else None
+    if config is True:
+        return sun()
+    if config is None or config is False or config == 0 or config == {}:
+        return None
     fields = _options(config, 'light', {'intensity', 'color', 'direction', 'spawn_overrides'})
     overrides = _options(fields.get('spawn_overrides', {}), 'light.spawn_overrides',
                          {'intensities', 'colors', 'direction', 'visible'})
@@ -217,7 +219,7 @@ def _stage_hidden_model(path, roots, directory, staged):
     return output
 
 
-def _ground(environment, roots):
+def _ground(environment, roots, enabled):
     options = _options(environment.get('ground_overrides', {}), 'ground_overrides',
                        {'size', 'usd_path', 'visible'})
     visible = options.get('visible', True)
@@ -231,6 +233,8 @@ def _ground(environment, roots):
         if (uri.scheme not in ('', 'file', 'model', 'package')
                 or (uri.scheme in ('', 'file') and uri.netloc)):
             raise ValueError(f'ground_overrides.usd_path must be local: {model}')
+        if not enabled:
+            return None
         path, uri = resolve_model(model, roots)
         return SpawnSpec('ground_plane', path, uri, (0, 0, 0), (0, 0, 0), 'static', visible)
 
@@ -274,9 +278,10 @@ def build_world(scene, roots, *, staging_dir=None):
     light = _light(environment.get('light', True))
     if light is not None:
         world.append(light)
-    ground = _ground(environment, roots)
+    enabled = environment.get('ground_plane', True)
+    ground = _ground(environment, roots, enabled)
     specs = to_spawn_specs(scene, roots)
-    if environment.get('ground_plane', True):
+    if enabled:
         if isinstance(ground, SpawnSpec):
             specs.append(ground)
         else:
