@@ -202,7 +202,8 @@ The layer loads `gz_ros_io:plugin` before unpause. The sidecar reads the session
 For your own scene, mount the checkout at `/repo:ro` in the layer and run
 `bash /repo/script/run_scene.sh /repo/example/camera_bot.yaml`. The image
 sets `GZ_IO_PLUGIN_PATH=/opt/gz-io` and `GZ_IO_PLUGIN=gz_ros_io:plugin`.
-Use host networking, `GZ_IP=127.0.0.1`, a unique `GZ_PARTITION`,
+Use `--network none` on the layer and `--network container:<sim>` on the sidecar.
+Use the loopback default for `GZ_IP`, a unique `GZ_PARTITION`,
 `ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST` and a free `ROS_DOMAIN_ID`
 from 1 through 232 for both containers.
 

@@ -27,7 +27,7 @@ Gazebo Harmonic 开发容器基于 `ubuntu:24.04`，不含 ROS。统一的资产
 ## 系统要求
 
 - Linux、Docker Engine、Compose 插件和 `just`。
-- 下载和启动脚本需要 Git 与 Bash。WebSocket 集成测试也需要在主机安装 Python 3、Node.js 和 npm。
+- 下载和启动脚本需要 Git、Bash 与 Python 3。WebSocket 集成测试也需要在主机安装 Node.js 和 npm。
 - `gui` 需要 X11 显示环境。无头物理仿真和 WebSocket 服务器可在 CPU 上运行。
 
 <a name="quick-start"></a>
@@ -39,6 +39,8 @@ Gazebo Harmonic 开发容器基于 `ubuntu:24.04`，不含 ROS。统一的资产
 `gz-up stream` 会将 SIGINT 和 SIGTERM 转发给子进程。如果子进程在关闭时异常退出，启动程序会返回非零退出码。
 
 在 WSL 上，请设置 `GALLIUM_DRIVER=d3d12`，并将 WSL 库目录加入 `LD_LIBRARY_PATH`。镜像中的 `gz sim` 会自动预加载 `libd3d12core.so`，让相机在关闭期间仍能使用该库。通过 `gz-up`、`docker exec` 或 `--entrypoint bash` 启动时也适用。
+
+默认 `LOCALHOST` 模式下，无界面仿真容器只有内部回环接口，并使用独立 IPC。请使用 `docker exec` 或用 `--network container:<sim>` 让附属容器共享网络。串流查看器共享仿真容器的网络，仅在主机回环接口开放 WebSocket 和查看器端口。设置 `SUBNET` 才会使用主机网络。
 
 多实例使用 `multi_run -p`，每个实例使用自己的工作副本与不同的 WebSocket 和查看器端口。若要启用跨主机 ROS 2，在仿真端的 `.env.local` 及客户端设置 `ROS_AUTOMATIC_DISCOVERY_RANGE=SUBNET`，并使用相同的 `ROS_DOMAIN_ID`。若也要跨主机共享 Gazebo Transport 话题，请使用相同的 `GZ_PARTITION`，并将各端的 `GZ_IP` 设为自己的局域网 IPv4 地址。两台主机相互发现时，请将各端的 `GZ_RELAY` 设置为对端的局域网 IPv4 地址，并在两端设置 `GZ_DISCOVERY_MSG_PORT=11317` 和 `GZ_DISCOVERY_SRV_PORT=11318`。中继用于应对局域网组播发现不稳定的情况，专用 UDP 端口可将此会话的发现流量与使用默认端口的进程隔开。修改 `.env.local` 后请重新创建容器。
 
@@ -90,7 +92,7 @@ GZ_WORLD=/opt/gazebo/example/worlds/pendulum.sdf
 
 后台启动 stream 阶段也会启动查看器 `ghcr.io/ycpss91255-lab/gazebo_web_viewer:0.1.0-rc3`，默认地址为 `http://127.0.0.1:5173/`。使用 `GZ_VIEWER_IMAGE` 指定本地镜像，或设置 `GZ_SKIP_STREAM_POST_RUN=1` 自行管理查看器。
 
-启动 `stream`，将 [gazebo_web_viewer](https://github.com/ycpss91255-lab/gazebo_web_viewer) 连接到 `ws://<仿真主机>:9002`。使用浏览器能访问的地址，并让仿真容器使用 host 网络，供 Gazebo Transport 发现服务。查看器通过 gzweb 和 WebGL 在浏览器中渲染场景、姿态和网格。
+启动 `stream`，将 [gazebo_web_viewer](https://github.com/ycpss91255-lab/gazebo_web_viewer) 连接到 `ws://<仿真主机>:9002`。在 `LOCALHOST` 模式下请使用本机浏览器或 SSH 隧道。查看器通过 gzweb 和 WebGL 在浏览器中渲染场景、姿态和网格。
 若要达到 60 fps，请使用支持 GPU 硬件加速 WebGL 的浏览器。软件 WebGL 的帧率可能较低。
 
 浏览器查看器使用 WebSocket 数据绘制场景，无法显示 Gazebo 桌面菜单或面板，也不支持 `livestream.ui: ui` 模式。要使用桌面界面，请启动 `gui` 阶段。

@@ -37,6 +37,7 @@ while IFS='=' read -r key value; do
 done <<< "$settings"
 
 mounts=()
+network=
 if [[ ${POST_RUN_DRYRUN:-0} == 1 ]]; then
   sim="${project_name}-stream-1"
   port="${GZ_WS_PORT-$port}"
@@ -56,6 +57,7 @@ else
       GZ_WS_PORT) port="$value" ;;
       GZ_WS_AUTH_KEY) auth="$value" ;;
       SERVE_PORT) serve="$value" ;;
+      ROS_AUTOMATIC_DISCOVERY_RANGE) if [[ "$value" == SUBNET ]]; then network=host; fi ;;
     esac
   done <<< "$sim_env"
 fi
@@ -90,7 +92,7 @@ if [[ ${POST_RUN_DRYRUN:-0} == 1 ]] || ! docker image inspect "$image" >/dev/nul
   fi
 fi
 viewer_remove
-viewer_docker run --rm -d --network=host --name "$viewer_name" \
+viewer_docker run --rm -d --network="${network:-container:$sim}" --name "$viewer_name" \
   --label "org.gazebo.viewer.project=$project_name" "${mounts[@]}" \
   -e "GZ_WS_HOST=${host:-127.0.0.1}" -e "GZ_WS_PORT=${port:-9002}" \
   -e "GZ_WS_AUTH_KEY=$auth" -e "SERVE_PORT=${serve:-5173}" "$image"

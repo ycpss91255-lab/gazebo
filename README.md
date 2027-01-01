@@ -31,8 +31,8 @@ Default external images use tag and digest pairs from `config/upstream-versions.
 ## Prerequisites
 
 - Linux with Docker Engine, the Compose plugin, and `just`.
-- Git and Bash for checkout and launch scripts. The WebSocket smoke test also
-  uses Python 3 and Node.js with npm on the host.
+- Git, Bash and Python 3 for checkout and launch scripts. The WebSocket smoke test also
+  uses Node.js with npm on the host.
 - An X11 display for the `gui` stage. Headless physics and the stream server run on CPU.
 
 <a name="quick-start"></a>
@@ -74,7 +74,12 @@ Use `multi_run -p` for multiple instances, with one checkout per instance.
 The checkout defaults supply distinct ROS domains and Gazebo partitions.
 Assign separate WebSocket and viewer ports. If you override the domains or
 partitions in `.env.local`, keep them distinct for independent instances.
-To opt in to cross-host ROS 2, set `ROS_AUTOMATIC_DISCOVERY_RANGE=SUBNET`
+With `LOCALHOST`, the headless simulator has only container loopback.
+Use `docker exec` or join a sidecar with `--network container:<sim>`.
+Host processes cannot participate directly. The stream container publishes
+only its WebSocket and viewer ports on host loopback. The viewer shares the
+simulator's network namespace. The simulator uses private IPC.
+To opt in to host networking and cross-host ROS 2, set `ROS_AUTOMATIC_DISCOVERY_RANGE=SUBNET`
 and the same explicitly chosen `ROS_DOMAIN_ID` on the participating simulator
 and clients. To share Gazebo Transport topics across hosts, set the same
 `GZ_PARTITION` and set `GZ_IP` on each participant to its own LAN IPv4 address.
@@ -154,7 +159,7 @@ the shell to use a locally built viewer image, or set
 
 Copy `config/host.yaml.example` to `config/host.yaml` to set the browser-facing
 `network.public_ip` and `stream.ports.ws` or `stream.ports.serve`.
-Keep the simulation container on the host network for Gazebo Transport discovery.
+Use a local browser or an SSH tunnel in `LOCALHOST` mode. Recreate the container after changing ports.
 The viewer renders the scene, poses and meshes locally with gzweb and WebGL.
 For a 60 fps target, use a browser with hardware-accelerated WebGL and a GPU.
 Software WebGL can render the scene at a lower frame rate.

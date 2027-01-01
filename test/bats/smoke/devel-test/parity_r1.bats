@@ -24,7 +24,7 @@ teardown() {
   [ "$status" -eq 0 ]
   grep -Fx "docker pull $viewer_ref" <<< "$output"
   [[ "$output" == *'--name tester-gazebo-viewer-demo'* ]]
-  [[ "$output" == *'--network=host'* ]]
+  [[ "$output" == *'--network=container:local-gazebo-demo-stream-1'* ]]
   [[ "$output" == *'GZ_WS_HOST=127.0.0.1'* && "$output" == *'GZ_WS_PORT=9002'* ]]
   [[ "$output" == *'SERVE_PORT=5173'* ]]
   run bash "$repo/script/hooks/post/stop.sh"
@@ -187,7 +187,7 @@ DOCKER
   [ "$status" -eq 0 ]
   grep -Fx "pull $viewer_ref" "$DOCKER_CALLS"
   grep -Fx "cp $FILE_PATH/config/host.yaml stream-id:/etc/host.yaml" "$DOCKER_CALLS"
-  grep -F -- "run --rm -d --network=host --name tester-gazebo-viewer-demo" "$DOCKER_CALLS"
+  grep -F -- "run --rm -d --network=container:stream-id --name tester-gazebo-viewer-demo" "$DOCKER_CALLS"
   grep -F -- "-v $FILE_PATH/config/host.yaml:/etc/host.yaml:ro -e GZ_WS_HOST=192.0.2.10 -e GZ_WS_PORT=19003 -e GZ_WS_AUTH_KEY=live-test -e SERVE_PORT=15173" "$DOCKER_CALLS"
 
   : > "$DOCKER_CALLS"

@@ -36,7 +36,7 @@ with socket.socket() as sock:
     sock.bind(("127.0.0.1", 0))
     print(sock.getsockname()[1])')
 printf 'Testing WebSocket on port %s with GZ_PARTITION=%s\n' "${port}" "${container}"
-docker run -d --init --label "owner=${GZ_CI_OWNER:-gazebo-ci}" --name "${container}" --network host \
+docker run -d --init --label "owner=${GZ_CI_OWNER:-gazebo-ci}" --name "${container}" --label ws=gazebo_ws -p "127.0.0.1:$port:$port" \
   -e GZ_IP=127.0.0.1 -e ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST -e "ROS_DOMAIN_ID=${ros_domain_id}" -e "GZ_PARTITION=${container}" -e "GZ_WS_PORT=${port}" \
   -e GZ_WS_MAX_CONNECTIONS=1 \
   -e GZ_WORLD=pendulum.sdf -e GZ_RUN=1 -e GZ_PHYSICS_ENGINE=dart \

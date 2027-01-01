@@ -4,6 +4,7 @@ set -euo pipefail
 usage() {
   printf 'Usage: %s HOST_A HOST_B [REMOTE_CHECKOUT]\n' "${0##*/}"
   printf 'Run three default/opt-in pairs. REMOTE_CHECKOUT defaults to gazebo_ws_jobs/gazebo-cross-host relative to each SSH login directory.\n'
+  printf 'Set GZ_INJECTION=1 to test relay injection in both directions instead.\n'
   printf 'Set GZ_ISOLATION_SSH to use a site-specific SSH wrapper.\n'
   printf 'Set GZ_CI_OWNER and GZ_HEADLESS_IMAGE to override gazebo-cross-host and gzws/gazebo-cross-host:headless respectively.\n'
 }
@@ -60,6 +61,22 @@ if [[ ${1:-} != --remote ]]; then
   trap cleanup EXIT
   trap 'exit 130' INT
   trap 'exit 143' TERM
+
+  if [[ ${GZ_INJECTION:-0} == 1 ]]; then
+    status=0
+    for i in 0 1; do
+      peer=$((1 - i))
+      for mode in default opt-in; do
+        partition="gazebo-relay-$i-$mode-$$-$RANDOM"
+        remote "$i" start "$mode" "$i" "$partition" "${lan[i]}" "${lan[peer]}"
+        remote "$i" listen "$mode"
+        remote "$peer" publish "$mode" "$partition" "${lan[peer]}" "${lan[i]}"
+        remote "$i" counts "$mode" || status=1
+      done
+      remote "$i" cleanup
+    done
+    exit "$status"
+  fi
 
   for run in 1 2 3; do
     for mode in default opt-in; do
@@ -147,7 +164,10 @@ exec "$GZ_PROBE_DOCKER" "$@"
 SH
       chmod +x "$state/docker"
       GZ_PROBE_DOCKER=$(command -v docker) GZ_PROBE_OVERRIDE="$PWD/$state/compose.yaml" \
-        PATH="$PWD/$state:$PATH" ./script/setup.sh apply >"$state/setup.log" 2>&1
+        PATH="$PWD/$state:$PATH" ./script/setup.sh apply >"$state/setup.log" 2>&1 || {
+          tail -5 "$state/setup.log" >&2
+          exit 1
+        }
       namespace=gzws
       sed -i -e "s/^DOCKER_HUB_USER=.*/DOCKER_HUB_USER=$namespace/" \
         -e '/^USER_GROUP=.*[[:space:]]/s/.*/USER_GROUP=user/' .env.generated
@@ -179,6 +199,7 @@ SH
     export PATH="$PWD/$state:$PATH"
     all=$(docker ps -aq --filter "label=com.docker.compose.project=$project")
     [[ "$all" == "$(owned)" ]]
+    stop_publisher
     if ! QUIET=1 ./script/run.sh -t headless -d >"$state/run.log" 2>&1; then
       tail -n 20 "$state/run.log" >&2
       exit 1
@@ -191,9 +212,10 @@ SH
       exit 1
     fi
     nohup ./script/exec.sh -t headless gz-up headless >"$state/gz-up.log" 2>&1 </dev/null &
-    stop_publisher
     source script/ci/ros_io.sh
-    docker run -d --init --network host --ipc=none --label "owner=$owner" --env-file .env.local \
+    network="container:$container"
+    if [[ "$mode" == opt-in ]]; then network=host; fi
+    docker run -d --init --network "$network" --ipc=none --label ws=gazebo_ws --label "owner=$owner" --env-file .env.local \
       -e GZ_IP=127.0.0.1 -e GZ_RELAY= -e "PROBE_IP=$expected_ip" -e "PROBE_RELAY=$expected_relay" \
       "$ROS_SIDECAR_IMAGE" bash -ec '
       exec ros2 topic pub -r 5 /cmd_vel geometry_msgs/msg/Twist "{linear: {x: $1}}" --node-name "cross_host_pub_$1"
@@ -209,6 +231,64 @@ SH
         [[ "${GZ_DISCOVERY_MSG_PORT-}" == 11317 && "${GZ_DISCOVERY_SRV_PORT-}" == 11318 ]]
       fi
     ' bash "$partition" "$expected_range" "$expected_ip" "$expected_relay"
+    ;;
+  listen)
+    container=$(owned)
+    sidecar=$(<"$state/publisher")
+    docker exec "$container" timeout 45 bash -ec 'until gz topic -l | grep -Fxq /clock; do sleep 1; done'
+    docker exec -d "$sidecar" /ros_entrypoint.sh bash -ec '
+      export GZ_IP="$PROBE_IP" GZ_RELAY="$PROBE_RELAY"
+      exec ros2 run ros_gz_bridge parameter_bridge "/clock@rosgraph_msgs/msg/Clock[gz.msgs.Clock" "/cmd_vel@geometry_msgs/msg/Twist]gz.msgs.Twist"
+    '
+    docker exec -d "$sidecar" /ros_entrypoint.sh bash -ec \
+      'exec ros2 topic echo /clock rosgraph_msgs/msg/Clock --field clock.sec --qos-reliability best_effort >/tmp/ros-clock'
+    docker exec -d "$container" bash -ec 'exec gz topic -e -t /clock >/tmp/gz-clock'
+    docker exec -d "$container" bash -ec 'exec gz topic -e -t /cmd_vel >/tmp/gz-cmd'
+    docker exec "$sidecar" timeout 30 bash -ec 'until grep -Eq "^[0-9]+$" /tmp/ros-clock; do sleep 1; done'
+    docker exec "$container" timeout 30 bash -ec 'until [[ -s /tmp/gz-clock && -s /tmp/gz-cmd ]]; do sleep 1; done'
+    ;;
+  publish)
+    source script/ci/ros_io.sh
+    ports=()
+    if [[ "$1" == opt-in ]]; then
+      ports=(-e GZ_DISCOVERY_MSG_PORT=11317 -e GZ_DISCOVERY_SRV_PORT=11318)
+    fi
+    docker run --rm -i --network host --label ws=gazebo_ws --label "owner=$owner" \
+      -e "GZ_PARTITION=$2" -e "GZ_IP=$3" -e "GZ_RELAY=$4" "${ports[@]}" \
+      "$ROS_LAYER_IMAGE" python3 - <<'PYTHON'
+import time
+from gz.transport13 import Node
+from gz.msgs10.clock_pb2 import Clock
+from gz.msgs10.twist_pb2 import Twist
+
+node = Node()
+velocity = node.advertise('/cmd_vel', Twist)
+clock = node.advertise('/clock', Clock)
+cmd = Twist()
+cmd.linear.x = 111
+stamp = Clock()
+stamp.sim.sec = 111111111
+start = time.monotonic()
+for i in range(150):
+    if not velocity.publish(cmd) or not clock.publish(stamp):
+        raise RuntimeError('publish failed')
+    time.sleep(max(0, start + (i + 1) / 10 - time.monotonic()))
+PYTHON
+    ;;
+  counts)
+    container=$(owned)
+    sidecar=$(<"$state/publisher")
+    docker exec "$container" bash -ec 'grep -q "x: [12]$" /tmp/gz-cmd && grep -q "sim {" /tmp/gz-clock'
+    docker exec "$sidecar" grep -Eq '^[0-9]{1,6}$' /tmp/ros-clock
+    cmd=$(docker exec "$container" awk '$1=="x:" && $2==111 {n++} END {print n+0}' /tmp/gz-cmd)
+    clock=$(docker exec "$container" awk '$1=="sec:" && $2==111111111 {n++} END {print n+0}' /tmp/gz-clock)
+    ros=$(docker exec "$sidecar" awk '$1==111111111 {n++} END {print n+0}' /tmp/ros-clock)
+    printf '%s %s gz_cmd=%s gz_clock=%s ros_clock=%s\n' "$(hostname -s)" "$1" "$cmd" "$clock" "$ros"
+    if [[ "$1" == default ]]; then
+      (( cmd == 0 && clock == 0 && ros == 0 ))
+    else
+      (( cmd > 0 && clock > 0 && ros > 0 ))
+    fi
     ;;
   probe)
     mode=$1 index=$2

@@ -47,12 +47,18 @@ def test_stream_smoke_rejects_autostart_before_launch(tmp_path):
     ('script/ci/record_pendulum.sh', '/unused-capture'),
     ('script/ci/headless_smoke.sh',),
 ])
-def test_simulation_runs_are_isolated_on_the_host_network(tmp_path, command):
+def test_simulation_runs_are_isolated(tmp_path, command):
     run, output = run_with_stub_image(tmp_path, command, '["sleep","infinity"]')
     assert run.returncode == 97, run.stdout + run.stderr
     args = json.loads(output.read_text())
     assert 'owner=gazebo-ci' in args
     assert '--init' in args
+    if command[0].endswith('headless_smoke.sh'):
+        assert args[args.index('--network') + 1] == 'none'
+    else:
+        assert 'host' not in args
+        ports = [args[i + 1] for i, arg in enumerate(args) if arg == '-p']
+        assert ports and all(port.startswith('127.0.0.1:') for port in ports)
     name = args[args.index('--name') + 1]
     assert f'GZ_PARTITION={name}' in args
     assert 'GZ_IP=127.0.0.1' in args
@@ -514,3 +520,35 @@ def test_gz_up_rejects_retired_bridge_config(tmp_path):
                          capture_output=True, text=True, timeout=30)
     assert run.returncode not in (0, 97)
     assert 'GZ_BRIDGE_CONFIG' in run.stderr and 'GZ_IO_PLUGIN' in run.stderr
+
+
+def test_localhost_network_defaults():
+    import tomllib
+    network = tomllib.loads(Path('setup.toml').read_text())['network']
+    assert network['mode'] == 'none'
+    assert network['ipc'] == 'private'
+
+
+def test_localhost_sidecar_shares_only_sim_network(tmp_path):
+    run, output = run_with_stub_image(tmp_path, ('script/ci/ros_drive.sh',), '')
+    assert run.returncode == 97, run.stderr
+    args = json.loads(output.read_text())
+    assert args[args.index('--network') + 1] == 'none'
+    assert '--network "container:$sim"' in Path('script/ci/ros_drive.sh').read_text()
+
+
+def test_network_switch_restores_localhost():
+    def configure(mode):
+        env = dict(ROS_AUTOMATIC_DISCOVERY_RANGE=mode, GZ_IP='127.0.0.1', GZ_WS_PORT='19002')
+        services = {key: {'environment': env} for key in ('headless', 'stream')}
+        result = subprocess.run(['python3', 'script/compose_network.py', '9002', '15173'],
+                                input=json.dumps({'services': services}), text=True,
+                                capture_output=True, check=True)
+        return json.loads(result.stdout)['services']
+
+    local = configure('LOCALHOST')
+    assert local['headless'] == {'network_mode': 'none'}
+    assert local['stream'] == {'network_mode': 'bridge',
+                               'ports': ['127.0.0.1:19002:19002', '127.0.0.1:15173:15173']}
+    assert configure('SUBNET') == {name: {'network_mode': 'host'} for name in local}
+    assert configure('LOCALHOST') == local

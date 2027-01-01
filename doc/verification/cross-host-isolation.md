@@ -6,7 +6,16 @@ reserved ROS domain and a Gazebo partition derived from the checkout path
 and machine ID. Starting a container fills in any missing settings in
 `.env.local`.
 
-To share ROS 2 traffic across hosts, set the same `ROS_DOMAIN_ID` and
+The simulator uses a private IPC namespace. The launcher gives headless
+containers only loopback and publishes the stream WebSocket and viewer
+ports on host loopback. Attach clients with `docker exec` or
+`--network container:<sim>`. A matching partition does not authenticate
+a peer. In Transport 13.7.1 the [UDP discovery listener](https://github.com/gazebosim/gz-transport/blob/gz-transport13_13.7.1/include/gz/transport/Discovery.hh#L217-L225)
+binds all interfaces. A [relay announcement](https://github.com/gazebosim/gz-transport/blob/gz-transport13_13.7.1/include/gz/transport/Discovery.hh#L1002-L1012)
+can make a [subscriber connect out](https://github.com/gazebosim/gz-transport/blob/gz-transport13_13.7.1/src/NodeShared.cc#L1141-L1156)
+even when its own TCP listeners use loopback.
+
+`SUBNET` opts into host networking for the entire simulator. To share ROS 2 traffic across hosts, set the same `ROS_DOMAIN_ID` and
 `ROS_AUTOMATIC_DISCOVERY_RANGE=SUBNET` on each participant. To share Gazebo
 Transport traffic, set the same `GZ_PARTITION` and set `GZ_IP` to each
 participant's own LAN IPv4 address. Set each participant's `GZ_RELAY` to
@@ -15,6 +24,40 @@ the other host's LAN IPv4 address. On both hosts, set
 addresses intermittent LAN multicast discovery, and the dedicated UDP
 ports separate the session's discovery from processes using the default
 ports. Recreate the containers after editing `.env.local`.
+
+## 2027-01-01 — Relay injection (#111)
+
+Use dedicated test hosts. In each direction the second host runs a publisher
+from the pinned rc2 layer for 15 seconds, with the simulator's partition
+and `GZ_RELAY=<LAN-IPv4-A>` when A is the simulator. The publisher sends
+150 marked messages per topic. Two Gazebo subscribers inside the headless
+container count `Twist.linear.x = 111` and `Clock.sim.sec = 111111111`.
+The rc2 sidecar runs the clock bridge and a ROS subscriber that counts
+the same timestamp. Ordinary simulator time and local velocity messages
+check that the listeners work. Any marked delivery fails the default
+phase. The SUBNET phase requires all three counters to be positive.
+
+The columns count marked Gazebo velocity, Gazebo clock and ROS clock
+messages in that order. The baseline is `a5b487fc`. The fix was tested in
+the #111 worktree on that revision. The simulator is the receiver.
+
+| Publisher → simulator | Mode | Baseline | With #111 |
+| --- | --- | --- | --- |
+| cyc-nuc-003 → cyc-nuc-001 | LOCALHOST | 149 / 149 / 149 | 0 / 0 / 0 |
+| cyc-nuc-001 → cyc-nuc-003 | LOCALHOST | 149 / 149 / 149 | 0 / 0 / 0 |
+| cyc-nuc-003 → cyc-nuc-001 | SUBNET | 149 / 149 / 149 | 149 / 149 / 147 |
+| cyc-nuc-001 → cyc-nuc-003 | SUBNET | 149 / 149 / 149 | 149 / 149 / 149 |
+
+Both hosts held the lab performance lock for each run. One-minute load
+before and after the baseline was 1.13 → 1.17 on cyc-nuc-001 and
+0.27 → 0.58 on cyc-nuc-003. With the fix it was 2.22 → 0.95 and
+0.22 → 0.35 respectively.
+
+The original probe also passed three consecutive default/SUBNET pairs
+with #111. All six default observations saw local traffic and no peer
+discovery or payload. All six SUBNET observations saw local and peer
+traffic on ROS and Gazebo. One-minute load was 0.87 → 0.87 on cyc-nuc-001
+and 0.48 → 0.56 on cyc-nuc-003 during this locked run.
 
 ## 2027-01-01 — Docker-only helper rerun (#109)
 
@@ -169,6 +212,7 @@ mapped=$(docker run --rm --ipc=none "${labels[@]}" "$ROS_SIDECAR_IMAGE" cat /pro
 setfacl -m "u:${mapped:?}:rwx" gz-sim/{fuel,gui,log,io} ros/log
 REMOTE
 done
+GZ_INJECTION=1 ./script/ci/cross_host_isolation.sh cyc-nuc-001 cyc-nuc-003 gazebo_ws_jobs/gazebo-109
 ./script/ci/cross_host_isolation.sh cyc-nuc-001 cyc-nuc-003 gazebo_ws_jobs/gazebo-109
 ```
 
@@ -178,7 +222,7 @@ each host's default IPv4 route. Set `GZ_CI_OWNER` and `GZ_HEADLESS_IMAGE`
 on the controller to override `gazebo-cross-host` and `gzws/gazebo-cross-host:headless`.
 The selected image must exist on both hosts.
 
-The probe runs three default/opt-in pairs using the normal setup, run and
+Without `GZ_INJECTION=1` the probe runs three default/opt-in pairs using the normal setup, run and
 exec wrappers. In each phase both hosts use a forced shared ROS domain and
 Gazebo partition, simulating a collision between identical checkouts on
 cloned hosts. The default phase keeps the generated interfaces and discovery

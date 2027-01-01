@@ -119,21 +119,12 @@ mode = "off"
 # ═════════════════════════════════════════════════════════════════════
 # [network] -- network mode, IPC, port mappings
 # ═════════════════════════════════════════════════════════════════════
-# mode defaults to host for cross-machine ROS compatibility.
-#
-# PRECEDENCE: mode decides. Both `network_name` and `[[network.ports]]`
-# apply only under mode = "bridge", so with the shipped host default a
-# network name is not joined and a port mapping is not published --
-# `setup.sh set` and every emitter say so rather than dropping the value
-# quietly. Set mode = "bridge" to use either.
-#
 # pid: "private" (docker's own default, emitted as no key at all),
 # "host", or "container:<name>". ipc takes those three plus "shareable".
 [network]
-mode = "host"
-ipc = "host"
+mode = "none"
+ipc = "private"
 pid = "private"
-# Joined only under mode = "bridge" (see PRECEDENCE above).
 network_name = ""
 
 # Port mappings: array-of-tables. Only take effect once
@@ -171,11 +162,6 @@ privileged = false
 # ═════════════════════════════════════════════════════════════════════
 # [resources] -- container resource limits (shm_size, etc.)
 # ═════════════════════════════════════════════════════════════════════
-# shm_size needs the container to have its own IPC namespace, so it is
-# dropped while [network] ipc = "host" -- which is the shipped default.
-# Set [network] ipc to "private" or "shareable" to use it; `setup.sh set`
-# and every emitter report the drop rather than discarding the value
-# quietly.
 [resources]
 shm_size = ""
 
