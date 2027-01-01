@@ -223,6 +223,32 @@ on both robots and objects. It defaults to `true`. Set `visible: false` to
 omit the instance's visuals while keeping its collisions, joints, and sensors.
 Unknown override keys raise an error.
 
+```yaml
+environment:
+  ground_plane: true
+  ground_overrides:
+    size: [20, 15]
+  light:
+    direction: [-0.4, 0.2, -1]
+    spawn_overrides:
+      intensities: 1.2
+      colors: [1, 0.9, 0.8]
+```
+
+Both the sun and ground default to enabled. Set `light` or `ground_plane` to
+`false` to disable either. In `light`, use `intensity` (nonnegative), `color`
+(diffuse RGB from 0 to 1) and `direction` (nonzero XYZ ray vector).
+Nested `spawn_overrides` keys `intensities`, `colors` and `direction` take
+precedence. Set `visible: false` there to omit the light or under
+`ground_overrides` to hide only the ground visuals.
+
+Ground `size` in meters sets the plane dimensions (collision remains infinite).
+Add a third value for a solid box with its top at Z = 0. To replace the plane,
+swap `size` for `usd_path: models/floor`. This compatibility key selects a local
+SDF model using the same roots as the robot. Remote URIs are rejected.
+SDF has no equivalent for `angle`/`angles` (angular diameter), `labels`,
+`taxonomy` or USD `scales`. These keys raise an error.
+
 Set `physics_engine` in `config/host.yaml` or set `GZ_PHYSICS_ENGINE` to
 request a specific engine. Gazebo validates the library it loads at boot.
 Both `gz-up` and the scene driver exit with an error when verification fails.
