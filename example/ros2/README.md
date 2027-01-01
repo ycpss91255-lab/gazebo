@@ -19,7 +19,7 @@ Both the Python and C++ packages provide `cmd_vel_publisher` and `camera_subscri
 
 ## Build and test
 
-[gazebo_ros_io v0.1.0-rc2](https://github.com/ycpss91255-lab/gazebo_ros_io/releases/tag/v0.1.0-rc2) · From the repository root on Linux with Docker, load the reviewed image references, pull both images by digest, then run the example.
+[gazebo_ros_io v0.1.0-rc3](https://github.com/ycpss91255-lab/gazebo_ros_io/releases/tag/v0.1.0-rc3) · From the repository root on Linux with Docker, load the reviewed image references, pull both images by digest, then run the example.
 
 ```bash
 source script/ci/ros_io.sh
@@ -36,6 +36,8 @@ The script checks domain isolation, starts the layer and Jazzy sidecar, then bui
 
 The model publishes `/camera_bot/camera/color/image_raw` on Gazebo Transport. The layer maps it to `/camera/image` on ROS. Both clients retain their original defaults. The runner passes `--ros-args -p camera_topic:=/camera/image` to the Python subscriber and runs the C++ velocity publisher.
 
-The layer uses `--network none`. The sidecar joins it with `--network container:<sim>` for each fresh session. The runner mounts the checkout read-only at `/repo` and shares `GZ_IO_DIR=/io` read-only on the sidecar. Keep `--ipc=none` for rc2. Fast DDS may log shared memory errors while UDP delivery works. The separate Jazzy build container needs network access for the XML schema test.
+By default (`LOCALHOST`), the simulator uses `--network bridge` with no published ports, so it can still download Fuel assets. The sidecar and ROS clients share its network with `--network container:<sim>` or `docker exec`. The sidecar restricts Fast DDS to loopback. Set `ROS_AUTOMATIC_DISCOVERY_RANGE=SUBNET` to use host networking for all three.
+
+The runner mounts the checkout read-only at `/repo` and shares `GZ_IO_DIR=/io` read-only on the sidecar. Keep `--ipc=none` for rc3. Fast DDS may log shared memory errors while UDP delivery works. The separate Jazzy build container needs network access for the XML schema test.
 
 [Apache-2.0](LICENSE)

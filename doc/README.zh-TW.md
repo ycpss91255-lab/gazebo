@@ -122,7 +122,7 @@ GZ_WORLD=/opt/gazebo/example/worlds/pendulum.sdf
 
 ### ROS 橋接
 
-[gazebo_ros_io v0.1.0-rc2](https://github.com/ycpss91255-lab/gazebo_ros_io/releases/tag/v0.1.0-rc2) · 請在裝有 Docker 的 Linux 主機上，從儲存庫根目錄載入已審核的映像設定，依摘要拉取兩個映像，再執行範例。
+[gazebo_ros_io v0.1.0-rc3](https://github.com/ycpss91255-lab/gazebo_ros_io/releases/tag/v0.1.0-rc3) · 請在裝有 Docker 的 Linux 主機上，從儲存庫根目錄載入已審核的映像設定，依摘要拉取兩個映像，再執行範例。
 
 ```bash
 source script/ci/ros_io.sh
@@ -130,6 +130,8 @@ docker pull "$ROS_LAYER_IMAGE"
 docker pull "$ROS_SIDECAR_IMAGE"
 bash script/ci/ros_example.sh
 ```
+
+預設的 `LOCALHOST` 模式下，模擬器使用 `--network bridge`，不對外開放連接埠，仍可從 Fuel 下載模型。側車與 ROS 用戶端透過 `--network container:<sim>` 或 `docker exec` 共用模擬器的網路命名空間。側車將 Fast DDS 限制在回送介面。設定 `ROS_AUTOMATIC_DISCOVERY_RANGE=SUBNET` 後，三者都使用主機網路。
 
 腳本會檢查網域隔離，啟動模擬層與 Jazzy 側車容器，再用 colcon 建置並測試兩個套件。它會讀取 `/joint_states`、訂閱 `/camera/image` 並發布 `/cmd_vel`。請確認 `[FRAME OK]` 顯示 640×480 且位移超過 0.05 公尺。結束時腳本會移除容器。
 

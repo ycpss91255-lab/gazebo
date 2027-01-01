@@ -61,7 +61,7 @@ def test_retired_override(key):
 
 def test_ros_io_pins():
     images = json.loads((ROOT / 'config/upstream-versions.json').read_text())['images']
-    version = 'v0.1.0-rc2'
+    version = 'v0.1.0-rc3'
     repo = 'ycpss91255-lab/gazebo_ros_io'
     assignments = (ROOT / 'script/ci/ros_io.sh').read_text().splitlines()
     for role, suffix in (('LAYER', ''), ('SIDECAR', '-sidecar')):

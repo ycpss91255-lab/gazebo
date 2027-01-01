@@ -122,7 +122,7 @@ stream ステージをバックグラウンド起動すると、ビューアー 
 
 ### ROS ブリッジ
 
-[gazebo_ros_io v0.1.0-rc2](https://github.com/ycpss91255-lab/gazebo_ros_io/releases/tag/v0.1.0-rc2) · Docker を導入した Linux ホストで、リポジトリのルートから確認済みの設定を読み込み、両イメージをダイジェストで取得してからサンプルを実行します。
+[gazebo_ros_io v0.1.0-rc3](https://github.com/ycpss91255-lab/gazebo_ros_io/releases/tag/v0.1.0-rc3) · Docker を導入した Linux ホストで、リポジトリのルートから確認済みの設定を読み込み、両イメージをダイジェストで取得してからサンプルを実行します。
 
 ```bash
 source script/ci/ros_io.sh
@@ -130,6 +130,8 @@ docker pull "$ROS_LAYER_IMAGE"
 docker pull "$ROS_SIDECAR_IMAGE"
 bash script/ci/ros_example.sh
 ```
+
+既定の `LOCALHOST` では、シミュレーターは `--network bridge` でポートを公開せず、Fuel からモデルを取得できます。サイドカーと ROS クライアントは `--network container:<sim>` または `docker exec` で同じネットワーク名前空間を使います。サイドカーは Fast DDS をループバックに限定します。`ROS_AUTOMATIC_DISCOVERY_RANGE=SUBNET` を指定すると、すべてホストネットワークを使います。
 
 スクリプトはドメインの分離を確認し、シミュレーター層と Jazzy サイドカーを起動してから、colcon で両パッケージをビルドしてテストします。`/joint_states` を読み取り、`/camera/image` を購読し、`/cmd_vel` を送信します。`[FRAME OK]` の解像度が 640×480 で、移動距離が 0.05 m を超えることを確認してください。終了時にコンテナを削除します。
 

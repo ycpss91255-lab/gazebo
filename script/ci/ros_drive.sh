@@ -10,6 +10,12 @@ if [[ -z "$domain" ]]; then
   domain=0
   while [[ "$domain" == 0 ]]; do domain=$(gazebo_random_ros_domain); done
 fi
+discovery=${ROS_AUTOMATIC_DISCOVERY_RANGE:-LOCALHOST}
+case "$discovery" in
+  LOCALHOST) network=bridge ;;
+  SUBNET) network=host ;;
+  *) echo 'Expected ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST or SUBNET' >&2; exit 2 ;;
+esac
 scratch=$(mktemp -d)
 run_dir=$scratch/run
 mkdir "$run_dir" "$scratch/ws"
@@ -30,9 +36,9 @@ cleanup() {
 }
 trap cleanup EXIT
 shared=(--init --label ws=gazebo_ws --label "owner=${GZ_CI_OWNER:-gazebo-ci}"
-  -e GZ_IP=127.0.0.1 -e "GZ_PARTITION=$name" -e ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST
+  -e GZ_IP=127.0.0.1 -e "GZ_PARTITION=$name" -e "ROS_AUTOMATIC_DISCOVERY_RANGE=$discovery"
   -e "ROS_DOMAIN_ID=$domain" -e GZ_IO_DIR=/io -e "GZ_IO_SESSION=$session")
-sim=$(docker run -d "${shared[@]}" --network none --name "$name" -v "$run_dir:/io" \
+sim=$(docker run -d "${shared[@]}" --network "$network" --name "$name" -v "$run_dir:/io" \
   -e GZ_IO_PLUGIN=gz_ros_io:plugin -v "$PWD:/repo:ro" -w /repo "$ROS_LAYER_IMAGE")
 gz() {
   docker exec "$sim" "$@"
@@ -48,15 +54,16 @@ models=$(gz timeout 40 bash -ec '
 ')
 grep -q 'marker_0' <<<"$models"
 grep -q 'marker_1' <<<"$models"
-bridge=$(docker run -d "${shared[@]}" --network "container:$sim" --ipc=none --user "$(gz id -u):$(gz id -g)" \
+if [[ "$discovery" == LOCALHOST ]]; then network="container:$sim"; fi
+bridge=$(docker run -d "${shared[@]}" --network "$network" --ipc=none --user "$(gz id -u):$(gz id -g)" \
   -e HOME=/tmp -v "$run_dir:/io:ro" -v "$PWD:/repo:ro" -v "$scratch/ws:/ws:ro" "$ROS_SIDECAR_IMAGE")
 ros() {
-  docker exec "$bridge" /ros_entrypoint.sh "$@"
+  docker exec "$bridge" bash /bridge/start.sh "$@"
 }
 ros timeout 45 ros2 topic echo /joint_states sensor_msgs/msg/JointState --once \
   --qos-reliability best_effort
 if [[ -n ${1:-} ]]; then
-  docker run --rm --label "owner=${GZ_CI_OWNER:-gazebo-ci}" \
+  docker run --rm --label ws=gazebo_ws --label "owner=${GZ_CI_OWNER:-gazebo-ci}" \
     --user "$(gz stat -c %u:%g /io)" -e HOME=/tmp -v "$PWD/example/ros2/src:/src:ro" \
     -v "$scratch/ws:/ws" -w /ws "$1" bash -ec '
       colcon build --base-paths /src --packages-select example_app_cpp example_app_py

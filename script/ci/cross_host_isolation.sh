@@ -236,11 +236,11 @@ SH
     container=$(owned)
     sidecar=$(<"$state/publisher")
     docker exec "$container" timeout 45 bash -ec 'until gz topic -l | grep -Fxq /clock; do sleep 1; done'
-    docker exec -d "$sidecar" /ros_entrypoint.sh bash -ec '
+    docker exec -d "$sidecar" bash /bridge/start.sh bash -ec '
       export GZ_IP="$PROBE_IP" GZ_RELAY="$PROBE_RELAY"
       exec ros2 run ros_gz_bridge parameter_bridge "/clock@rosgraph_msgs/msg/Clock[gz.msgs.Clock" "/cmd_vel@geometry_msgs/msg/Twist]gz.msgs.Twist"
     '
-    docker exec -d "$sidecar" /ros_entrypoint.sh bash -ec \
+    docker exec -d "$sidecar" bash /bridge/start.sh bash -ec \
       'exec ros2 topic echo /clock rosgraph_msgs/msg/Clock --field clock.sec --qos-reliability best_effort >/tmp/ros-clock'
     docker exec -d "$container" bash -ec 'exec gz topic -e -t /clock >/tmp/gz-clock'
     docker exec -d "$container" bash -ec 'exec gz topic -e -t /cmd_vel >/tmp/gz-cmd'
@@ -292,7 +292,7 @@ PYTHON
     ;;
   probe)
     mode=$1 index=$2
-    docker exec -i "$(<"$state/publisher")" /ros_entrypoint.sh timeout 115 python3 - \
+    docker exec -i "$(<"$state/publisher")" bash /bridge/start.sh timeout 115 python3 - \
       "$(hostname -s)" "$mode" "$index" <<'PY'
 import os
 import subprocess

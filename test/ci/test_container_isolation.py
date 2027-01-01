@@ -531,12 +531,32 @@ def test_localhost_network_defaults():
     assert setup['stage:gui']['network.ipc'] == 'host'
 
 
-def test_localhost_sidecar_shares_only_sim_network(tmp_path):
-    run, output = run_with_stub_image(tmp_path, ('script/ci/ros_drive.sh',), '')
+@pytest.mark.parametrize('script,mode,networks', [
+    ('ros_drive', 'LOCALHOST', ['bridge', 'container:first-id']),
+    ('ros_drive', 'SUBNET', ['host', 'host']),
+    ('ros_isolation', 'LOCALHOST', ['bridge', 'container:first-id']),
+])
+def test_ros_drive_network(tmp_path, domain_reservations, script, mode, networks):
+    docker = tmp_path / 'docker'
+    docker.write_text(
+        '#!/bin/sh\n'
+        'case "$1" in\n'
+        '  run) if test -f "$LOG.first"; then printf "%s\\n" "$@" > "$LOG.second"; exit 97; fi\n'
+        '       printf "%s\\n" "$@" > "$LOG.first"; echo first-id ;;\n'
+        '  exec) echo "marker_0 marker_1" ;;\n'
+        'esac\n'
+    )
+    docker.chmod(0o755)
+    env = dict(os.environ, PATH=f'{tmp_path}:{os.environ["PATH"]}', LOG=str(tmp_path / 'args'),
+               ROS_AUTOMATIC_DISCOVERY_RANGE=mode)
+    run = subprocess.run(['bash', f'script/ci/{script}.sh'], env=env, capture_output=True, text=True)
     assert run.returncode == 97, run.stderr
-    args = json.loads(output.read_text())
-    assert args[args.index('--network') + 1] == 'none'
-    assert '--network "container:$sim"' in Path('script/ci/ros_drive.sh').read_text()
+    for role, network in zip(('first', 'second'), networks):
+        args = (tmp_path / f'args.{role}').read_text().splitlines()
+        assert args[args.index('--network') + 1] == network
+        if script == 'ros_drive':
+            assert f'ROS_AUTOMATIC_DISCOVERY_RANGE={mode}' in args
+        assert not any(arg.startswith(('-p', '-P', '--publish')) for arg in args)
 
 
 def test_network_switch_restores_localhost():

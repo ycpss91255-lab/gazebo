@@ -4,18 +4,20 @@ cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.."
 source script/ci/ros_io.sh
 source script/ci/isolation_pair.sh
 publishers=()
+network=bridge
 for instance in 0 1; do
   publishers+=("isolation_publisher_$instance")
-  container=$(docker run -d --init --network host --ipc=none --label "owner=${GZ_CI_OWNER:-gazebo-ci}" \
+  container=$(docker run -d --init --network "$network" --ipc=none --label ws=gazebo_ws --label "owner=${GZ_CI_OWNER:-gazebo-ci}" \
     --env-file "$scratch/$instance/.env.local" "$ROS_SIDECAR_IMAGE" \
     ros2 topic pub -r 5 /cmd_vel geometry_msgs/msg/Twist "{}" --node-name "${publishers[instance]}")
+  network="container:$container"
   containers+=("$container")
 done
 
 probe() {
   local observer=$1 identity=$2
   docker exec -i -e "ROS_DOMAIN_ID=${domains[identity]}" "${containers[observer]}" \
-    /ros_entrypoint.sh timeout 40 python3 - "${publishers[identity]}" "${publishers[1-identity]}" <<'PY'
+    bash /bridge/start.sh timeout 40 python3 - "${publishers[identity]}" "${publishers[1-identity]}" <<'PY'
 import sys
 import time
 
